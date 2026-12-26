@@ -18,6 +18,8 @@ import { lateOf } from "./late-us";
 import { recorded, runPreview } from "./preview-loop";
 // V6.8 (P393, D-838): the B-roll on screen.
 import { drawLateBroll, drawPaused, forPreview, stoppedIn } from "./with-assets";
+// V6.10 (P542, D-1119): a style card asks about the logo at its one instant.
+import { stillAt } from "./brand-logo";
 
 /** Over this mean cost of drawing a frame, the preview draws at 360 x 640 (D-149). */
 const DOWNSCALE_MEAN_MS = 28;
@@ -327,7 +329,7 @@ export async function styleThumbnails(
     // (every edit of a build without `finished_look`) is the object of before.
     const look = scene.edit.look === undefined ? {} : { look: { ...scene.edit.look, reveal: false } };
     for (const style of p.styles ?? THUMBNAIL_STYLES) {
-      state.session.set_scene({ ...scene, edit: { ...scene.edit, style, ...look }, profile });
+      state.session.set_scene({ ...scene, edit: { ...scene.edit, style, ...look }, profile, ...stillAt(scene.edit, t) });
       state.session.render_frame(frame, t);
       bitmaps.push(canvas.transferToImageBitmap());
     }

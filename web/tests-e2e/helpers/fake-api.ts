@@ -83,6 +83,8 @@ export const FAKE_MUSIC_ANSWER = { energy: "steady", tracks: ["steady-groove", "
 
 /** The account the fake holds. `null`: nobody is signed in, and `/auth/refresh` answers 401. */
 export type FakeSession = {
+  /** V6.10 (P553): who it is, as the entitlement's `sub` says; absent: the one test account. */
+  sub?: string;
   email?: string;
   plan?: "free" | "creator";
   freeExportsRemaining?: number;
@@ -209,6 +211,7 @@ function accountAnswer(
 ): Answer | undefined {
   const token = () =>
     mintEntitlementToken({
+      ...(account.session?.sub !== undefined && { sub: account.session.sub }),
       plan: account.session?.plan ?? "free",
       freeExportsRemaining: account.session?.freeExportsRemaining ?? DEFAULT_FREE_EXPORTS,
     });
@@ -558,6 +561,8 @@ export function testPublicKeyBase64(): string {
  * since the Unix epoch. `seed` signs with another key than the test key.
  */
 export function mintEntitlementToken(o?: {
+  /** V6.10 (P553): another account than the test one. */
+  sub?: string;
   plan?: "free" | "creator";
   iat?: number;
   exp?: number;
@@ -570,6 +575,7 @@ export function mintEntitlementToken(o?: {
   const claims = {
     v: 1,
     sub: TEST_USER_ID,
+    ...(o?.sub !== undefined && { sub: o.sub }),
     plan: o?.plan ?? "creator",
     free_exports_remaining: o?.freeExportsRemaining ?? 3,
     period_end: o?.periodEnd ?? now + 30 * DAY_SECS,

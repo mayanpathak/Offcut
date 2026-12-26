@@ -80,8 +80,22 @@ export function canonicalJson(value: unknown): string {
   return JSON.stringify(sorted(value));
 }
 
+/**
+ * V6.10 (D-1122): on Free the person's brand (`brandedEdit`) is not in the file, because the renderer drops it, so
+ * it is not in the key: another colour must not cost one of the month's exports for the same video.
+ */
+function withoutFreeBrand(inputs: CacheInputs): CacheInputs {
+  if (inputs.profileKind !== "free" || !("brand" in inputs.edit)) {
+    return inputs;
+  }
+  const edit: EditState & { brand?: unknown } = { ...inputs.edit };
+  delete edit.brand;
+  return { ...inputs, edit };
+}
+
 /** Lower-case hex SHA-256 of `canonicalJson(inputs)`, on the main thread: a few milliseconds (D-222). */
 export async function cacheKey(inputs: CacheInputs): Promise<string> {
+  inputs = withoutFreeBrand(inputs);
   const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(canonicalJson(inputs))));
   return Array.from(digest, (byte) => byte.toString(16).padStart(2, "0")).join("");
 }

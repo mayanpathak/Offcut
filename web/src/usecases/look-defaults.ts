@@ -14,6 +14,8 @@ import { FEATURES, type FeatureFlags } from "../config/features";
 import type { EditState, Look } from "../gen/domain";
 import { getLookDefault } from "../persistence/prefs-repo";
 import { useCatalog2Store } from "../state/plan-store";
+// V6.10 (D-1122): the person's brand, added at the one door.
+import { brandedEdit } from "../state/brand-store";
 
 /** `Look::none()`: nothing of the finished look. An edit without the member is this. */
 export const LOOK_NONE: Look = Object.freeze({ progress_bar: false, reveal: false, glass: false });
@@ -40,6 +42,7 @@ export function effectiveLook(flags: Pick<FeatureFlags, "finished_look">, stored
  * changes nothing. The clip's own edit, and its record, keep what they hold.
  */
 export function drawnEdit(edit: EditState, flags: Pick<FeatureFlags, "finished_look"> = FEATURES): EditState {
+  edit = brandedEdit(edit);
   edit = withDrawnLayers(edit);
   if (edit.look === undefined) {
     return edit;

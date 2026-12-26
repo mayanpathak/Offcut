@@ -41,6 +41,8 @@ import { type Cancelled, pool } from "../workers/pool";
 import { haveSpans } from "../workers/protocol-control";
 import { askShorts } from "./ask-shorts";
 import { copySourceShorts } from "./copy-short-parts";
+// V6.10 (P557, D-1108): the mark a reload in the middle of a request finds.
+import { markAsking, unmarkAsking } from "./cut-ask";
 import { newClipId } from "./import-clip";
 import { pauseShorts, shortsRunning } from "./prepare-shorts";
 import { fileInHand, resumeShorts } from "./run-source-pipeline";
@@ -300,6 +302,8 @@ async function cut(mine: Running, record: SourceRecord, note: AskNote | undefine
 
 /** The batch has ended: a cancel in flight first (it removes rows and stops the media worker), then the phase, then the queue. */
 async function finish(mine: Running, end: MorePhase): Promise<void> {
+  // V6.10 (P557, D-1108): every end without rows (failed, cancelled, "Start over"); with rows it is gone already.
+  unmarkAsking();
   if (mine.cancelling !== undefined) {
     await mine.cancelling;
   }
@@ -339,6 +343,10 @@ export async function laterBatch(first: "asking" | "copying", make: (batch: Batc
   running = mine;
   const signal = mine.controller.signal;
   setPhase({ kind: first });
+  // V6.10 (P557, D-1108): before the request leaves.
+  if (first === "asking") {
+    markAsking(sourceId);
+  }
   let end: MorePhase = IDLE;
   try {
     // D-938: before the batch's first call to a worker.
@@ -395,6 +403,8 @@ export async function laterBatch(first: "asking" | "copying", make: (batch: Batc
     );
     mine.undo = made.undo;
     const written = await shortsRepo.putAfterHighest(sourceId, rows);
+    // V6.10 (P557, D-1108): the rows are there and the request's id is spent: nothing is left to go on with.
+    unmarkAsking();
     if (signal.aborted) {
       // P454: a cancel that came while the rows were being written found none to remove: they go now.
       await sweep(sourceId, written, made.undo);

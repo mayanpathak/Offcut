@@ -177,6 +177,10 @@ pub struct EditState {
     #[serde(default, skip_serializing_if = "is_off")]
     #[ts(optional, as = "Option<bool>")]
     pub join_zoom: bool,
+    /// V6.10 (D-1125): this short is drawn without the person's brand. Left out while false.
+    #[serde(default, skip_serializing_if = "is_off")]
+    #[ts(optional, as = "Option<bool>")]
+    pub brand_off: bool,
 }
 
 /// The serde skip of `filler_cuts`: `false` is not written.
@@ -204,6 +208,7 @@ impl Default for EditState {
             broll: Vec::new(),
             broll_ideas: Vec::new(),
             join_zoom: false,
+            brand_off: false,
         }
     }
 }
@@ -602,5 +607,34 @@ mod tests {
         assert_eq!(serde_json::to_string(&read).unwrap(), V61_DEFAULT);
         let ts = EditState::decl(&ts_rs::Config::default());
         assert!(ts.contains("part_removals?: Array<number>"), "{ts}");
+    }
+    // V6.10 (D-1125): `brand_off`.
+
+    /// An edit as V6.9 stores it: a sound, a B-roll, the short zoom at the joins.
+    const V69_EDIT: &str = r#"{"word_edits":{"3":"ten"},"event_overrides":{"9":false},"style":"bold","crop_offset":0.25,"caption_position":0.5,"highlight_numbers":true,"look":{"progress_bar":true,"reveal":true,"glass":false},"broll":[{"id":"00ff00ff00ff00ff","at":{"kind":"words","start":4,"end":9},"asset":{"id":"0123456789abcdef","picture":false,"width":1080,"height":1920,"rotation":"r90","duration":6000,"start":700},"fit":"cover","by":"person"}],"join_zoom":true}"#;
+
+    #[test]
+    fn an_edit_of_v6_9_is_written_back_byte_for_byte() {
+        for stored in [V61_DEFAULT, V63_EDIT, V69_EDIT] {
+            let read: EditState = serde_json::from_str(stored).unwrap();
+            assert!(!read.brand_off);
+            assert_eq!(serde_json::to_string(&read).unwrap(), stored);
+        }
+    }
+
+    #[test]
+    fn brand_off_is_written_last_and_only_when_on() {
+        let mut state: EditState = serde_json::from_str(V69_EDIT).unwrap();
+        state.brand_off = true;
+        let json = serde_json::to_string(&state).unwrap();
+        let (before, _) = V69_EDIT.rsplit_once('}').unwrap();
+        assert_eq!(json, format!(r#"{before},"brand_off":true}}"#));
+        assert_eq!(serde_json::from_str::<EditState>(&json).unwrap(), state);
+        // Written out as off, it is left out again.
+        let off: EditState =
+            serde_json::from_str(&json.replace("off\":true", "off\":false")).unwrap();
+        assert_eq!(serde_json::to_string(&off).unwrap(), V69_EDIT);
+        let ts = EditState::decl(&ts_rs::Config::default());
+        assert!(ts.contains("brand_off?: boolean"), "{ts}");
     }
 }

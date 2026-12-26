@@ -23,6 +23,7 @@ import { useSourceStore } from "../../state/source-store";
 import { newDraft, shownWish, useWishStore } from "../../state/wish-store";
 import { askMore, cancelMore, giveFile, moreBlock, restoreMore, retryMore, rulesMore } from "../../usecases/ask-more";
 import { type NoteLine, noteLines } from "../../usecases/ask-note";
+import { cutAsk, unmarkAsking } from "../../usecases/cut-ask";
 import { ASK_SUMMARY, holdsBack, PICK_MYSELF, wishRest } from "../../usecases/wish-text";
 import { Button } from "../primitives/Button";
 import { Spinner } from "../primitives/Spinner";
@@ -110,6 +111,8 @@ export function MoreCard() {
   const noAsk = useNoAsk();
   const heading = useId();
   const [form, setForm] = useState(false);
+  // V6.10 (P557, D-1108): a reload cut a request off: the form is open with the wish as it was, and one sentence says so.
+  const [cut, setCut] = useState(false);
   const [picking, setPicking] = useState(false);
   const [cancelling, setCancelling] = useState(false);
   const [different, setDifferent] = useState(false);
@@ -120,6 +123,16 @@ export function MoreCard() {
   useEffect(() => {
     void restoreMore();
   }, [sourceId, status]);
+  useEffect(() => {
+    if (sourceId !== null && (status === "preparing_shorts" || status === "shorts_ready") && cutAsk(sourceId)) {
+      setForm(true);
+      setCut(true);
+    }
+  }, [sourceId, status]);
+  const settleCut = (): void => {
+    setCut(false);
+    unmarkAsking();
+  };
 
   // D-938: what holds a later batch back now, and the one line of why. A batch of this card says where it stands instead.
   const runs = moreRuns(phase);
@@ -214,6 +227,11 @@ export function MoreCard() {
           {cancelButton}
         </div>
       ) : null}
+      {form && !runs && cut ? (
+        <p className={control.line} role="status" data-testid="more-cut">
+          {counted ? `${moreCard.cut} ${moreCard.cutOnce}` : moreCard.cut}
+        </p>
+      ) : null}
       {form && !runs ? (
         <section className={control.card} aria-labelledby={heading} data-testid="more-form">
           <h3 id={heading} className={control.title}>
@@ -236,13 +254,21 @@ export function MoreCard() {
               disabled={held !== null || block !== null || cannotAsk}
               onClick={() => {
                 setForm(false);
+                settleCut();
                 void askMore(draft);
               }}
               data-testid="more-make"
             >
               {wishCard.make}
             </Button>
-            <Button variant="secondary" onClick={() => setForm(false)} data-testid="more-close">
+            <Button
+              variant="secondary"
+              onClick={() => {
+                setForm(false);
+                settleCut();
+              }}
+              data-testid="more-close"
+            >
               {messages.cancel.button}
             </Button>
             {counted ? (
@@ -281,6 +307,7 @@ export function MoreCard() {
           disabled={!PICK_MYSELF || block !== null || picking}
           onClick={() => {
             setForm(false);
+            settleCut();
             setPicking(true);
           }}
           data-testid="more-pick"

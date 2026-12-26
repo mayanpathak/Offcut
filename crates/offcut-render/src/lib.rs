@@ -196,6 +196,13 @@ impl Renderer {
         self.overlay.set_images(images)
     }
 
+    /// V6.10 (D-1117): a picture of the person's own, their logo, which a list may name by `key`
+    /// from now on; `set_images` does not drop it. `Overlay` when it is not an 8-bit RGBA PNG:
+    /// the picture held as `key` before is then kept.
+    pub fn set_own_image(&mut self, key: scene::ImageKey, png: &[u8]) -> Result<(), RenderError> {
+        self.overlay.set_own_image(key, png)
+    }
+
     /// The output is `width` by `height` from now on. The same size again
     /// allocates nothing.
     pub fn resize(&mut self, width: Px, height: Px) -> Result<(), RenderError> {

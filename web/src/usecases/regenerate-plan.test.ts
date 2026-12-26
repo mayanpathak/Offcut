@@ -178,6 +178,20 @@ describe("regeneratePlan (§8.3)", () => {
     expect(m.puts).toEqual([]);
   });
 
+  // V6.10 (P555, D-1109): with the brand's flag a switch follows its visual, or goes.
+  it("with brand_kit: a switch whose visual is not in the new plan goes, and the plan is kept", async () => {
+    Object.assign(m.flags, { brand_kit: true });
+    try {
+      const edit = ready();
+      expect(await regeneratePlan()).toEqual({ ok: true });
+      expect(clip().edit).toEqual({ ...edit, event_overrides: {} });
+      expect(m.scenes).toEqual([expect.objectContaining({ plan: MODEL, edit: clip().edit })]);
+      expect(m.puts).toEqual([expect.objectContaining({ plan: MODEL })]);
+    } finally {
+      Object.assign(m.flags, { brand_kit: false });
+    }
+  });
+
   it("a worker that cannot check the plan: failed, nothing changes", async () => {
     ready();
     m.check = undefined;

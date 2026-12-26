@@ -5,7 +5,7 @@
 // outside its accessible name and the status line (D-302). An export the gate
 // stopped says why beside it, one action away from trying again (v5implementation D-231).
 
-import { useEffect } from "react";
+import { lazy, Suspense, useEffect } from "react";
 
 import { FEATURES } from "../../config/features";
 import { messages } from "../../copy/messages";
@@ -15,12 +15,16 @@ import { type BlockerCode, disablesExport, effectiveNow, forExport } from "../..
 import { useClipStore } from "../../state/clip-store";
 import { useEntitlementStore } from "../../state/entitlement-store";
 import { useExportStore } from "../../state/export-store";
+import { afterBrand } from "../../usecases/after-brand";
 import { closeGate, confirmLastExport, startExport } from "../../usecases/start-export";
 import { Download } from "../icons";
 import { Button } from "../primitives/Button";
 import styles from "../styles/components.module.css";
 import { FasterExport } from "./FasterExport";
 import { GateDialog, SignInDialog } from "./SignInDialog";
+
+// V6.10 (P550, §10.3): on Free, that the brand is exported on Creator.
+const BrandExportNote = FEATURES.brand_kit ? lazy(() => import("./BrandExportNote").then((file) => ({ default: file.BrandExportNote }))) : null;
 
 /** The words of a blocker. */
 function blockerText(code: BlockerCode): string {
@@ -40,6 +44,11 @@ function Counter() {
   return (
     <span className={styles.exportCounter} data-testid="export-counter">
       {messages.export.counter(now.freeExportsRemaining, LIMITS.FREE_EXPORTS_PER_MONTH)}
+      {BrandExportNote === null ? null : (
+        <Suspense fallback={null}>
+          <BrandExportNote />
+        </Suspense>
+      )}
     </span>
   );
 }
@@ -95,7 +104,8 @@ export function ExportButton() {
         {...(disabled ? { disabledReason: blockerText(blocker) } : {})}
         onClick={() => {
           if (clipId !== undefined) {
-            void startExport(clipId);
+            // V6.10 (D-1129): a colour chosen a moment ago is in the file too.
+            afterBrand(() => void startExport(clipId));
           }
         }}
       >
@@ -107,7 +117,7 @@ export function ExportButton() {
       {gate === "confirm_last" && clipId !== undefined ? (
         <LastExportDialog
           onExport={() => {
-            void confirmLastExport(clipId);
+            afterBrand(() => void confirmLastExport(clipId));
           }}
         />
       ) : null}

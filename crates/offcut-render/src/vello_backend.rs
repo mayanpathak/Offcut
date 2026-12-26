@@ -39,6 +39,9 @@ pub(crate) struct Overlay {
     faces: BTreeMap<FontKey, Face>,
     /// The images handed over last, each decoded once (D-472).
     images: BTreeMap<ImageKey, ImageData>,
+    /// V6.10 (D-1117): the person's own pictures, their logo: beside the bundle's, so that
+    /// `set_images` never drops one.
+    own: BTreeMap<ImageKey, ImageData>,
 }
 
 fn texture_view(device: &wgpu::Device, width: u32, height: u32) -> wgpu::TextureView {
@@ -141,6 +144,7 @@ impl Overlay {
             height,
             faces: BTreeMap::new(),
             images: BTreeMap::new(),
+            own: BTreeMap::new(),
         })
     }
 
@@ -152,6 +156,13 @@ impl Overlay {
             .map(|(key, file)| Ok((key, decode(file)?)))
             .collect::<Result<BTreeMap<_, _>, RenderError>>()?;
         self.images = decoded;
+        Ok(())
+    }
+
+    /// V6.10 (D-1117): holds the person's picture `png` as `key`, in place of the one held as
+    /// it before. On an error that one is kept. A key of the bundle's names the bundle's.
+    pub fn set_own_image(&mut self, key: ImageKey, png: &[u8]) -> Result<(), RenderError> {
+        self.own.insert(key, decode(png)?);
         Ok(())
     }
 
@@ -287,7 +298,8 @@ impl Overlay {
                     rect: r,
                     opacity,
                 } => {
-                    let data = self.images.get(image).ok_or(RenderError::Unsupported)?;
+                    let held = self.images.get(image).or_else(|| self.own.get(image));
+                    let data = held.ok_or(RenderError::Unsupported)?;
                     if ![r.x, r.y, r.w, r.h, *opacity].iter().all(|v| v.is_finite()) {
                         return Err(RenderError::Unsupported);
                     }
@@ -319,9 +331,22 @@ impl Overlay {
             height: self.height,
             antialiasing_method: vello::AaConfig::Area,
         };
-        self.renderer
+        let drawn = self
+            .renderer
             .render_to_texture(device, queue, &self.scene, &self.view, &params)
-            .map_err(|_| RenderError::Overlay)
+            .map_err(|_| RenderError::Overlay);
+        if self.scene.encoding().resources.patches.is_empty() {
+            self.forget_uploads();
+        }
+        drawn
+    }
+
+    /// V6.10 (D-1106, DC-86): every held picture is uploaded again on its next use. A render that
+    /// asks for no picture and no glyph frees vello's atlas, while its pictures stay marked as sent.
+    fn forget_uploads(&mut self) {
+        for image in self.images.values().chain(self.own.values()) {
+            self.renderer.mark_override_image_dirty(image);
+        }
     }
 }
 
@@ -375,9 +400,14 @@ impl Overlay {
             height: size.1,
             antialiasing_method: vello::AaConfig::Area,
         };
-        self.renderer
+        let drawn = self
+            .renderer
             .render_to_texture(device, queue, &scene, sheet, &params)
-            .map_err(|_| RenderError::Overlay)
+            .map_err(|_| RenderError::Overlay);
+        if scene.encoding().resources.patches.is_empty() {
+            self.forget_uploads();
+        }
+        drawn
     }
 }
 

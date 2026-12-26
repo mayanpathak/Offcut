@@ -107,6 +107,18 @@ impl FontSet {
         self.faces.get(usize::from(key.0))
     }
 
+    /// The set with the face of `from` at `key` too (V6.10, D-1113). A key
+    /// the set lacks, either one, changes nothing.
+    #[must_use]
+    pub(crate) fn with_face(mut self, key: FontKey, from: FontKey) -> FontSet {
+        if let Some(face) = self.get(from).cloned()
+            && let Some(place) = self.faces.get_mut(usize::from(key.0))
+        {
+            *place = face;
+        }
+        self
+    }
+
     /// Whether `other` holds the same faces by key: the same files (not
     /// compared byte by byte: shared), families, weights and coordinates.
     /// What the shaping cache asks before it answers (D-173).

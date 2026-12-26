@@ -115,6 +115,8 @@ export type SceneInput = {
   poster?: boolean;
   /** V6.6b (D-691): the catalog the plan is validated against (`look-catalog.ts`); absent, catalog 2. */
   catalog?: number;
+  /** V6.10 (P542, D-1119): set for a style card of a short with a logo: the one instant it shows. */
+  stillAt?: OutMs;
 };
 
 /** V6.3 (P223): a cut as applied (`timemap.rs`' `AppliedCut`); `workers/protocol.ts`' is the same. */
@@ -234,6 +236,10 @@ export type RenderSession = Omit<
   broll_report(): BrollReport;
   /** V6.8 (P390): draws the frame at `tOut` with `frame`, one of its B-roll's file, in the speaker's place. */
   render_broll(frame: VideoFrame, rotation: Rotation, tOut: OutMs): void;
+  /** V6.10 (P541): the file of the person's logo, before the scene whose kit names it by `sha16`. */
+  set_logo(sha16: string, png: Uint8Array): void;
+  /** V6.10 (P541, D-1127): whether the scene asks for a logo that is not here or cannot be read. */
+  logo_missing(): boolean;
 };
 
 /** V6.8 (P390): a B-roll at one instant; `at` is its file's own time, 0 for a picture. */

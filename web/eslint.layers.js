@@ -2,6 +2,7 @@
 // `eslint.config.js` is at the line limit, so it takes everything from here: the sound's and the link's edges with
 // this release's after them, and the files that may call `fetch`.
 
+import { brandPolicies } from "./eslint.brand.js";
 import { controlPolicies } from "./eslint.control.js";
 import { LINK_FETCH_FILES as FETCH_FILES_BEFORE } from "./eslint.link.js";
 import { soundPolicies as policiesBefore } from "./eslint.sound.js";
@@ -15,6 +16,8 @@ export function soundPolicies(to, fromFile) {
     ...policiesBefore(to, fromFile),
     // V6.9 (§4): the control's edges are `eslint.control.js`'.
     ...controlPolicies(to, fromFile),
+    // V6.10 (§4): the brand's edges are `eslint.brand.js`'.
+    ...brandPolicies(to, fromFile),
     // P396 (D-879): taking a clip in runs a worker of its own.
     { from: fromFile("usecases", "import-asset.ts", "import-asset.test.ts"), allow: { to: to("workers", "asset-protocol.ts") } },
     // P397: the box on screen adds its files through the one door.
