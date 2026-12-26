@@ -117,3 +117,19 @@ One entry a prompt, in the same commit as the change. The plan: `appimplementati
 **Measured** (`experiments.md` TE-73, TE-79a): the 90-second clip is ready after 17 s and exported in 130 to 139 s, or 189 to 196 s when the export is begun at once; the preview is smooth. On a 32-bit phone the mix needs 3 to 4 MB a second in one piece: 5 minutes are out of reach as it is made today and 3 are doubtful. B9 works with 3 minutes there until TE-79b has run.
 
 **Tests.** 12 new (`phone-engine.test.ts` 10, `phone-runtime.test.ts` 2) and the existing ones of `wasm/` and `workers/vision/`, all passed. The type check and the linter: clean. `gate: ok`. **Real calls:** the 90-second clip's captions and plan, $0.0050.
+
+## Entry 8 - 2026-12-26 - P461 to P463, the parts without hands: phone video, leaving, the sound's distance
+
+**No code.** Readings only; the tables are in `experiments.md` (TE-74, TE-75, TE-76).
+
+**Phone video (P461).** With one line opened, HEVC at 1080 x 1920 is taken, plays and exports like H.264. The line was opened in what the kit's proxy serves, so no scratch build was made and the tree was never touched. HDR: no clip, route C.
+
+**For P476 and P501:** this phone cannot play 4K, and Chrome says it can unless it is asked for the phone's own video hardware. Asked that way, with the clip's size, before the captions are paid for, the refusal comes at once: "Film in 1080p." **Decided unattended (reversible).**
+
+**Leaving (P462).** Away for 30 s, 90 s and 6 minutes, during the work and during the export: Android freezes the page after about a minute, and everything goes on after the return. The page was never loaded again; no file was lost.
+
+**The sound (P463).** 42.7 ms after the picture in an export made on this phone, the same from start to end: the delay of the phone's own AAC encoder (2,048 samples). Over 10 ms, so CP B lists it; nothing is corrected in version 1 (D-1011).
+
+**Owed, for the founder's hands:** the lock for 90 s; the camera opened and left ten times; the chooser and Downloads; the same video chosen twice; saving and sharing the 20 MB and the 45 MB file.
+
+**Tests.** None: no code. **Real calls:** the captions and plans of two clips, $0.0077.
