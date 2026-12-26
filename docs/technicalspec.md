@@ -1149,6 +1149,8 @@ offcut/
 │   │   │   ├── brand-account.test.ts
 │   │   │   ├── apply-brand.ts        (V6.10, P545; §6.5, D-1123, D-1129, D-1147) the one place that moves the drawn brand: while no clip is at work, or as a change of the open short in the editor's own queue; never on a short of the background; the ways back after a failure and after a close; `brandSettled` for a click on Export
 │   │   │   ├── apply-brand.test.ts   (V6.10, P545) over the real change queue, the real queue of shorts, the real opening and the real batch
+│   │   │   ├── set-brand.ts          (V6.10, P546; D-1125, §6.5) one change by the person: the form at once, the record beside it, back when it cannot be saved; "Remove my brand"; "Use my brand" on one short
+│   │   │   ├── set-brand.test.ts
 │   │   │   ├── run-source-pipeline.link.test.ts  (Link release, P378) the captions' one call: first, and never in the way of today's transcription
 │   │   │   ├── run-source-pipeline.quota.test.ts  (V6.9, P429) no hours left for the video: a failure, not a pause
 │   │   │   ├── replace-source.test.ts  (V6.4) the gate's replace line, Start removing the old source's shorts (the open one's session first) and a cancel removing them (D-581, F-11)

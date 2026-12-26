@@ -13,6 +13,8 @@ export function brandPolicies(to, fromFile) {
     // P545 (D-1123): the drawn kit is made in one place, and moves in the editor's own queue or between two shorts.
     { from: fromFile("usecases", "device-account.ts", "apply-brand.ts"), allow: { to: to("usecases", "brand-colors.ts") } },
     { from: fromFile("usecases", "apply-brand.ts"), allow: [{ to: to("usecases", "review-update.ts") }, { to: to("usecases", "run-source-pipeline.ts") }] },
+    // P546 (§6.5): one change by the person.
+    { from: fromFile("usecases", "set-brand.ts"), allow: [{ to: to("usecases", "apply-brand.ts") }, { to: to("usecases", "review-update.ts") }] },
     { from: fromFile("usecases", "brand-account.ts", "dev-faults.ts"), allow: { to: to("usecases", "apply-brand.ts") } },
   ];
 }

@@ -14348,3 +14348,19 @@ Nothing is drawn yet: P545 moves the kit into the shorts. With the flag off `sta
 **Tests.** 20 new in `apply-brand.test.ts`, over the real change queue, queue of shorts, opening and batch: among them the kit changed three times while three shorts are prepared, and "Export kept shorts" pressed while the queue still works. 3 more in the brand's own files. `edit-cuts`, `toggle-rules-hook`, `set-sound`, `dev-faults-sound`, `open-at-speech`, `prepare-shorts`, `export-shorts`, `start-app`: unedited, green. Type check, linter: clean. `gate: ok`.
 
 **Batch:** B2. Decided unattended: the differences above. Open: nothing. Found, not fixed: nothing.
+
+## Entry 518 - 2026-12-26 - V6.10 P546: One change by a person: saved, undone, "Use my brand"
+
+**What changed.** `set-brand.ts` holds the three things a person does. `setBrand` takes a change: the form shows it at once, `applyBrand` brings it to the shorts, and the device's record is written beside that, never waited for. The record is read again just before it is written, and the change is made on what it holds then, so what another tab set meanwhile stays, but for what this change is about.
+
+**A change that cannot be saved is taken back,** from the form and from the shorts, to what the device still holds. **Never over a newer choice:** if the person has moved on, the older failure says nothing and changes nothing. The answer says how it ended: saved, signed out, no room, or failed.
+
+**"Remove my brand"** is a change like any other, to a kit that sets nothing. The logo of a new kit starts at the top left (CP 1).
+
+**"Use my brand"** (D-1125) is a member of the short's own edit, `brand_off`, so it is a step of the history: undo and redo bring it back. It is written only when a person switches it off, so no short of today, and no short whose switch was never touched, gains a member. Asked for what it already is, it does nothing, and the history has no empty step.
+
+**Differences from the plan.** None.
+
+**Tests.** 12 new in `set-brand.test.ts`: the form before the record, the failed save with and without a newer choice, another tab's change kept, another account meanwhile, the switch as one undo step, no member written by a switch left alone. Type check, linter: clean. `gate: ok`.
+
+**Batch:** B2. Decided unattended: none. Open: nothing. Found, not fixed: nothing.
