@@ -1043,6 +1043,7 @@ offcut/
 │   │   │   ├── wish-store.test.ts
 │   │   │   ├── meter-store.ts         (V6.9, P442; v6.9implementation §12, D-930, D-935) the month's meter as the page last read it: whether the server meters (`on`), the numbers of `GET /ai/usage` (`usage`, `null` without them), and whether the last failed request left the count where it was (`unused`; `null` when not known); `leftOf` (never below zero) and `meterHolds` (none left, or the money stop)
 │   │   │   ├── phone-store.ts              (App, P458; docs/app Â§6.2) `phoneState()`: a phone, inside the app; set once before the first render, off on a computer
+│   │   │   ├── phone-intake-store.ts   (App, P471; D-1089) a chosen video on its way in, as Home shows it, and its first picture
 │   │   │   ├── meter-store.test.ts    (V6.9, P442) what is left is never below zero; the limit and the money stop hold; no numbers hold nothing back
 │   │   │   ├── more-store.ts          (V6.9, P437, P444, P445) AskNote: what one request for shorts gave back, as numbers and one reason; MorePhase, MoreFailure and the small store of a later batch (where it stands, whether it waits for the short in hand, the file the person gave again for a later batch: kept in memory only), nothing of the source's machine (v6.9implementation §6.4, D-927, D-939)
 │   │   │   ├── entitlement-store.ts
@@ -1070,6 +1071,9 @@ offcut/
 │   │   │   ├── start-phone.test.ts         (App, P458) every mix of hint, platform, display mode and mark
 │   │   │   ├── phone-video.ts              App (D-1039, D-1087): `hdrOk`; whether this phone's video hardware can play the file, asked before anything is paid for; `soundFirst` makes the sound engine first on a 32-bit phone (D-1085)
 │   │   │   ├── phone-video.test.ts         (App, P476)
+│   │   │   ├── phone-intake.ts         (App, P471; §6.5, D-992, D-1075, D-1089) the way in on a phone: held until signed in, a short one handed on, a hidden list brought back, the lost recording
+│   │   │   ├── phone-intake.test.ts    (App, P471) every refusal and every busy state, a list and then a short clip, nothing taken twice
+│   │   │   ├── phone-picture.ts        (App, P471) a chosen video's first picture, small
 │   │   │   ├── import-clip.ts
 │   │   │   ├── import-clip.test.ts    (V6.4) the sweep, Start over and a cancelled import, each with the current source's shorts and without (today's calls, spied) (v6.4implementation D-581)
 │   │   │   ├── run-pipeline.ts
@@ -1493,6 +1497,15 @@ offcut/
 │   │       │   ├── use-back.ts           (App, P469; D-991, D-1034) one history entry for whatever is open
 │   │       │   ├── use-back.test.ts      (App, P469) back, a tap, two at once, two quickly, strict mode, the router
 │   │       │   ├── use-insets.ts         (App, P469) the cut-out, the gesture bar and the keyboard, in px
+│   │       │   ├── PhoneEditorPage.tsx     (App, P471; §6.3) `/app` on a phone: Home, and the clip's screen over it
+│   │       │   ├── PhoneHome.tsx           (App, P471; §8.1) Record, Choose, the large card, the month's counter
+│   │       │   ├── IntakeSheets.tsx        (App, P471) why a video was not taken
+│   │       │   ├── SampleVideo.tsx         (App, P471; AP-25) the finished short a new person sees
+│   │       │   ├── ScreenLayer.tsx         (App, P471; D-1088) one screen, and how it slides in and out
+│   │       │   ├── home-card.ts            (App, P471) what the large card shows: what is really there
+│   │       │   ├── home.module.css         (App, P471) Home, and the screens' slide
+│   │       │   ├── phone-home.test.ts      (App, P471)
+│   │       │   ├── phone-icons.tsx         (App, P471; D-1088) Material Symbols Rounded, as inline SVG
 │   │       │   ├── PhoneRoot.tsx         (App, P459; docs/app §6.3, D-990, D-1051, D-1052) the root of a phone's page: `data-device` and the viewport while the address is not `/`, `/` to `/app` inside the app
 │   │       │   ├── phone-root.test.ts    (App, P459) the page dressed and undressed by address, no landing page inside the app, the boundary's mark and its one reload
 │   │       │   ├── boot.ts               (App, P458, P459; docs/app §6.3) the first of the phone's files, fetched by `main.tsx` before the start: the words laid over the copy, the root stored; on `/app` it has the sound engine made first (D-1085)

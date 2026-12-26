@@ -2,6 +2,43 @@
 // `phone-overlay.ts`. No word of §12.5's list, and no price (AP-1). The founder reads them all at CP B.
 
 export const phoneWords = {
+  home: {
+    title: "Offcut",
+    account: "Account",
+    record: "Record",
+    choose: "Choose a video",
+    limits: "Up to 45 minutes. English, one speaker.",
+    /** Why Record and Choose stand still (D-1075). */
+    busy: "Offcut is still working on your last video.",
+    /** D-993. */
+    lost: "Your recording is in your gallery. Tap Choose a video.",
+    yours: "Your shorts",
+    opened: "Your video",
+    seconds: (seconds: number): string => `${String(seconds)} ${seconds === 1 ? "second" : "seconds"}`,
+    ready: "Ready",
+    working: "Making your short",
+    stopped: "Not finished",
+    continue: "Continue",
+    longTitle: "Your long video",
+    longWorking: "Finding your shorts",
+    longPaused: "Paused",
+    longWaiting: "Waiting for you",
+    shorts: (count: number): string => (count === 1 ? "1 short is ready" : `${String(count)} shorts are ready`),
+    opening: "Opening your video",
+    signIn: "Sign in to go on",
+    connecting: "Connecting. This can take a minute.",
+    sampleHead: "Made with Offcut",
+    sampleTitle: "Captions, word by word",
+    sampleBody: "Cuts, framing and visuals too, all added for you.",
+    sample: "Try a sample",
+    another: "Choose another video",
+    tryAgain: "Try again",
+    notNow: "Not now",
+    noCaptions: {
+      title: "Offcut could not make captions",
+      body: "Check your connection and try again.",
+    },
+  },
   sheet: {
     larger: "Show more of this panel",
     smaller: "Show more of the video",

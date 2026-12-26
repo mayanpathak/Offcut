@@ -89,6 +89,11 @@ function onPop(event: PopStateEvent): void {
     return;
   }
   event.stopImmediatePropagation();
+  if (event.hasUAVisualTransition) {
+    // The phone moved the screens itself, under the finger: ours do not slide a second time.
+    document.documentElement.dataset["still"] = "";
+    setTimeout(() => { delete document.documentElement.dataset["still"]; }, 100);
+  }
   stood = Math.min(stood, depth());
   const closing = open.slice(depth()).reverse();
   closing.forEach((one) => { one.back(); });

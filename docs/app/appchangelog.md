@@ -299,3 +299,21 @@ One entry a prompt, in the same commit as the change. The plan: `appimplementati
 **Tests.** New: 7 (`press` 4, `tooltip-touch` 3). The components' own tests, which draw these primitives, pass unchanged (281 in 29 files; one of them on a second run, see below). Type check and linter clean; `gate: ok`. How it looks is seen from P471 on, with the first screen. **Real calls:** none.
 
 **Found, not fixed:** `broll-ideas.test.ts` is unsteady on this computer: about one run in three fails, a different case each time, with this prompt's `Tooltip.tsx` and with the one before it (3 runs each, alone). It is a frozen test of the website's.
+
+## Entry 19 - 2026-12-26 - P471: Home and the way in
+
+**Home** (`PhoneHome.tsx`, `PhoneEditorPage.tsx`; `EditorPage.tsx` gains its early return). The bar, Record in violet, Choose a video in grey, one large card, the month's counter without a price. The card shows what is really there (`home-card.ts`): the clip in the editor, else the long video or its first finished short with its picture. A single clip does not outlive the page (nothing restores it, as on the website), so after a restart none is promised. For a new person: one finished sample, silent, playing only while it is seen and let go of with Home, and "Try a sample".
+
+**The way in** (`phone-intake.ts`; D-992, D-1075, D-1089). One for both lengths. Work in progress is asked about before the chooser and again before the file is handed on. A signed-out person may choose: the file is held, its first picture stands on Home, and nothing else is read of it before the sign-in; today's dialog stands in for the sheet until P472. A short file goes on to the clip editor from here; a long one to its own page. A finished or unfinished long video that a short clip hid is there again once the clip is let go of; after a failed one nothing is brought back, because that would start work by itself. A refused video says why in a sheet.
+
+**The server away.** The page asks once, at its start, whether captions can be made; a phone may have been offline just then. So the way in asks again, waits at most 45 seconds, and then says so with "Try again", which takes the same video.
+
+**A lost recording** (D-993): one session value from Record to the file or to "cancelled"; the next page that finds it says where the recording is.
+
+**Screens slide** (`ScreenLayer.tsx`): from a fifth of the width with a short fade, back the same way. The clip's screen stays standing behind Home. Where the phone draws the way back itself, ours does not slide a second time.
+
+**No "Checking your browser…"** at the start: the dark colour, then Home (`phone-overlay.ts`).
+
+**Decided unattended (reversible):** (1) the sample is the site's clip of the caption styles, cropped to the short in it, because the hero's shows a drawn wide picture first. Both are drawings with a grey figure: the founder should pick a real finished short. (2) Words that are not in the plan's tables: `phoneWords.home`. (3) `canTake()` answers "busy" or nothing; "signed out" is said by `takeVideo` (D-1089).
+
+**Tests.** New: 37 (`phone-intake` 27, `phone-home` 10). Looked at on the emulated phone at three sizes: Home, opening, working, ready, back and forward, the same video twice, a five-minute video to its gate and back. Nothing wider than the screen, nothing under 48 px but in the old dialog. Type check and linter clean; `gate: ok`. **Real calls:** none.

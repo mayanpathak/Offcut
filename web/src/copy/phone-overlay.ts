@@ -58,6 +58,8 @@ const COPY = {
 
 export const phoneOverlay: Overlay<typeof COPY> = {
   messages: {
+    // An app that starts shows its colour, not a line on what it checks (§5a of B3; D-1088).
+    capability: { checking: "" },
     signIn: {
       sentBody: (email) => `We sent a sign-in link to ${email}. Open the link on this phone.`,
     },

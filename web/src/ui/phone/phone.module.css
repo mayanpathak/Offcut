@@ -161,6 +161,9 @@
 }
 
 .actions {
+  --button-h: var(--ph-button-h);
+  --button-r: var(--ph-r-button);
+
   display: grid;
   gap: var(--ph-gap);
   margin-top: var(--ph-group);
