@@ -14416,3 +14416,19 @@ Nothing is drawn yet: P545 moves the kit into the shorts. With the flag off `sta
 **Tests.** 17 new in `brand-logo-field.test.ts`, 3 cases added to `export-brolls.test.ts`. `short-card`, `shorts-page-opening`, `asset-box`, `audio-quota-card`, `export-shorts`: unedited, green. Type check, linter: clean. `gate: ok`.
 
 **Batch:** B2. Decided unattended: the differences above. Open: nothing. Found, not fixed: nothing.
+
+## Entry 522 - 2026-12-26 - V6.10 P550: The form in Settings; the Free line; what leaves the device
+
+**What changed.** Settings has the same form as the Style tab, above "What leaves your device", with everything but "Use my brand", which is about one short.
+
+**On Free, with a brand that shows, "Your brand is exported on Creator."** stands under the counter beside Export, and in the export bar of the list. Not on Creator, not signed out, not without a brand, not on a short that does not use it. A plan that runs out while the page is open brings the line.
+
+**What leaves the device.** The table in Settings ends with "Your logo, colours and font": never. The Privacy Policy ends with a section in its own words, dated as the control's section is. Both load only with `brand_kit` on. The words are drafts until CP 2.
+
+**Differences from the plan.** The Privacy Policy's section has a date, as V6.9's has. On the list the line shows whenever a brand is drawn, also if every kept short has the brand switched off: the list does not hold that.
+
+**`ALLOW` rows:** 2, imports that gain `lazy` and `Suspense` (DC-90).
+
+**Tests.** 7 new in `brand-export-note.test.ts`, 4 in `brand-legal.test.ts`. `control-legal.test.ts` and `export-shorts-bar.test.ts`: unedited, green. Type check, linter: clean. `gate: ok`.
+
+**Batch:** B2. Decided unattended: the two differences above. Open: the words, for CP 2. Found, not fixed: nothing.

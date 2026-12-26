@@ -12,6 +12,12 @@
   border-top: 1px solid var(--border);
 }
 
+/* In Settings the form has a frame of its own. */
+.form[data-place="settings"] {
+  padding-top: 0;
+  border-top: 0;
+}
+
 .head {
   display: flex;
   align-items: center;
@@ -301,6 +307,27 @@
 .link {
   color: var(--text);
   text-decoration: underline;
+}
+
+/* --- Beside Export -------------------------------------------------------- */
+
+.note,
+.noteList {
+  display: block;
+  color: var(--text-2);
+  font-size: var(--fs-12);
+  line-height: var(--lh-tight);
+}
+
+/* Under the counter, in the top bar: two short lines at the most. */
+.note {
+  max-width: calc(var(--sp-7) * 3);
+  white-space: normal;
+}
+
+.noteList {
+  align-self: center;
+  font-size: var(--fs-13);
 }
 
 /* --- Remove my brand ------------------------------------------------------ */

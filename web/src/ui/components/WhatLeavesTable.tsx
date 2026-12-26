@@ -15,6 +15,9 @@ const BrollLeaves = FEATURES.layers ? lazy(() => import("./BrollLegal").then((fi
 // V6.9 (P441, DC-70): the typed wish, the card's choices, the month's counts, and what never leaves.
 const ControlLeaves = FEATURES.shorts_control ? lazy(() => import("./ControlLegal").then((file) => ({ default: file.ControlLeaves }))) : null;
 
+// V6.10 (P550): the person's brand, which never leaves.
+const BrandLeaves = FEATURES.brand_kit ? lazy(() => import("./BrandLegal").then((file) => ({ default: file.BrandLeaves }))) : null;
+
 export function WhatLeavesTable() {
   const copy = messages.settings;
   // V6.2 (P194, open item 35): with `ai_plan` on, the plan's row, after the sound's.
@@ -44,6 +47,11 @@ export function WhatLeavesTable() {
           {ControlLeaves === null ? null : (
             <Suspense fallback={null}>
               <ControlLeaves />
+            </Suspense>
+          )}
+          {BrandLeaves === null ? null : (
+            <Suspense fallback={null}>
+              <BrandLeaves />
             </Suspense>
           )}
         </tbody>

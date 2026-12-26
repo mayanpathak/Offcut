@@ -5,6 +5,8 @@
 // and the summary with "Try again" for the failed ones and, when Free left
 // some out, the upgrade prompt.
 
+import { lazy, Suspense } from "react";
+
 import { FEATURES } from "../../config/features";
 import { fasterCopy } from "../../copy/look";
 import { shortsCopy } from "../../copy/shorts";
@@ -20,6 +22,9 @@ import styles from "../styles/components.module.css";
 import long from "../styles/long.module.css";
 import { GateDialog } from "./SignInDialog";
 import { UpgradePrompt } from "./UpgradePrompt";
+
+// V6.10 (P550, §10.3): on Free, that the brand is exported on Creator.
+const BrandExportNote = FEATURES.brand_kit ? lazy(() => import("./BrandExportNote").then((file) => ({ default: file.BrandExportNote }))) : null;
 
 /** The bar's line while a batch runs or after it (pure, for its test); `undefined` before. */
 export function batchLine(b: ExportBatch): string | undefined {
@@ -106,6 +111,11 @@ export function ExportShortsBar() {
           <p className={long.hint} data-testid="shorts-export-free">
             {copy.free(left)}
           </p>
+        )}
+        {BrandExportNote === null ? null : (
+          <Suspense fallback={null}>
+            <BrandExportNote list />
+          </Suspense>
         )}
         {batch?.phase === "confirm" ? <Confirm batch={batch} /> : null}
       </div>

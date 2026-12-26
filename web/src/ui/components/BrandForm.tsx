@@ -82,10 +82,10 @@ function useSignedOut(): boolean {
   return known && nobody && none;
 }
 
-function SignedOut() {
+function SignedOut({ place }: Required<BrandFormProps>) {
   const [asking, setAsking] = useState(false);
   return (
-    <section className={styles.form} aria-label={copy.title} data-testid="brand-signed-out">
+    <section className={styles.form} data-place={place} aria-label={copy.title} data-testid="brand-signed-out">
       <p className={styles.hint}>{copy.signedOut.line}</p>
       <div className={styles.askRow}>
         <Button
@@ -161,11 +161,13 @@ function useExporting(): boolean {
   return one || batch === "choosing" || batch === "running" || batch === "waiting";
 }
 
-export function BrandForm() {
-  return useSignedOut() ? <SignedOut /> : <Form />;
+export type BrandFormProps = { place?: "panel" | "settings" };
+
+export function BrandForm({ place = "panel" }: BrandFormProps) {
+  return useSignedOut() ? <SignedOut place={place} /> : <Form place={place} />;
 }
 
-function Form() {
+function Form({ place }: Required<BrandFormProps>) {
   const kit = useBrandStore((state) => state.kit);
   // The first moment of a page: whose brand this is has not been read yet. A quiet empty form, never the last person's.
   const unread = useBrandStore((state) => state.sub === null);
@@ -194,7 +196,7 @@ function Form() {
   const something = kit !== null && JSON.stringify(kit) !== JSON.stringify(EMPTY_KIT);
 
   return (
-    <section className={styles.form} aria-labelledby={titleId} data-testid="brand-form">
+    <section className={styles.form} data-place={place} aria-labelledby={titleId} data-testid="brand-form">
       <div className={styles.head}>
         <h2 ref={title} id={titleId} tabIndex={-1} className={styles.title}>
           {copy.title}

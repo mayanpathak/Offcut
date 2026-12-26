@@ -65,6 +65,9 @@ ALLOW=(
   'web/src/usecases/export-brolls.ts|^/\*\* Whether every B-roll of the export is in its file; when not, it is said\. \*/$'  # D-1127
   'web/src/usecases/export-brolls.ts|^export function brollsWhole\(\{ brollsMissing = 0 \}: ExportedBrolls & \{ opfsPath: string \}\): boolean \{$'  # D-1127
   'web/src/usecases/export-brolls.ts|^  return brollsMissing === 0;$'  # D-1127
+  # P550, the mechanical class (DC-90): two files take `lazy` and `Suspense` from an import they have
+  'web/src/ui/components/ExportButton.tsx|^import \{ useEffect \} from "react";$'  # DC-90
+  'web/src/ui/pages/SettingsPage.tsx|^import \{ useState \} from "react";$'  # DC-90
 )
 
 # additive_only <file> <what the failure line calls it>: the file may differ

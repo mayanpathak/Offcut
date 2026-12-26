@@ -5,7 +5,7 @@
 // outside its accessible name and the status line (D-302). An export the gate
 // stopped says why beside it, one action away from trying again (v5implementation D-231).
 
-import { useEffect } from "react";
+import { lazy, Suspense, useEffect } from "react";
 
 import { FEATURES } from "../../config/features";
 import { messages } from "../../copy/messages";
@@ -22,6 +22,9 @@ import { Button } from "../primitives/Button";
 import styles from "../styles/components.module.css";
 import { FasterExport } from "./FasterExport";
 import { GateDialog, SignInDialog } from "./SignInDialog";
+
+// V6.10 (P550, §10.3): on Free, that the brand is exported on Creator.
+const BrandExportNote = FEATURES.brand_kit ? lazy(() => import("./BrandExportNote").then((file) => ({ default: file.BrandExportNote }))) : null;
 
 /** The words of a blocker. */
 function blockerText(code: BlockerCode): string {
@@ -41,6 +44,11 @@ function Counter() {
   return (
     <span className={styles.exportCounter} data-testid="export-counter">
       {messages.export.counter(now.freeExportsRemaining, LIMITS.FREE_EXPORTS_PER_MONTH)}
+      {BrandExportNote === null ? null : (
+        <Suspense fallback={null}>
+          <BrandExportNote />
+        </Suspense>
+      )}
     </span>
   );
 }

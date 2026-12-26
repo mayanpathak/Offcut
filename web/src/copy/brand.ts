@@ -90,5 +90,6 @@ export const brandExport = {
 export const brandPrivacy = {
   what: "Your logo, colours and font",
   leaves: "Never. They stay in this browser. Your logo is part of the videos you export.",
+  updated: "Last updated 26 December 2026.",
   page: "Your logo, colours and font are kept in this browser only. They are never uploaded. When you export a video on Creator, your logo and colours are part of that video.",
 } as const;

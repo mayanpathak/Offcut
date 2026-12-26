@@ -1576,8 +1576,12 @@ offcut/
 │   │       │   ├── BrandLogoField.tsx     (V6.10, P549; D-1126, §10.1) the logo: choosing a picture, both squares, the refusals, the corner, "Show the logo"
 │   │       │   ├── BrandSwitch.tsx        (V6.10, P548; D-1125, §10.2) "Use my brand", for the open short, in the Style tab only
 │   │       │   ├── BrandNotes.tsx         (V6.10, P549; D-1127, §10.3) under a batch's export: how many files were made without the logo, with a link to Settings
+│   │       │   ├── BrandExportNote.tsx    (V6.10, P550; §10.3) on Free, with a brand that shows: "Your brand is exported on Creator.", in the editor and on the list
+│   │       │   ├── BrandLegal.tsx         (V6.10, P550; §14) the brand's row in "What leaves your device" and its section in the Privacy Policy
 │   │       │   ├── brand-form.test.ts     (V6.10, P548) typed letter by letter; every state; every press that exports, right after a change
 │   │       │   ├── brand-logo-field.test.ts  (V6.10, P549) the logo's states, signed out, the list's line
+│   │       │   ├── brand-export-note.test.ts  (V6.10, P550) for whom the line is said; a plan that runs out
+│   │       │   ├── brand-legal.test.ts    (V6.10, P550) both pages by the flag; the form in Settings
 │   │       │   ├── audio-quota-card.test.ts  (V6.9, P429) the hours of video's card: "Start over" only, with the flags off
 │   │       │   ├── BrollPicker.tsx        (V6.8, P398; v6.8implementation §1.4, §12) the picker, a modal dialog: "My clips" (the box), then "Where should it start?" with the clip playing in the short's shape, the fit, Add or Done; a chunk of its own
 │   │       │   ├── broll-picker.test.ts
