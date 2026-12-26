@@ -14695,3 +14695,46 @@ A fresh reader, told nothing of what the builder thought, read the whole change 
 **Tests.** 9 new and 3 changed cases, nine of them red without the cures; 135 passed in 8 files. `offcut-scene`, `offcut-render` and `offcut-wasm-render` whole, once: 869 passed, 5 ignored as before. `brand.spec.ts` whole on a new `dist-brand`: 5 of 5, 3.8 minutes. Type check, linters: clean. `gate: ok`.
 
 **Batch:** B3. Decided unattended: F4 and F7 are left. Open: nothing above "small". Found, not fixed: F4, F7.
+
+## Entry 535 - 2026-12-27 - V6.10 P563: The flag off is today's product (M3)
+
+On `350fca4`, P562's commit; no commit after it changes code. Every test page built again from it, one after another, then the production build: `check-hosts: ok`, the one host there was.
+
+**Plan §15.1, with the flag off, against the base's own build and records:**
+
+| # | Line | Result |
+|---|---|---|
+| 1 | No sentence of `copy/brand.ts` in a file a page loads | **Holds.** 27 sentences looked for; only the brand's own lazy chunk holds them. Shown to fail once, by letting the check follow that chunk |
+| 2 | The drawing lists | **Equal,** every tenth frame of 11 shorts and 3 clips |
+| 3 | Two exports | **Equal.** The clip: 1,853 pictures and 5,931,008 sound samples, none differs. The stitched short: 114 of 806 pictures differ, at the lowest 52.4 dB, and the base's own second export differs in the same 114 by the same; the sound is equal |
+| 4 | The export key | **Equal.** The base's own test pins the key of a fixed clip to its value and is unchanged; an edit without a brand goes through as the same object. 124 cases in 3 files |
+| 5 | What is sent | **Equal.** 13 bodies byte for byte; the 32 prompt texts |
+| 6 | What is stored | **Equal.** `offcut` at version 6; the folders `clips` and `sources`; nothing of a brand |
+| 7 | The 66 golden pictures | **Unchanged and green** (run in P562, no code since); the brand's six are new files |
+| 8 | `brand-off.spec.ts` on `dist-control` | **Passes** |
+
+Line 1's check was mended on the way: the date "Last updated 27 December 2026." stands in V6.9's privacy section too, since P559, so a sentence that another file holds is not the brand's own.
+
+**The older suites, once, on this computer:**
+
+| Suite | Result | Time |
+|---|---|---|
+| Look | 40 passed, 1 skipped as before, 2 not tested: refused by a server that was not there. The two run again with it: passed | 31.7 min, 4.5 min |
+| Sound | 11 passed | 15.2 min |
+| Link | 10 passed | 2.2 min |
+| Layers | 6 passed, 1 skipped as before | 1.9 min |
+| Control | 8 passed | 5.1 min |
+
+The two are `look-identity.spec.ts`' cases that compare `dist-look` with `dist-vision`: this run's script had not started the second build's server (4175). The counts include each suite's own setup.
+
+**Sizes, production, compressed:** the page's main file 234.2 kB, the render module 6,009.8 kB, 11.4 kB more than the base's; the third module is the same file.
+
+**M3:**
+
+- Regenerate, a late plan and "Use the AI plan" keep a switch only on the same visual: P555. The two reloads: P557, P558, P562 (F2). A short picked by hand: P556. Each has a test that failed before.
+- CP 1 and CP 2 answered and built; the privacy words approved (P559, P560).
+- G-16's first and third line hold; one other line does not and is reported (P561).
+- Every row of plan §15.4 has happened once (P561). The audit has nothing open above "small" (P562).
+- The eight lines above hold.
+
+**Batch:** B3. Decided unattended: nothing. Open: nothing. Found, not fixed: nothing.
