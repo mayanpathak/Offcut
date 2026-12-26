@@ -1151,6 +1151,8 @@ offcut/
 │   │   │   ├── brand-account.test.ts
 │   │   │   ├── apply-brand.ts        (V6.10, P545; §6.5, D-1123, D-1129, D-1147) the one place that moves the drawn brand: while no clip is at work, or as a change of the open short in the editor's own queue; never on a short of the background; the ways back after a failure and after a close; `brandSettled` for a click on Export
 │   │   │   ├── apply-brand.test.ts   (V6.10, P545) over the real change queue, the real queue of shorts, the real opening and the real batch
+│   │   │   ├── carry-overrides.ts    (V6.10, P555; D-1109, §6.7) a new plan keeps a visual's switch only on the same visual: the rule, the edit saved before the scene, its way back, the undo and redo steps
+│   │   │   ├── carry-overrides.test.ts
 │   │   │   ├── set-brand.ts          (V6.10, P546; D-1125, §6.5) one change by the person: the form at once, the record beside it, back when it cannot be saved; "Remove my brand"; "Use my brand" on one short
 │   │   │   ├── set-brand.test.ts
 │   │   │   ├── brand-logo-intake.ts  (V6.10, P547; D-1126, §7.4) a PNG, JPEG or WebP made into the logo's one form (edges cut, at most 200 × 72, an RGBA PNG named by its hash), or why not

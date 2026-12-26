@@ -7,6 +7,7 @@
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { FEATURES } from "../config/features";
 import { CATALOG_VERSION, type Broll, type BrollIdea, type ClipInfo, type EditPlan, type EditState, type Prosody, type TimeMap, type Transcript } from "../gen/domain";
 import * as clipStore from "../state/clip-store";
 import * as history from "../state/history";
@@ -228,6 +229,39 @@ describe("Regenerate plan with the AI's B-rolls (D-877)", () => {
     expect(await regeneratePlan()).toEqual({ ok: true });
     expect(shown()).toEqual(before);
     expect(m.calls).not.toContain("editsRepo.put");
+  });
+});
+
+// V6.10 (P555, D-1109): the switches are carried after the swap, from the clip's edit of that moment.
+describe("Regenerate plan with the AI's B-rolls and brand_kit (D-1109)", () => {
+  const flags = FEATURES as unknown as Record<string, boolean>;
+  const title = { kind: "hook_title", anchors: { start: 0, end: 1 } };
+  const OFF = { ...RULES, items: [{ id: "1", ...title }] } as unknown as EditPlan;
+  const NEXT = { ...MODEL, items: [{ id: "7", ...title }] } as unknown as EditPlan;
+
+  beforeEach(() => {
+    flags["brand_kit"] = true;
+    m.choice = { source: "model", plan: NEXT, plansRemaining: 12, broll: NEW };
+  });
+  afterEach(() => {
+    flags["brand_kit"] = false;
+  });
+
+  it("the title switched off stays off beside the new B-rolls, in the scene and in the record", async () => {
+    ready(OFF, { event_overrides: { "1": false } } as unknown as Partial<EditState>);
+    expect(await regeneratePlan()).toEqual({ ok: true });
+    for (const edit of [shown(), m.scenes.at(-1)?.edit, m.saved.at(-1)]) {
+      expect(edit?.event_overrides).toEqual({ "7": false });
+      expect(ids(edit)).toEqual(["mine", "new-ai"]);
+    }
+  });
+
+  it("a scene that fails: the edit from before the swap is what the clip and the record hold", async () => {
+    const before = ready(OFF, { event_overrides: { "1": false } } as unknown as Partial<EditState>);
+    m.scene = () => Promise.reject(new WorkerCallError({ code: "E_INTERNAL", stage: "preview", retryable: false }));
+    expect(await regeneratePlan()).toEqual({ ok: false, why: "busy" });
+    expect(shown()).toEqual(before);
+    expect(m.saved.at(-1)).toEqual(before);
   });
 });
 

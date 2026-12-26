@@ -23,5 +23,8 @@ export function brandPolicies(to, fromFile) {
     { from: fromFile("usecases", "brand-posters.ts"), allow: [{ to: to("usecases", "frame-existing.ts") }, { to: to("usecases", "prepare-shorts.ts") }] },
     // P549 (D-1127): an export made without the logo says so, in the brand's own words.
     { from: fromFile("usecases", "export-brolls.ts", "export-brolls.test.ts"), allow: { to: to("copy", "brand.ts") } },
+    // P555 (D-1109): a new plan's switches, under the flag, by a dynamic import.
+    { from: fromFile("usecases", "review-update.ts"), allow: { to: to("usecases", "carry-overrides.ts") } },
+    { from: fromFile("usecases", "carry-overrides.ts", "carry-overrides.test.ts"), allow: { to: to("workers", "render/rules-hook-id.ts") } },
   ];
 }

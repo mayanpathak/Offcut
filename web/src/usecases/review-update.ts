@@ -498,12 +498,31 @@ async function putPlan(plan: EditPlan, ai?: AiBroll): Promise<boolean> {
   if (swapped === null) {
     return false;
   }
+  // V6.10 (P555, D-1109): the visuals' switches for the new plan, saved before the scene too. A build whose file
+  // cannot be loaded goes on as before.
+  const carrying = FEATURES.brand_kit ? await import("./carry-overrides").catch(() => undefined) : undefined;
+  const carry = await carrying?.carryInto(plan);
+  if (carry === null) {
+    // The plan is not taken: the B-rolls before go back, into the store only while it holds this clip.
+    if (planBroll !== undefined && swapped !== undefined && clipBefore !== undefined) {
+      if (clipStore.useClipStore.getState().clipId === clipBefore) {
+        await planBroll.putBack(clipBefore, swapped);
+      } else {
+        await editsRepo.put(clipBefore, { editState: swapped.before }).catch(() => undefined);
+      }
+    }
+    return false;
+  }
   const planBefore = clipStore.useClipStore.getState().plan;
   const clip = clipStore.useClipStore.getState();
   const { clipId, transcript, timeMap, edit } = clip;
   const built = clipId !== undefined && transcript !== undefined && timeMap !== undefined;
   // V6.8 (P415, the audit's M2): the clip cannot take the plan now, after a swap: the edit before goes back.
   const refused = clip.status !== "ready" || !built || usePreviewStore.getState().status === "locked";
+  // V6.10 (D-1109): the carry's way back first: each writes a whole edit, and the older one must win.
+  if (refused) {
+    await carry?.putBack();
+  }
   if (refused && planBroll !== undefined && swapped !== undefined && clipBefore !== undefined) {
     await planBroll.putBack(clipBefore, swapped);
   }
@@ -536,6 +555,13 @@ async function putPlan(plan: EditPlan, ai?: AiBroll): Promise<boolean> {
   } catch (error) {
     const failure = failureOf(error);
     clipStore.editFailed(edit, failure ?? { code: "E_INTERNAL", stage: "preview", retryable: false });
+    // V6.10 (D-1109): the carry's way back first; without a swap its scene is set again here, by the same rule.
+    await carry?.putBack();
+    if (carry !== undefined && swapped === undefined && planBefore !== undefined && clipStore.useClipStore.getState().clipId === clipId) {
+      if (await sceneBefore(planBefore)) {
+        clipStore.clearFailure();
+      }
+    }
     // V6.8 (P406, D-877): after a swap, the edit before goes back into the store and the record, and its scene
     // is set again, as "Undo this change" does; then nothing is left to undo.
     if (planBroll !== undefined && swapped !== undefined && planBefore !== undefined) {
@@ -554,6 +580,8 @@ async function putPlan(plan: EditPlan, ai?: AiBroll): Promise<boolean> {
   if (planBroll !== undefined && ai !== undefined) {
     planBroll.rewriteHistory(ai);
   }
+  // V6.10 (D-1109): and every step's switches are on the new plan's visuals, whether or not the edit of now changed.
+  carry?.rewrite();
   // V6.7 QT4 (D-758): the new plan's mix, asked for before the play so that the play waits for its reads; nothing waits for the mix.
   void swapStereoOnNewPlan();
   if (resume) {

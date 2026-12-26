@@ -14514,3 +14514,23 @@ Nothing is drawn yet: P545 moves the kit into the shorts. With the flag off `sta
 **Tests.** None written: no code changed. **Not run:** the older media suites (P563's), a second local run of what CI runs.
 
 **Batch:** B2 ends here, with 22 of 32 prompts done. Decided unattended: nothing. Open: checkpoint 2's answers, above all the privacy words; without them P559 does not start. **Found, not fixed:** in the plain rules plan, a big number followed by a long word is too wide in the Heavy font, so the whole short keeps Modern, as D-1113 says; the form's sentence names only a title. For the next batch: name the big number too.
+
+## Entry 527 - 2026-12-26 - V6.10 P555: A new plan keeps the right switches
+
+**What changed.** A visual that a person switched off stays off after "Regenerate plan", a late plan or "Use the AI plan" only if the new plan has the same visual. Before, the switch stayed on a number: whatever stood under that number in the next plan came up off, and the visual the person had switched off came back.
+
+**Seen first on today's code** (`carry-overrides.test.ts`, 11 of its 14 editor cases red): item 5, a number, switched off; in the new plan item 5 is an emoji and the number is item 8. `AssertionError: expected { '5': false } to deeply equal { '8': false }`.
+
+**The rule** (`carried`, D-1109). A switch goes to the new visual of the same kind that shares the most words, each new one once; a title and an end card by their kind alone, the title that the scene adds to the rules' plan included. Every other switch goes. Words, cuts, parts and B-rolls are not touched.
+
+**In `putPlan`,** after the AI's B-rolls were swapped: the new edit is saved and set before the scene is built. On every way back the carry's edit goes first and the B-roll's after it, so that the oldest one is what stays. After a scene that failed the old scene is set again, also without a swap, and no error card is left. A plan that is refused, or whose edit cannot be saved, sets no scene. A clip left during the save gets its own edit back in its record, and the short opened meanwhile is not touched. At success every undo and redo step is carried the same way.
+
+**With the flag off** `putPlan` takes no other step: nothing is loaded, saved or rewritten.
+
+**Differences from the plan.** The line that reads `edit` with the clip did not have to change: the store holds the carried edit when it is read. So `review-update.ts` only gains lines.
+
+**`ALLOW` rows:** none.
+
+**Tests.** 21 cases in `carry-overrides.test.ts`, green; 1 added to `regenerate-plan.test.ts`, 2 to `regenerate-broll.test.ts`. With the tests of every file that uses the update queue: 251 passed in 16 files. Type check, linter: clean. `gate: ok`.
+
+**Batch:** B3. Decided unattended: nothing. Open: nothing. **Known, by the rule's own words:** only visuals with a switch are matched. If the new plan joins a switched-off visual and one beside it of the same kind into one, that one comes up off.
