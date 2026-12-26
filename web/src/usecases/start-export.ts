@@ -42,6 +42,7 @@ import { unreadAsPartial } from "./frame-unread";
 import { exportEntry, soundForExport, soundKeyOf } from "./export-sound";
 import { upright720Only } from "../platform/phone"; // App (D-1084): a phone whose encoder takes no upright Full HD.
 import { brollsWhole } from "./export-brolls"; // V6.8 (P399): one that could not show a B-roll says so, and is not kept.
+import { phoneTakes } from "./phone-deliver"; // App (D-1030): a phone keeps the file for a tap on Share or Save.
 
 // The two caps of TS §22.6. The server refuses a whole batch for one value
 // above them, so no measured value is sent uncapped.
@@ -216,6 +217,7 @@ function downloadName(at: Date): string {
 
 /** Hands the file to the browser as a download (C-10). V6.6b (QT21): under `name`, today's by default. */
 function deliver(file: File, name = downloadName(new Date())): void {
+  if (phoneTakes(file, name)) return;
   const url = URL.createObjectURL(file);
   const anchor = document.createElement("a");
   anchor.href = url;

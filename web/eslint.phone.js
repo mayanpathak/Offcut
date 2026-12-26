@@ -23,6 +23,8 @@ export function phonePolicies(to, fromFile) {
         { to: to("usecases", "run-pipeline.ts"), dependency: { specifiers: ["runPipeline"] } },
       ],
     },
+    // P477: a finished export asks first whether the phone keeps it (D-1030).
+    { from: fromFile("usecases", "start-export.ts"), allow: { to: to("usecases", "phone-deliver.ts"), dependency: { specifiers: ["phoneTakes"] } } },
     // P472: the way back from the mail's link asks whether another window has the video.
     {
       from: fromFile("usecases", "phone-signin-return.ts"),

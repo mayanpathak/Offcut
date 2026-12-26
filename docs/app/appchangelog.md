@@ -421,3 +421,17 @@ The founder's answer in B4's pre-flight (AP-26). Until now back from an edited v
 **A computer:** nothing. Phone files only; no `ALLOW` row.
 
 **Tests.** `src/ui/phone` and `phone-intake` together 129 pass, 4 of them new. In real Chrome as an emulated phone (`b4-shots.mjs keep`): back, Continue with the edit there, the question, back on the question, the chooser opened by the yes and left, another video taken. Type check and linter clean; `gate: ok`. **Real calls:** none. **`main`** is still `7ca07f6`: V6.10 is not merged, so nothing was merged into this branch at B4's start.
+
+## Entry 27 - 2026-12-27 - P477: Save and Share
+
+**A finished export waits for the person's tap** in place of a silent download, whichever button started it. `start-export.ts` has its two lines (one import, `if (phoneTakes(file, name)) return;`) and is full at 700.
+
+- `usecases/phone-deliver.ts` holds the file under the short's own name and as `video/mp4` (the file in the browser's storage has the storage's name and no kind; the wrap copies nothing), saves it from a tap, and lets go of it when the next export starts (which deletes it), when its clip is removed or another is opened, and when the person is done.
+- `platform/phone-share.ts`: `canShareFile` (the browser's yes and at most 50 MiB), `shareFile` with "shared", "cancelled", "failed". Nothing is waited for between the tap and Android's sheet.
+- `state/phone-ready-store.ts`: the clip, the name, the bytes; one at a time.
+
+**Beyond §6.6: `readyScreen()`.** `phoneTakes()` answers "yes" only while a screen that shows a finished short is on the page. The case found: Export asks the server first, which can take seconds, and a person can leave the editor meanwhile; on the account page or the long page the file would have vanished without a word. There it is downloaded as on the website. The screen itself comes with P478; until then a phone downloads as before.
+
+**A computer:** `phoneTakes` answers "no" at its first question; the download is the same. `start-export.test.ts` passes unchanged.
+
+**Tests.** New: 16 (`phone-share` 6, `phone-deliver` 10). With `start-export` 131 pass. Type check and linter clean; `gate: ok`. **Real calls:** none.

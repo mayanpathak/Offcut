@@ -1001,6 +1001,8 @@ offcut/
 │   │   │   ├── phone.ts                    (App, P458; docs/app Â§6.2, D-1027, D-1051) what an Android phone is, whether the page is inside the app, `phoneAllowed` (the gate's one line) and `pricesHidden`; set once by `start-phone.ts`
 │   │   │   ├── phone-encode.ts             the gate's answer about the encoder on a phone: 720 x 1280 where upright Full HD is refused (App, D-1084)
 │   │   │   ├── phone-encode.test.ts        who is asked, who is let in, who exports at 720p; the export start's one line
+│   │   │   ├── phone-share.ts              (App, P477; docs/app Â§6.6, D-999) Android's share sheet for one file: at most 50 MiB, only from a tap
+│   │   │   ├── phone-share.test.ts         (App, P477) exactly 50 MiB and one byte more; shared, closed, refused; begun inside the tap
 │   │   │   ├── phone.test.ts               (App, P458) `phone.ts`: the hints, each sign of the app, what is withdrawn and what is not
 │   │   │   ├── simd-probe.ts
 │   │   │   ├── wake-lock.ts           (V6.1) the screen wake lock and the title while a long source works (D-418)
@@ -1044,6 +1046,7 @@ offcut/
 │   │   │   ├── meter-store.ts         (V6.9, P442; v6.9implementation §12, D-930, D-935) the month's meter as the page last read it: whether the server meters (`on`), the numbers of `GET /ai/usage` (`usage`, `null` without them), and whether the last failed request left the count where it was (`unused`; `null` when not known); `leftOf` (never below zero) and `meterHolds` (none left, or the money stop)
 │   │   │   ├── phone-store.ts              (App, P458; docs/app Â§6.2) `phoneState()`: a phone, inside the app; set once before the first render, off on a computer
 │   │   │   ├── phone-intake-store.ts   (App, P471; D-1089) a chosen video on its way in, as Home shows it, and its first picture
+│   │   │   ├── phone-ready-store.ts        (App, P477; D-999) the one finished short that waits for Share or Save
 │   │   │   ├── meter-store.test.ts    (V6.9, P442) what is left is never below zero; the limit and the money stop hold; no numbers hold nothing back
 │   │   │   ├── more-store.ts          (V6.9, P437, P444, P445) AskNote: what one request for shorts gave back, as numbers and one reason; MorePhase, MoreFailure and the small store of a later batch (where it stands, whether it waits for the short in hand, the file the person gave again for a later batch: kept in memory only), nothing of the source's machine (v6.9implementation §6.4, D-927, D-939)
 │   │   │   ├── entitlement-store.ts
@@ -1077,6 +1080,8 @@ offcut/
 │   │   │   ├── phone-marks.ts          (App, P472) what a phone's window remembers across a page that is loaded again
 │   │   │   ├── phone-waiting.ts        (App, P472; D-1089) the copy of a chosen video that lives through the sign-in: its size, its room, its day, one page at a time
 │   │   │   ├── phone-waiting.test.ts   (App, P472) two pages, a page closed in between, every way the copy goes
+│   │   │   ├── phone-deliver.ts            (App, P477; D-1030) a finished export is kept on a phone in place of the download, while a screen shows it; saved from a tap; let go of with its file
+│   │   │   ├── phone-deliver.test.ts       (App, P477) a computer, a phone, no screen; every way it is let go of
 │   │   │   ├── phone-signin-return.ts  (App, P472; D-995) the session asked for as the page comes forward; from the link's page to Home
 │   │   │   ├── phone-signin-return.test.ts  (App, P472)
 │   │   │   ├── import-clip.ts
