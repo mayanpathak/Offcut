@@ -1152,6 +1152,7 @@ offcut/
 │   │   │   ├── apply-brand.ts        (V6.10, P545; §6.5, D-1123, D-1129, D-1147) the one place that moves the drawn brand: while no clip is at work, or as a change of the open short in the editor's own queue; never on a short of the background; the ways back after a failure and after a close; `brandSettled` for a click on Export
 │   │   │   ├── apply-brand.test.ts   (V6.10, P545) over the real change queue, the real queue of shorts, the real opening and the real batch
 │   │   │   ├── short-action-picked.test.ts  (V6.10, P556; D-1107) the five places that send `short_action`, with a short picked by hand and with another one
+│   │   │   ├── continue-source.test.ts  (V6.10, P558; D-1108) a first request that a reload cut off waits for the session: how long, for whom, and when it does not go on
 │   │   │   ├── cut-ask.ts            (V6.10, P557; D-1108, §6.6) the mark of a request for more shorts that a reload cut off (`offcut.asking`, `sessionStorage`), read once in a page's life
 │   │   │   ├── cut-ask.test.ts
 │   │   │   ├── carry-overrides.ts    (V6.10, P555; D-1109, §6.7) a new plan keeps a visual's switch only on the same visual: the rule, the edit saved before the scene, its way back, the undo and redo steps

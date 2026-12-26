@@ -14568,3 +14568,21 @@ Nothing is drawn yet: P545 moves the kit into the shorts. With the flag off `sta
 **Tests.** 19 in `cut-ask.test.ts`, 7 in `more-card-cut.test.ts`, 1 added to `more-restore.test.ts`. `more-card.test.ts` and `ask-more.test.ts`: unedited, green. The walk in the browser before and after, kept with the kit. Type check, linter: clean. `gate: ok`.
 
 **Batch:** B3. Decided unattended: the extra test file. Open: nothing. Found, not fixed: nothing.
+
+## Entry 530 - 2026-12-26 - V6.10 P558: A reload while the first shorts are being chosen
+
+**DECLARED CHANGE DC-88, second half: live at the merge, inside `shorts_control`.** A first request that a reload cut off now waits for the session before it decides whether the person is signed in.
+
+**The fault was made to happen first,** in Chrome on today's flag-off build, in the first try: the page reloaded while the AI chose the first shorts, the session's refresh answered after 8 s. One second after the reload, before the session was back, the list held `rules/queued` five times and the request had not been sent again: a signed-in person got the shorts of the rules, and the AI's answer was lost.
+
+**The cure** (`continue-source.ts`, `restoreDirected`). The page says "choosing" at once, as before. With a token on the device the request waits until the page knows whether the person is signed in: the refresh's own end ends the wait, whatever it is, and after 100 s it goes on in any case (the page after a sign-in link asks for no refresh). A device without a token, or whose storage cannot be read, does not wait. If the source was left meanwhile ("Start over", another video), nothing goes on.
+
+**In Chrome after it,** the same walk: the session back 8.3 s after the reload, the list 1.0 s later, six times `model/queued`, two requests with the same id, so the server counts one.
+
+**Differences from the plan.** None.
+
+**`ALLOW` rows:** none.
+
+**Tests.** 11 cases in `continue-source.test.ts`, 6 of them red before the cure (`expected [ 's1 unknown' ] to deeply equal []`). `run-source-pipeline.test.ts` and `wish-wait.test.ts`: unedited, green (with the restore's other tests 93 in 5 files). The walk is `zz-p557.spec.ts` in the kit. Type check, linter: clean. `gate: ok`.
+
+**Batch:** B3. Decided unattended: nothing. Open: nothing. **Known and left** (plan D-1108): after a reload while shorts are being prepared, one short may still get the rules' plan for the same reason; the late AI plan repairs it.
