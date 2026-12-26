@@ -162,7 +162,11 @@ export const controlLegal = {
     },
     { data: 'What you choose or type on the card, before you press "Make shorts"', leaves: "Stays in this browser." },
     { data: "How much AI you used this month, as numbers", leaves: "Kept with your account; the counts are in your export; deleted with the account." },
-    { data: "A search in the transcript; a short you pick by hand; its styling by the rules", leaves: "Never." },
+    // V6.10 (P556, D-1107): what `review_action` and `export_done` do count.
+    {
+      data: "A search in the transcript; a short you pick by hand; its styling by the rules",
+      leaves: "Never. Once the short is in your list, editing and exporting it are counted like any other short.",
+    },
   ],
 } as const;
 

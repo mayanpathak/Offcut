@@ -14534,3 +14534,17 @@ Nothing is drawn yet: P545 moves the kit into the shorts. With the flag off `sta
 **Tests.** 21 cases in `carry-overrides.test.ts`, green; 1 added to `regenerate-plan.test.ts`, 2 to `regenerate-broll.test.ts`. With the tests of every file that uses the update queue: 251 passed in 16 files. Type check, linter: clean. `gate: ok`.
 
 **Batch:** B3. Decided unattended: nothing. Open: nothing. **Known, by the rule's own words:** only visuals with a switch are matched. If the new plan joins a switched-off visual and one beside it of the same kind into one, that one comes up off.
+
+## Entry 528 - 2026-12-26 - V6.10 P556: Hand-picked shorts are not counted
+
+**DECLARED CHANGE DC-87: live at the merge, with every flag as it is.** The privacy page says that a short picked by hand never leaves the browser. The five places that count what is done with a short (`short_action`: kept, deleted, opened, exported, a part removed) counted such a short like any other. Now each of them skips it. What was sent was the kind of action, the short's style and how many parts it has, never its words.
+
+**The page's row** now says what is counted: "Never. Once the short is in your list, editing and exporting it are counted like any other short." It stands in Settings and in the Privacy Policy. **These words are a draft until the founder has approved them at checkpoint 2** (P559).
+
+**Differences from the plan.** The guard in `edit-parts.ts` is a condition changed like the four others, not an added line: plan §15.2's first table calls it added.
+
+**`ALLOW` rows:** 6, all D-1107: the conditions in `prepare-shorts.ts` (one row for two), `export-shorts.ts`, `open-short.ts`, `edit-parts.ts`; the row in `copy/control.ts`; that row's words in `control-legal.test.ts`.
+
+**Tests.** `short-action-picked.test.ts`: the five places, each with a picked short, any other, and one whose record says "not picked"; each case also checks that the action itself happened. Red first for exactly the five picked ones (`expected [ { name: 'short_action', …(1) } ] to deeply equal []`), then 15 green. `prepare-shorts`, `export-shorts`, `open-short`, `edit-parts`: unedited, green. `control-legal.test.ts`: green with the row's new words. Type check, linter: clean. `gate: ok`.
+
+**Batch:** B3. Decided unattended: nothing. Open: the row's words. Found, not fixed: the section's date in the Privacy Policy ("Last updated 25 December 2026", `controlLegal.updated`) is V6.9's; its words change with the merge. For P559 and the sheet for the Close.

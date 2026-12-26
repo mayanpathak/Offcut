@@ -222,10 +222,11 @@ export async function markShortRow(shortId: ShortId, change: { kept?: boolean; d
   if (row !== undefined) {
     await mark(row, change);
     // V6.4 (D-592, TS §45.9): Keep and Delete are counted; taking either back is not.
-    if (change.kept === true) {
+    // V6.10 (P556, D-1107): and nothing of a short picked by hand, as the privacy page says.
+    if (change.kept === true && row.picked !== true) {
       track({ name: "short_action", props: shortActionProps("kept", row.spec) });
     }
-    if (change.deleted === true) {
+    if (change.deleted === true && row.picked !== true) {
       track({ name: "short_action", props: shortActionProps("deleted", row.spec) });
     }
   }

@@ -79,6 +79,13 @@ ALLOW=(
   'web/src/usecases/redraw-poster.ts|^      posterPath = \(await drawShortPoster\(row\)\)\.posterPath;$'  # D-1128
   'web/src/usecases/redraw-poster.ts|^  await shortsRepo\.posterRedrawn\(row\.sourceId, row\.shortId, posterPath\)\.catch\(\(\) => undefined\);$'  # D-1128
   'web/src/usecases/redraw-poster.ts|^    useShortsStore\.getState\(\)\.putRow\(\{ \.\.\.now, posterPath, posterDrawn: Date\.now\(\) \}\);$'  # D-1128
+  # P556: a short picked by hand sends no `short_action`, and the privacy row says what is counted (plan 15.2, DC-87)
+  'web/src/usecases/prepare-shorts.ts|^    if \(change\.(kept|deleted) === true\) \{$'  # D-1107
+  'web/src/usecases/export-shorts.ts|^      if \(row !== undefined\) \{$'  # D-1107
+  'web/src/usecases/open-short.ts|^  if \(outcome === "opened" && row !== undefined\) \{$'  # D-1107
+  'web/src/usecases/edit-parts.ts|^  if \(row !== undefined\) \{$'  # D-1107
+  'web/src/copy/control.ts|^    \{ data: "A search in the transcript; .* by the rules", leaves: "Never\." \},$'  # D-1107
+  'web/src/ui/components/control-legal.test.ts|^    expect\(controlLegal\.rows\[3\]\.leaves\)\.toBe\("Never\."\);$'  # D-1107
 )
 
 # additive_only <file> <what the failure line calls it>: the file may differ
