@@ -78,11 +78,11 @@ A prompt marked "Milestone M<n>" ends by running that list and writing each line
 
 **M1 (P464)**
 
-- [ ] TE-73, TE-74, TE-75, TE-76 and TE-79a each have their readings and their row of §16 taken, with the phone's model and Chrome's version beside them.
-- [ ] A computer on `dist-phone` reaches today's page; a source test holds that no top-level `await` exists in the entry or the boot.
-- [ ] §6.3's list of built names is fixed from a real build.
-- [ ] CP A's page opens on the computer and on the phone; its drawings are at the real sizes (two rows under the video, the sheet at 40%).
-- [ ] `gate: ok`; push 1; the draft pull request exists.
+- [ ] (owed: the founder's hands for TE-75's lock, camera and chooser, and TE-76's saves and shares; the rest is done) TE-73, TE-74, TE-75, TE-76 and TE-79a each have their readings and their row of §16 taken, with the phone's model and Chrome's version beside them.
+- [x] A computer on `dist-phone` reaches today's page; a source test holds that no top-level `await` exists in the entry or the boot.
+- [x] §6.3's list of built names is fixed from a real build.
+- [x] CP A's page opens on the computer and on the phone; its drawings are at the real sizes (two rows under the video, the sheet at 40%).
+- [x] `gate: ok`; push 1; the draft pull request exists.
 
 **M2 (P468)**
 

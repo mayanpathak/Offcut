@@ -133,3 +133,23 @@ One entry a prompt, in the same commit as the change. The plan: `appimplementati
 **Owed, for the founder's hands:** the lock for 90 s; the camera opened and left ten times; the chooser and Downloads; the same video chosen twice; saving and sharing the 20 MB and the 45 MB file.
 
 **Tests.** None: no code. **Real calls:** the captions and plans of two clips, $0.0077.
+
+## Entry 9 - 2026-12-26 - P464, second part: Milestone M1, push 1
+
+**No code.** CP A's page has its numbers and was opened on the founder's phone: nothing missing, no sideways scroll.
+
+**M1, line by line.**
+
+| Line | Result |
+|---|---|
+| TE-73, TE-74, TE-75, TE-76, TE-79a have their readings and their rows | TE-73, TE-74 and TE-79a: yes. TE-75 and TE-76: the parts without hands; **owed, for the founder's hands:** the locked screen, the camera ten times, the chooser, the same video twice, the saves and the shares. Until then their fallback rows of §16 stand |
+| A computer on `dist-phone` reaches today's page; the source test on top-level `await` | Yes: `/app` and `/` in Chrome, no phone file asked for, today's four engine files under their old names; `main.test.ts` holds the second |
+| §6.3's built names from a real build | Yes: `boot-<8 letters>.js` and `.css` |
+| CP A opens on the computer and on the phone, at the real sizes | Yes |
+| `gate: ok`; push 1; the draft pull request | `gate: ok` and `cargo deny check` clean; pushed with this commit, and the draft pull request opened from it |
+
+**CP A holds nothing back (U):** until the founder answers, look A, route C, 3 minutes at most on a 32-bit phone, icon 1.
+
+**For the next prompts.** On a 32-bit phone the sound worker's 384 MB is enough for 90 seconds only: B9 raises it for 3 minutes (about 570 to 700 MB) and must find that much in one piece. B-rolls and one's own pictures (B7) must stay inside 64 MB in the render worker, or its limit is raised there.
+
+**Real calls in the whole batch:** $0.0166 of the $0.50.
