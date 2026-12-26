@@ -26,6 +26,7 @@ vi.mock("../../usecases/control-preview", async () => {
 });
 
 import { usePreviewStore } from "../../state/preview-store";
+import { togglePlaying, usePlayStore } from "./use-play";
 import { useRest } from "./use-rest";
 
 let root: Root;
@@ -94,5 +95,18 @@ describe("the video while the sheet moves", () => {
     move(false);
     await stop();
     expect(did.said).toEqual(["pause"]);
+  });
+});
+
+describe("what the button shows while the video rests by itself", () => {
+  it("a tap meanwhile means pause: it does not play on", async () => {
+    move(true);
+    await stop();
+    expect(usePlayStore.getState().resting).toBe(true);
+    togglePlaying();
+    move(false);
+    await settle();
+    expect(did.said).toEqual(["pause"]);
+    expect(usePlayStore.getState()).toEqual({ wish: null, resting: false });
   });
 });

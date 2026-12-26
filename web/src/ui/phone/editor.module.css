@@ -85,12 +85,26 @@
   background: var(--ph-page);
 }
 
-/* At the right end of the second row; the B-roll button comes beside them. */
-.undo {
+/* The clip's first picture, until the video has drawn its own. */
+.first {
   position: absolute;
-  right: 4px;
-  bottom: 0;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none;
+}
+
+.first[data-gone] {
+  visibility: hidden;
+}
+
+/* In the second row, before the B-roll button's place. */
+.undo {
   display: flex;
+  flex: none;
+  gap: var(--ph-gap);
+  margin-left: auto;
 }
 
 /* --- The tabs --------------------------------------------------------------- */

@@ -67,6 +67,8 @@ export const phoneWords = {
   editor: {
     back: "Back",
     sheet: "Edit your short",
+    frameBack: "One frame back",
+    frameForward: "One frame forward",
     left: (left: string): string => `${left}, with watermark`,
   },
   /** §12.3. */

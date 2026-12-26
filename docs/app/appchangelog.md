@@ -471,3 +471,19 @@ The founder's answer in B4's pre-flight (AP-26). Until now back from an edited v
 **Seen, not changed:** `start-export.ts` still counts "upgrade prompt shown" when the limit is met, on a phone too, where no such prompt is drawn. For the numbers later: leave phones out.
 
 **Tests.** New: 7 (`phone-doors.test.ts`): each of the five starts by its own button through the real `start-export.ts` to the ready screen, a second tap that starts nothing, who sees "Faster", the used-up limit without a price. In real Chrome as an emulated phone (`b4-shots.mjs doors`): the same. Type check and linter clean; `gate: ok`. **Real calls:** none.
+
+## Entry 30 - 2026-12-27 - P480: Play, scrub, step
+
+**The two rows under the video are the phone's own** (`PhoneTransport.tsx`, in place of the website's `PreviewTransport`). The first: the time, the scrub bar, the length. The second: play, one frame back, one frame forward, undo, redo, and the B-roll button's place, kept free (72 px, P498).
+
+- **Play answers in the next frame, always** (`use-play.ts`). The button shows what was asked for and the video follows. A tap before the video is there is remembered and played as soon as it can; a second tap takes it back; an export, a failure or another clip ends it. On the real phone Play did nothing for the first seconds (B3); the clip's first picture now fills the box until the video has drawn its own.
+- **A tap on the video** plays and pauses (`PhoneVideo.tsx`). A drag and a second finger do not; what they do is P484's.
+- **The scrub bar** (`PhoneScrub.tsx`): 48 px to hit, taken anywhere, the handle grows under the finger, the time follows it. One place is asked for at a time and the newest is the next. What played before plays on. Arrow keys move by a second, which is how a screen reader moves it.
+- **One frame** a tap; held, frame after frame, each after the picture of the one before; it ends when the finger is lifted or leaves the button.
+- **While the sheet moves** the video still rests (D-1090), but the button no longer changes to Play and back; a tap in that moment means pause.
+
+**A computer:** nothing. Phone files only.
+
+**Decided unattended (reversible), by pictures of both** (`kit/pictures/b4/play-2-...` and `play-3-...`): seven things of 48 px do not fit at 360 px. The times went to the ends of the scrub bar. The other way, undo and redo in the app bar, collides there with "Faster: 720p" and the counter of free exports. At 360 px the row is now exactly full: five of 48 px and 72 for B-roll, 8 px apart.
+
+**Tests.** New: 11 (`phone-transport` 10, `use-rest` 1). In real Chrome as an emulated phone with touch (`b4-shots.mjs play`): the early tap shows Pause within 60 ms and plays when the video is there; the tap on the video, the scrub, the long press. Type check and linter clean; `gate: ok`. **Real calls:** none. **Not seen yet on the real phone.**

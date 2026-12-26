@@ -3,15 +3,14 @@
 // never moved: the sheet only makes its box smaller, by `transform`.
 //
 // Copied, because they are private to desktop files (plan §21): the tab's panel and what stands above the tabs from
-// `SidePanel.tsx`, without the card that names a price; the preview with its key from `Stage.tsx` (`ReadyStage`), its
-// failure in the sheet instead of over the small video.
+// `SidePanel.tsx`, without the card that names a price; from `Stage.tsx` (`ReadyStage`) the
+// preview's key, in `PhoneVideo.tsx`; its failure stands in the sheet instead of over the small video.
 
 import { type ReactNode, useEffect, useRef, useState } from "react";
 
 import { FEATURES } from "../../config/features";
 import { phoneWords } from "../../copy/phone-words";
 import { useClipStore } from "../../state/clip-store";
-import { usePreviewStore } from "../../state/preview-store";
 import { type Tab, useUiStore } from "../../state/ui-store";
 import { CaptionEditor } from "../components/CaptionEditor";
 import { CutsList } from "../components/CutsList";
@@ -21,7 +20,6 @@ import { FramingPanel } from "../components/FramingPanel";
 import { LatePlanTrigger } from "../components/LatePlan";
 import { PartsList } from "../components/PartsList";
 import { PlanItemList } from "../components/PlanItemList";
-import { PreviewPlayer, PreviewTransport } from "../components/PreviewPlayer";
 import { StylePanel } from "../components/StylePanel";
 import { TextExtrasPanel } from "../components/TextExtrasPanel";
 import { BottomSheet, type Detent } from "./BottomSheet";
@@ -29,7 +27,8 @@ import styles from "./editor.module.css";
 import { PhoneAppBar } from "./PhoneAppBar";
 import { KeptShort } from "./PhoneExportButton";
 import { PhoneTabs, TAB_PANEL_ID } from "./PhoneTabs";
-import { PhoneUndo } from "./PhoneUndo";
+import { PhoneTransport } from "./PhoneTransport";
+import { PhoneVideo } from "./PhoneVideo";
 import { useRest } from "./use-rest";
 
 const PANELS: Readonly<Record<Tab, () => ReactNode>> = {
@@ -56,7 +55,6 @@ function Notices() {
 export function PhoneEditor({ onBack, toList }: { onBack: () => void; /** The clip is a short of a list, which back leads to. */ toList: boolean }) {
   const tab = useUiStore((s) => s.tab);
   const selectTab = useUiStore((s) => s.selectTab);
-  const canvas = usePreviewStore((s) => s.canvas);
   const [detent, setDetent] = useState<Detent>("half");
   const video = useRef<HTMLDivElement>(null);
   const top = useRef<HTMLDivElement>(null);
@@ -74,7 +72,7 @@ export function PhoneEditor({ onBack, toList }: { onBack: () => void; /** The cl
     <div className={styles.editor} data-testid="editor">
       <PhoneAppBar onBack={onBack} toList={toList} />
       <main className={styles.stage}>
-        <div ref={video} className={styles.video}><PreviewPlayer key={canvas} /></div>
+        <PhoneVideo box={video} />
       </main>
       <BottomSheet
         detent={detent}
@@ -82,7 +80,7 @@ export function PhoneEditor({ onBack, toList }: { onBack: () => void; /** The cl
         label={phoneWords.editor.sheet}
         follower={video}
         onMoving={rest}
-        above={<div className={styles.under}><PreviewTransport /><PhoneUndo /></div>}
+        above={<div className={styles.under}><PhoneTransport /></div>}
         header={
           <PhoneTabs
             selected={tab}

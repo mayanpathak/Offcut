@@ -5,6 +5,7 @@ import { useCallback, useRef } from "react";
 
 import { usePreviewStore } from "../../state/preview-store";
 import { pause, play } from "../../usecases/control-preview";
+import { usePlayStore } from "./use-play";
 
 const status = () => usePreviewStore.getState().status;
 
@@ -17,6 +18,8 @@ export function useRest(): (moving: boolean) => void {
     if (moving) {
       if (state.resting === undefined && status() === "playing") {
         state.resting = pause();
+        // To a person it plays on: the button does not change.
+        usePlayStore.setState({ resting: true });
       }
       return;
     }
@@ -27,8 +30,12 @@ export function useRest(): (moving: boolean) => void {
         return undefined;
       }
       state.resting = undefined;
+      // Paused by a tap meanwhile: it stays so.
+      const mine = usePlayStore.getState().resting;
       // An export, a scrub or a new clip has the video now: it is theirs.
-      return status() === "paused" ? play() : undefined;
+      return mine && status() === "paused" ? play() : undefined;
+    }).finally(() => {
+      if (state.resting === undefined) usePlayStore.setState({ resting: false });
     });
   }, []);
 }
