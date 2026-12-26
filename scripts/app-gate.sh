@@ -32,6 +32,10 @@ ALLOW=(
   # P460: a phone whose encoder takes no upright Full HD is let in and exports at 720p (the founder, 2026-12-25)
   'web/src/platform/capability.ts|^    h264Encode: start\(\(\) => probe\.h264Encode\(\)\),$'  # D-1084
   'web/src/usecases/start-export.ts|^  const faster = FEATURES\.finished_look === true && options\.faster === true;$'  # D-1084
+  # P460: the engines on a 32-bit phone, and the face detector's smaller runtime on every phone (the founder, 2026-12-26)
+  'web/src/wasm/load-core.ts|^  compiled \?\?= WebAssembly\.compileStreaming\(fetch\(coreWasmUrl\)\)\.catch\(\(error: unknown\) => \{$'  # D-1085
+  'web/src/wasm/load-render.ts|^  compiled \?\?= WebAssembly\.compileStreaming\(fetch\(renderWasmUrl\)\)\.catch\(\(error: unknown\) => \{$'  # D-1085
+  'web/src/workers/vision/vision-runtime.ts|^  const base = `\$\{origin\}/ort/\$\{ort\.env\.versions\.web\}/\$\{ORT_BUILD\}`;$'  # D-1085
   # P457: the one literal that lists every flag gains the new one (plan 15.2, table B)
   'web/src/config/features.test.ts|^    expect\(DEFAULTS\)\.toEqual\(\{ cloud_transcribe: true, .* stock_broll: false, shorts_control: false \}\);$'  # D-986
 )
@@ -121,6 +125,7 @@ ADDITIVE=(
   crates/offcut-types/src/lib.rs crates/offcut-plan/src/lib.rs crates/offcut-wasm-render/src/lib.rs
   crates/offcut-types/src/assembly.rs crates/offcut-plan/src/validate.rs crates/offcut-scene/src/layers/config.rs
   # Only table B names these
+  web/src/wasm/load-core.ts web/src/workers/vision/vision-runtime.ts web/vite.config.ts
   web/src/platform/capability.ts web/src/usecases/import-clip.ts web/src/usecases/import-source.ts
   web/src/workers/media.worker.ts web/src/workers/asset.worker.ts crates/offcut-scene/src/layers/place.rs
   crates/offcut-types/tests/assembly.rs

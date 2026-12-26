@@ -1323,7 +1323,9 @@ offcut/
 │   │   │   │                          (V6.6b, QT29) convertibleVideo, convertPlan, newConvertedVideo, convertRange
 │   │   │   ├── look-catalog.ts        (V6.6b, P295) `atCatalog`: the render module's inputs name catalog 4 in a build with `finished_look`, and are the objects of before without it (v6.6bimplementation D-664, D-691)
 │   │   │   ├── look-catalog.test.ts   (V6.6b) without the flag the same object with no new member; with it a copy naming catalog 4
-│   │   │   └── load-render.ts         [ONLY] instantiate offcut_render.wasm
+│   │   │   ├── load-render.ts         [ONLY] instantiate offcut_render.wasm
+│   │   │   ├── phone-engine.ts             App (D-1085): on a 32-bit Android phone an engine file is given a maximum of memory; the name of the face detector's smaller runtime
+│   │   │   └── phone-engine.test.ts        App (D-1085): its tests
 │   │   ├── workers/
 │   │   │   ├── protocol.ts            [ONLY] message types for all the workers (four; with `vision` on, five: DC-25)
 │   │   │   ├── protocol-sound.ts      (V6.7, P332) the sound's worker entries, merged into protocol.ts' interfaces (new entries only; protocol.ts is at its size limit, D-724): musicLibraryIds
@@ -1346,6 +1348,7 @@ offcut/
 │   │   │   ├── pool-vision.test.ts    (V6.5) without `vision` no vision worker is made, nothing is fetched and every call is refused; with it, made on the first call and ended after 60 s idle
 │   │   │   ├── vision.worker.ts       (V6.5, DC-25) the vision worker: warm (the model checked, the session made) and, in development builds, detect
 │   │   │   ├── vision/vision-runtime.ts  (V6.5, DC-27) the one other file that imports onnxruntime-web: one detector session on the processor, one thread, the copied /ort/ files
+│   │   │   ├── vision/phone-runtime.test.ts  App (D-1085): which runtime the face detector loads
 │   │   │   ├── vision/face-model.ts   (V6.5) the model's bytes, a same-origin GET, used only when their length and SHA-256 are the manifest's (INV-20)
 │   │   │   ├── vision/face-model.test.ts  (V6.5) one changed byte is refused; the manifest names the file in the build
 │   │   │   ├── vision/face-detect.ts  (V6.5) the detector's arithmetic: its picture's size, the tensor, the faces read from its outputs

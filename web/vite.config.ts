@@ -25,6 +25,10 @@ const productionHeaders = Object.fromEntries(
 // app's own origin, under the version they belong to, because `vercel.json`
 // lets `/ort/*` be cached for a year (D-37).
 const ORT_FILES = ["ort-wasm-simd-threaded.asyncify.mjs", "ort-wasm-simd-threaded.asyncify.wasm"];
+// App (D-1085): a phone's face detector runs on the processor-only build, copied where `phone` is on.
+if (featureFlags(process.env.OFFCUT_FEATURES_ON, process.env.OFFCUT_FEATURES_OFF).phone) {
+  ORT_FILES.push("ort-wasm-simd-threaded.mjs", "ort-wasm-simd-threaded.wasm");
+}
 const ORT_PUBLIC = fileURLToPath(new URL("./public/ort", import.meta.url));
 
 /** The `onnxruntime-web` that the recognizer's runtime depends on: where it is, and its version. */

@@ -108,8 +108,8 @@ The local ledger is read before and after each. Estimates are the planner's, fro
 
 | Where | Calls | Spent |
 |---|---|---|
-| TE-73 | captions of one 90-second and one 30-second clip | 30 s: $0.0038 with its plan |
-| TE-74 | captions of up to six short clips, once each, then replayed; the AI plan off | |
+| TE-73 | captions of one 90-second and one 30-second clip | 30 s: $0.0038 with its plan; 90 s: $0.0050 with its plan |
+| TE-74 | captions and a plan of two short clips, once each, then replayed | $0.0077 |
 | M3's, M4's, M5's walks | one recording each: captions and a plan | |
 | P510 | one long video: captions, the request for shorts, plans for its shorts | |
 | TE-79b | the captions and about four plan sections, three times | |
@@ -122,7 +122,7 @@ At the cap, or without credit: recorded answers, and "real calls owed".
 
 Written here by each prompt, under its test's heading.
 
-### TE-73 (P460; the 90-second clip follows in P460b)
+### TE-73 (P460 and P460b)
 
 Samsung Galaxy M13 5G (SM-M136B), Android 14, Chrome 158.0.8127.125, 25 December 2026; battery 33.9 to 34.4 °C.
 
@@ -137,4 +137,100 @@ Samsung Galaxy M13 5G (SM-M136B), Android 14, Chrome 158.0.8127.125, 25 December
 
 There is no H.264 encoder in software. **(S)**, asked at once; the founder's answer: such a phone exports at 720p (**D-1084**). With it all eleven checks pass on this phone.
 
-**The 30-second clip, first run** (captions and plan for real; the memory was read during the run, which slows it): ready after 18.7 s, of which captions about 4 s and the plan about 4 s; the export of its 27.6 seconds at 720 x 1280: 45.3 s of rendering, 53.2 s in all, about 18 pictures a second; the file 17.4 MB. This export had no music: the asset host does not let in the test address, a fault of the test set-up and not of the phone. Not yet read: the preview's pictures a second, and clean times without the memory reader.
+**The 30-second clip, first run** (captions and plan for real; the memory was read during the run, which slows it): ready after 18.7 s, of which captions about 4 s and the plan about 4 s; the export of its 27.6 seconds at 720 x 1280: 45.3 s of rendering, 53.2 s in all, about 18 pictures a second; the file 17.4 MB. This export had no music: the asset host does not let in the test address, a fault of the test set-up and not of the phone.
+
+**The crash (P460b, 26 December 2026).** The founder's phone runs a 32-bit Android (`armeabi-v7a`), so its Chrome is 32-bit: 4 GB of addresses for one page, whatever memory the phone has. The website as it is, on this phone:
+
+| What | Seen |
+|---|---|
+| Addresses of the page's process, a 30-second clip | 1.45 GB empty, 3.6 GB at the peak |
+| "Start over" once the clip is ready | "Aw, Snap!", every time it was tried (4 of 4); the report is a trap on one of Chrome's own background threads |
+| Sitting idle with the clip open | Fine |
+| An export | One failed in the sound step (30-second clip), one likewise (90-second clip); each worked where more addresses were free |
+| The page's free stretch of addresses with a clip open | Under 1 GB |
+
+What was tried, by changing only what the kit's proxy serves:
+
+| Served | "Start over" | Peak of addresses |
+|---|---|---|
+| As it is | crash | 3,625 MB |
+| A maximum of 256 MB in the two engine files | crash | 3,625 to 3,670 MB |
+| The same, and in the face detector's runtime | crash | 3,766 MB |
+| The face detector's runtime refused | lives | 2,961 MB |
+| Its processor-only build, 14 MB in place of 27, and the maximum | lives; so does a forced clean-up in every worker | 3,310 MB |
+| The processor-only build alone | four clips in a row live; a 90-second export begun soon after the clip was ready still failed in the sound step | 3,062 MB; 3,317 MB with the 90-second clip |
+| Both, the 90-second clip exported at once | done, 181 s | 3,432 MB |
+
+**The limits, by what each engine used** (90-second clip, read in every worker during the work and the export): sound 149 MB at work and **252 MB** while mixing; media 36, render 39, the face detector's runtime 23, the others under 3. So 256 MB for all was too little for the sound and far too much for the rest: with it on every engine, a forced clean-up still crashed the page in 2 tries of 5. With 384 MB for the sound worker and 128 MB for every other, one forced clean-up in 11 still crashed, and so did a second 90-second clip in the same page; a second one after a new load of the page failed in the sound step.
+
+**Why the second clip failed.** After one clip about 490 MB of addresses stay taken in Chrome's process, also after the page is loaded again and also when one waits: the process is the same one. The largest free piece on the next page was then 367 MB, less than the sound worker's 384, so Chrome gave it a smaller one and the mix ran out. No address of the site is served without the isolation headers (D-990), so a page cannot ask for a new process.
+
+**The limits now: 384 MB for the sound worker, 64 MB for every other** (their largest use was 39 MB). With a 30-second clip open the page uses about 2,700 MB of addresses in place of 3,050, and the next page's largest free piece is 408 MB.
+
+| The final build, 26 December 2026 | Result |
+|---|---|
+| Three 90-second clips one after another in one page ("Start over" between them), each exported at once | 3 of 3 done: ready in 23 to 25 s, exported in 192 to 196 s; peak 3,085, 3,182 and 3,212 MB of 4,096 |
+| Three more, the page loaded again between them | 3 of 3 done: ready in 25 to 26 s, exported in 189 to 194 s; peak 2,999, 2,902 and 3,148 MB |
+| A forced clean-up in every worker and in the page, 30-second clip | 6 of 6 clean |
+
+The times to ready include fetching the test clip over the cable. The margin is narrow in one place: after a new load the largest free piece was between 367 and 410 MB, and the sound worker used up to 310. A watched run of the sound worker read 310 MB in the export, where the first reading was 252.
+
+The two builds of the runtime gave the same outputs, byte for byte, for 24 pictures with a face. **(S)**, asked at once; the founder's answer: both, on phones only (**D-1085**).
+
+**The clips, with both changes** (answers replayed, no script holding the phone back but the reader of states; 29 to 30 °C):
+
+| | 30-second clip | 90-second clip (79.9 s after the cuts) |
+|---|---|---|
+| Ready after | 7.5 s and 8.9 s | 17.3 s and 17.4 s |
+| Preview, played to its end | 719 pictures, 47 late; 754, 8 late | 2,202 pictures, 23 late; 2,079, 60 late |
+| Export at 720 x 1280 | 50.7 s and 46.8 s | 129.9 s and 138.7 s; 181 s when begun at once |
+| Pictures a second while exporting | about 18 | 17.5 to 18.7 |
+| The file | 17.4 MB | 50.2 MB, with the music |
+| Chrome's memory at its peak | 1,153 MB | 1,191 MB |
+
+The 90-second clip with real captions and a real plan: ready after 24.8 s. An export takes about 1.7 times the length of the video on this phone.
+
+### TE-79a (P460b)
+
+T is 5,629 MB; E 353 MB, M30 1,153 MB, M90 1,191 MB. By the arithmetic: M(3 minutes) 1,248 MB and M(5 minutes) 1,324 MB, far under T less 1.5 GB (4,093 MB). **By memory, five minutes are possible.**
+
+**But on a 32-bit phone memory is not what bounds it.** By addresses, with the same arithmetic on 3,310 MB (30 s) and 3,432 MB (90 s): about 3,615 MB for 3 minutes and 3,860 MB for 5, of 4,096, where the largest free stretch matters more than the sum. **Doubtful.** And the mix alone took 252 to 310 MB for 80 seconds, so by the same arithmetic about 570 to 700 MB for 3 minutes and 950 to 1,160 MB for 5, in one piece, where the largest free piece with a clip open was under 1 GB. So on a 32-bit phone **5 minutes are out of reach as the mix is made today, and 3 minutes are doubtful**. The working limit for B9 on such a phone is **3 minutes**, with the sound worker's limit raised for it, until TE-79b has run; a 64-bit phone keeps 5.
+
+### TE-75, the part without hands (P462)
+
+The phone's Home button pressed during the work on the 90-second clip and during its export, no script attached, then Chrome opened again.
+
+| Away for | During the work | During the export |
+|---|---|---|
+| 30 s | went on; ready | went on at full speed |
+| 90 s | went on, frozen by Android after about a minute; ready after the return | went on for about a minute, waited, went on after the return |
+| 6 minutes | the same, frozen for 5 minutes | the same; finished with a good file, 472 s in all |
+
+The page was never loaded again, and nothing was lost. So leaving is not a failure: the export waits, and the words of §15.5 say so.
+
+### TE-74 (P461)
+
+Files of the kit (AP-22), 8 bit, 4:2:0, no rotation, no colour tag beyond ordinary colour, sound AAC 48 kHz stereo. "Opened" is the one line of `media.worker.ts:333` opened in what the kit's proxy serves; no scratch build was needed and the tree was never touched.
+
+| Clip | Picture | Today's page on the phone | With the line opened |
+|---|---|---|---|
+| `short-1080p` | H.264, 1080 x 1920, 45.2 s | taken: ready after 18.0 s with real captions; preview 982 pictures, 35 late; exported in 71.6 s | the same |
+| `short-1080p-hevc` | HEVC, the same 45 s | refused: "This video uses HEVC" | taken: ready after 9.0 s (answers replayed); preview 983 pictures, 31 late; exported in 68.2 s; the pictures are right |
+| `short-4k-hevc` | HEVC, 2160 x 3840, 20 s | refused: "This video uses HEVC" | taken, captions made, and only then "The picture of this clip could not be read" |
+| `two-minutes` | H.264, 1080 x 1920, 1:54 | "This clip is too long", with "Make shorts from it" | |
+| `all-clips` | H.264, 1280 x 720, 5:48 | the same | |
+| `one-video-5min` | H.264, 1080 x 1920, 4:58 | not run: the same route by its length | |
+
+**4K on this phone.** Asked in general, Chrome says it can decode 2160 x 3840 in both codecs; asked for the phone's own video hardware (`hardwareAcceleration: "prefer-hardware"`), it says no, and yes for 1440 x 2560 and 1080 x 1920. The second answer is the true one. So P476 asks the second question with the clip's own size before the captions are paid for, in phone mode only, and a no is answered with "Film in 1080p." **(U)**. The question is the same for an own clip as B-roll (P501).
+
+**HDR:** no clip; route C, as decided **(U)**.
+
+### TE-76, the sound's distance (P463)
+
+A 40-second clip with a white flash and a click at the same instant every 5 seconds (0.1 ms apart in the source), exported on the phone, measured on this computer in the file:
+
+| At | 5 s | 10 s | 14.1 s | 19.1 s | 24.1 s | 29.1 s |
+|---|---|---|---|---|---|---|
+| The click after the flash | 42.8 ms | 42.7 ms | 42.7 ms | 42.7 ms | 42.8 ms | 42.8 ms |
+
+The same everywhere, so it does not drift: 2,048 samples at 48 kHz, the delay of the phone's AAC encoder (Galaxy M13 5G, Chrome 158). It is 10 ms or more: listed at CP B, not corrected in version 1.

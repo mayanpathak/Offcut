@@ -72,6 +72,7 @@ import { source_bed_verdict, source_bed_window, source_bed_windows } from "./pkg
 import { own_body_lufs } from "./pkg/core/offcut_core";
 import type { Align } from "../gen/domain";
 import coreWasmUrl from "./pkg/core/offcut_core_bg.wasm?url";
+import { forThisDevice } from "./phone-engine";
 
 /** One compressed audio frame, with its place on the clip's timeline in microseconds. */
 export type AudioSample = { data: Uint8Array; ptsUs: number; durationUs: number };
@@ -333,7 +334,7 @@ let loaded: Promise<CoreApi> | undefined;
 
 /** Fetches and compiles the module, once. A failed attempt is forgotten, so a later call tries again. */
 function compile(): Promise<WebAssembly.Module> {
-  compiled ??= WebAssembly.compileStreaming(fetch(coreWasmUrl)).catch((error: unknown) => {
+  compiled ??= WebAssembly.compileStreaming(forThisDevice(fetch(coreWasmUrl))).catch((error: unknown) => {
     compiled = undefined;
     throw error;
   });

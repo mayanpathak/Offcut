@@ -4,7 +4,7 @@
 
 `TS`, `PS`, `BP` are the specs (`docs/technicalspec.md`, `docs/product.md`, `docs/buildplan.md`). The record of this release is its own file, `docs/app/appchangelog.md` (**App CL**), from Entry 1, so that it never collides with `docs/v6/v6changelog.md` while V6.9 closes and V6.10 starts. Companion documents: `docs/app/appbuildplan.md`, `docs/app/coding-promptsapp.md`, `docs/app/experiments.md`, and the session runner outside the repo.
 
-Numbers this release owns: decisions **D-980 to D-1084** (D-1084 taken in P460; the build takes D-1085 to D-1099); the founder's answers **AP-1 to AP-21**; declared changes **DC-73 to DC-85**; experiments **TE-73 to TE-80** (TE-79 has parts a and b); speed line **G-15**; prompts **P457 to P533**; milestones **M0 to M10**; batches **B1 to B11**, then the **Close**. Version 1.1 is not planned here; §13 lists what waits for it.
+Numbers this release owns: decisions **D-980 to D-1085** (D-1084 and D-1085 taken in P460; the build takes D-1086 to D-1099); the founder's answers **AP-1 to AP-21**; declared changes **DC-73 to DC-85**; experiments **TE-73 to TE-80** (TE-79 has parts a and b); speed line **G-15**; prompts **P457 to P533**; milestones **M0 to M10**; batches **B1 to B11**, then the **Close**. Version 1.1 is not planned here; §13 lists what waits for it.
 
 How to read it:
 
@@ -370,6 +370,7 @@ Each is short, because the full text stands where the older sentence stood.
 - **D-1082. The way in for Google's reviewers is the founder's choice at the Close** (3C-09). Recommended: one small server change after the merge, a fixed sign-in for one review account. Refines D-1067. No file under `server/` changes in this release's own prompts.
 - **D-1083. Each milestone checks what exists** (3C-04, 3C-10, 3C-12 to 3C-22, 3B-13, 3B-14). M4, M5, M6 and M8 each walk their own part of §9; the older suites are named; the base is compared with itself before anything is judged; expected answers are recorded before a line is changed; CI runs because there is a pull request.
 - **D-1084. A phone that cannot encode upright Full HD exports at 720p** (the founder, 2026-12-25, at P460's stop; §18.4). The Galaxy M13's H.264 encoder takes 1920 x 1080 and 720 x 1280 and refuses 1080 x 1920 at every setting; the website's gate therefore refused the phone. On a phone only, where Full HD is refused, the gate asks once more at 720 x 1280; a yes lets the phone in, and every export of it uses the "Faster: 720p" profile, for Creator too. A phone that takes Full HD keeps it. A computer is asked nothing more and exports as before. Two changed lines beyond the first table B (`capability.ts`, `start-export.ts:539`). On such a phone "Faster: 720p" is not offered (it is what every export is), and the export screen says "720p" plainly (P478, P479). Refines D-1026 and D-1063.
+- **D-1085. The engines fit a 32-bit phone** (the founder, 2026-12-26, at P460's second stop; §18.4). The founder's phone runs a 32-bit Android, so its Chrome is 32-bit, and one page has 4 GB of addresses for everything, whatever memory the phone was sold with. As the website is, a 30-second clip took 3.6 GB of them: "Start over" crashed the page every time, and an export could fail in the sound step. Two causes, two cures, both in `wasm/phone-engine.ts`. **(1)** An engine file that names no maximum has 1 GB set aside per worker, and the face detector's runtime asks for 4 GB; on a 32-bit phone each is given a maximum while it is loaded: 384 MB for the sound worker's, 64 MB for every other, against 310 MB and 39 MB seen. **(2)** The face detector's runtime is the build that also holds the graphics part, 27 MB; on every Android phone the same package's processor-only build is loaded, 14 MB, with the same answers byte for byte. A computer gets the very same files and calls as before; a 64-bit phone gets only (2). Three changed lines (`load-core.ts`, `load-render.ts`, `vision-runtime.ts`), one added call in the last, and added lines in `vite.config.ts`, which copies the two files where `phone` is on. For B9: what bounds a longer video on such a phone is the mix, which needs about 3 MB for each second (`experiments.md` TE-79a). Refines D-1037 and D-1042.
 
 ---
 
@@ -412,6 +413,9 @@ web/src/platform/
   phone.ts                    isAndroidPhone, shownAsApp, allowPhone, withdrawPhone, phoneAllowed,
                               hidePrices, pricesHidden, landingPricesHidden (§6.2)          (P458)
   phone-encode.ts             orUpright720: the gate's answer about the encoder (D-1084) (P460)
+web/src/wasm/
+  phone-engine.ts             onPhone, forThisDevice, PHONE_ORT_BUILD: the engines on a phone (D-1085) (P460)
+web/src/platform/
   phone-share.ts              canShareFile, shareFile                    (P477)
 web/src/state/
   phone-store.ts              { phone, inApp } and its reader             (P458)
@@ -1562,6 +1566,10 @@ And one more picture, because the founder's rule is about the website a visitor 
 | `web/src/platform/capability.ts:26`, only if TE-73 needs it | `export const PER_CHECK_TIMEOUT_MS = 2_000;` | a longer wait when `phoneAllowed()` | D-988 |
 | `web/src/platform/capability.ts:274` (341) | `    h264Encode: start(() => probe.h264Encode()),` | `    h264Encode: start(() => probe.h264Encode().then((fullHd) => orUpright720(fullHd))),` | D-1084 |
 | `web/src/usecases/start-export.ts:539` (698 with its import; 700 with P477's two lines) | `  const faster = FEATURES.finished_look === true && options.faster === true;` | `… && (options.faster === true \|\| upright720Only());` | D-1084 |
+| `web/src/wasm/load-core.ts:336` (519 → 520 with the import) | `  compiled ??= WebAssembly.compileStreaming(fetch(coreWasmUrl)).catch((error: unknown) => {` | `… compileStreaming(forThisDevice(fetch(coreWasmUrl))) …` | D-1085 |
+| `web/src/wasm/load-render.ts:422` (486 → 487, before P513's lines) | `  compiled ??= WebAssembly.compileStreaming(fetch(renderWasmUrl)).catch((error: unknown) => {` | `… compileStreaming(forThisDevice(fetch(renderWasmUrl))) …` | D-1085 |
+| `web/src/workers/vision/vision-runtime.ts:24` (and one import) | ``  const base = `${origin}/ort/${ort.env.versions.web}/${ORT_BUILD}`;`` | the same with `${onPhone() ? PHONE_ORT_BUILD : ORT_BUILD}` | D-1085 |
+| `web/vite.config.ts`, after `:27` | nothing removed | four lines: where `phone` is on, the runtime's processor-only build is copied too | D-1085 |
 | `web/src/config/features.test.ts:9` | `expect(DEFAULTS).toEqual({ cloud_transcribe: true, … shorts_control: false });` | the same with `, phone: false` | D-986 |
 | `web/src/usecases/import-clip.ts:198`, `:214` (357 → 358) | `flags: { long_video: FEATURES.long_video, high_res: true, hdr_ok: false },` (the same text twice; one regex) | `… hdr_ok: hdrOk() },` | D-1039 |
 | `web/src/usecases/import-source.ts:64` (251 → 252) | `  return { long_video: FEATURES.long_video, high_res: FEATURES.high_res, hdr_ok: false };` | `… hdr_ok: hdrOk() };` | D-1039 |
@@ -1743,6 +1751,7 @@ Every reading is written with the phone's model and Chrome's version beside it: 
 | M0: no script can attach to the phone's Chrome (D-1046) | Stop: the experiments cannot be driven | **S** |
 | TE-73: a capability check fails on the founder's phone that a longer wait does not cure, or the GPU's device does not open | Stop, with the reading and the choices | **S** |
 | (happened, P460) The founder's phone encodes no upright 1080p | Asked; the founder chose 720p on such a phone: D-1084 | settled |
+| (happened, P460) The page of a 32-bit Chrome runs out of addresses: "Start over" crashes it, an export fails | Asked; the founder chose both cures, on phones only: D-1085 | settled |
 | TE-73: a check only misses its 2 seconds | The one changed line of `capability.ts:26`, in P460 | U |
 | TE-73: it works but slowly | The numbers go to CP A; the build goes on | U |
 | TE-79a: five minutes looks out of reach on this phone | The limit is set to 3 or 4 minutes before B9. If the estimate for 3 minutes is above the phone's total memory less 1 GB, or a 90-second run was killed: said first in B1's report and at CP A with the recommendation "move one video to 1.1"; without an answer B9 is built as planned and TE-79b decides | U |

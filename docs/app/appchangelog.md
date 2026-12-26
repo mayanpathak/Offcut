@@ -99,3 +99,21 @@ One entry a prompt, in the same commit as the change. The plan: `appimplementati
 **The kit, for later prompts.** On the phone the page is now `http://localhost:4173`, led over the cable to the proxy on 4184: the asset host lets in 4173 and not 4184, which is why the first export had no music.
 
 **Tests.** 130 in the 9 files of the boot, the gate and the words, all passed. The type check, the linter, `cargo deny check`: clean. `gate: ok`. **Real calls:** none.
+
+## Entry 7 - 2026-12-26 - P460b: the crash on a 32-bit phone, and the 90-second clip
+
+**Found.** The founder's phone runs a 32-bit Android. One page of its Chrome has 4 GB of addresses, whatever memory the phone has, and the website used 3.6 GB of them for a 30-second clip: "Start over" crashed the page every time, and two exports failed in the sound step. **(S)**, asked at once; the founder's answer: "Yes, both, phones only".
+
+**What changed (D-1085).** `wasm/phone-engine.ts`, new. (1) On a 32-bit phone every engine is given a maximum of memory while it is loaded: 384 MB for the sound worker, 64 MB for the others and for the face detector's runtime. Without one, Chrome sets 1 GB of addresses aside per worker. (2) On every Android phone the face detector runs on the runtime's processor-only build, 14 MB in place of 27, already in the installed package: no new dependency. Its answers are the same, byte for byte, on 24 pictures with a face.
+
+**A computer** makes the same calls and asks for the same files, read on the built page: `offcut_core`, `offcut_render` and the `asyncify` runtime, under their old names. With the flag off nothing of this is in use.
+
+**`ALLOW`:** three lines beyond the first table B, all now in it: `load-core.ts`, `load-render.ts` (their one `compileStreaming` line) and `vision-runtime.ts` (`base`). `vite.config.ts` gains lines only.
+
+**Two first forms of this were not enough.** With 256 MB for every engine a forced clean-up still crashed the page in 2 tries of 5. With 384 MB for the sound and 128 MB for the rest, a second 90-second clip crashed the page or failed in the sound step: Chrome's process keeps about 490 MB after a clip, and the sound worker no longer found its 384 MB in one piece. The other engines use 39 MB at most, so 64 MB each gives the room back.
+
+**Proved on the phone with this build:** three 90-second clips one after another in one page, and three more with the page loaded again between them, each exported at once: 6 of 6 done, at most 3,212 MB of the 4,096. A forced clean-up in every worker: 6 of 6 clean. **Not proved:** longer sessions than three clips, and any other phone.
+
+**Measured** (`experiments.md` TE-73, TE-79a): the 90-second clip is ready after 17 s and exported in 130 to 139 s, or 189 to 196 s when the export is begun at once; the preview is smooth. On a 32-bit phone the mix needs 3 to 4 MB a second in one piece: 5 minutes are out of reach as it is made today and 3 are doubtful. B9 works with 3 minutes there until TE-79b has run.
+
+**Tests.** 12 new (`phone-engine.test.ts` 10, `phone-runtime.test.ts` 2) and the existing ones of `wasm/` and `workers/vision/`, all passed. The type check and the linter: clean. `gate: ok`. **Real calls:** the 90-second clip's captions and plan, $0.0050.
