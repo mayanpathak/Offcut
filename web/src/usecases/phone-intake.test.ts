@@ -298,3 +298,24 @@ it("'Try again' asks the service first, then runs the clip that is here", async 
   await workAgain();
   expect(copy.runPipeline).toHaveBeenCalledExactlyOnceWith("c");
 });
+
+it("a clip the page was closed over is told once, a short of a list never, a new video ends it", async () => {
+  const page = async () => { vi.resetModules(); return { way: await import("./phone-intake"), clip: (await import("../state/clip-store")).useClipStore }; };
+  const first = await page();
+  const stop = first.way.watchClip();
+  expect(first.way.closedOver()).toBeUndefined();
+  first.clip.setState({ status: "processing" });
+  stop();
+  const second = await page();
+  // Home reads it before or after the watching began: the same answer.
+  second.way.watchClip();
+  expect(second.way.closedOver()).toBe("working");
+  second.clip.setState({ status: "ready" });
+  expect(second.way.closedOver()).toBeUndefined();
+  const third = await page();
+  expect(third.way.closedOver()).toBe("open");
+  third.way.watchClip();
+  third.clip.setState({ status: "ready", short: true });
+  const fourth = await page();
+  expect(fourth.way.closedOver()).toBeUndefined();
+});

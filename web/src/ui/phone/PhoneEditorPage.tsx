@@ -11,14 +11,15 @@ import { useIntakeStore } from "../../state/phone-intake-store";
 import { usePreviewStore } from "../../state/preview-store";
 import { useShortsStore } from "../../state/shorts-store";
 import { pause } from "../../usecases/control-preview";
-import { goOn, letGo, waitedFor, wentOn } from "../../usecases/phone-intake";
-import { ToastHost } from "../components/ToastHost";
+import { goOn, letGo, waitedFor, watchClip, wentOn } from "../../usecases/phone-intake";
 import { EditorLayout } from "../layout/EditorLayout";
 import { useStageView } from "../layout/Stage";
 import styles from "./home.module.css";
 import { IntakeSheets } from "./IntakeSheets";
 import { PhoneHome } from "./PhoneHome";
+import { PhoneSays } from "./PhoneSays";
 import { PhoneSignIn } from "./PhoneSignIn";
+import { PhoneWork } from "./PhoneWork";
 import { ScreenLayer } from "./ScreenLayer";
 import { useBack } from "./use-back";
 
@@ -50,7 +51,10 @@ export function PhoneEditorPage({ accountPath, longPath }: { accountPath: string
       goLong();
     }
   }, [step, goLong]);
-  useEffect(() => { void waitedFor(); }, []);
+  useEffect(() => {
+    void waitedFor();
+    return watchClip();
+  }, []);
   // Signed in, here or by the mail's link: the video that waited goes on.
   useEffect(() => {
     if (step === "sign_in" && signedIn) void goOn();
@@ -66,13 +70,13 @@ export function PhoneEditorPage({ accountPath, longPath }: { accountPath: string
             else useIntakeStore.setState({ away: null });
           }}
         />
-        <div aria-live="polite"><ToastHost /></div>
       </ScreenLayer>
       {view === "empty" ? null : (
         <ScreenLayer shown={!atHome} side="right" keep>
-          <EditorLayout view={view} accountPath={accountPath} {...(longPath === undefined ? {} : { longPath })} />
+          {view === "ready" ? <EditorLayout view={view} accountPath={accountPath} {...(longPath === undefined ? {} : { longPath })} /> : <PhoneWork view={view} />}
         </ScreenLayer>
       )}
+      {view === "ready" ? null : <PhoneSays view={view} />}
       <IntakeSheets />
       <PhoneSignIn open={step === "sign_in" && !signedIn} onClose={letGo} />
     </div>

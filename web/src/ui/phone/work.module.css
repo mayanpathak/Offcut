@@ -1,0 +1,166 @@
+/* App (docs/app §8.3, D-1088): a clip on its way. Every number is a token of phone-tokens.css. */
+
+.work {
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  height: 100%;
+  padding: var(--ph-safe-top) var(--ph-side) calc(var(--ph-gap) + var(--ph-safe-bottom));
+}
+
+.bar {
+  display: flex;
+  align-items: center;
+  flex: none;
+  height: var(--ph-appbar-h);
+}
+
+.title {
+  margin: 0;
+  font-size: var(--ph-fs-title);
+  font-weight: var(--ph-fw-title);
+  line-height: var(--ph-lh-title);
+  letter-spacing: -0.01em;
+}
+
+/* Where the editor has the video over its middle stop. It gives way before anything under it is cut. */
+.picture {
+  display: grid;
+  flex: 0 1 var(--ph-picture-h);
+  place-items: center;
+  align-self: center;
+  aspect-ratio: 9 / 16;
+  min-height: 120px;
+  overflow: hidden;
+  border-radius: var(--ph-r-poster);
+  background: var(--ph-card);
+  color: var(--ph-outline);
+}
+
+.picture img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.now {
+  flex: none;
+  margin-top: var(--ph-side);
+}
+
+.nowLine {
+  display: flex;
+  justify-content: space-between;
+  margin: 0 0 var(--ph-gap);
+  font-weight: var(--ph-fw-button);
+}
+
+/* One bar, in as many parts as there are steps. The running part breathes: the phone is at work. */
+.track {
+  display: flex;
+  gap: 4px;
+}
+
+.track i {
+  flex: 1;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--ph-pill);
+}
+
+.track i[data-state="done"],
+.track i[data-state="running"] {
+  background: var(--ph-how-far);
+}
+
+.track i[data-state="running"] {
+  animation: breathe 1.4s ease-in-out infinite alternate;
+}
+
+@keyframes breathe {
+  from {
+    opacity: 0.25;
+  }
+
+  to {
+    opacity: 0.8;
+  }
+}
+
+.steps {
+  flex: none;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.step {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 36px;
+}
+
+.step[data-state="waiting"] {
+  color: var(--ph-text-3);
+}
+
+.mark {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+}
+
+.mark i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--ph-outline);
+}
+
+.brought {
+  margin-left: auto;
+  color: var(--ph-text-2);
+  font-size: var(--ph-fs-second);
+  font-variant-numeric: tabular-nums;
+  font-weight: 400;
+}
+
+.keep {
+  margin: auto 0 0;
+  padding-top: var(--ph-gap);
+  color: var(--ph-text-2);
+  font-size: var(--ph-fs-second);
+  line-height: var(--ph-lh-second);
+  text-align: center;
+}
+
+.foot {
+  display: grid;
+  flex: none;
+  justify-items: center;
+}
+
+/* --- A clip that stopped ---------------------------------------------------- */
+
+.why {
+  margin-top: var(--ph-group);
+  text-align: center;
+}
+
+.why p {
+  margin: var(--ph-gap) 0 0;
+  color: var(--ph-text-2);
+}
+
+.choices {
+  --button-h: var(--ph-button-h);
+  --button-r: var(--ph-r-button);
+
+  display: grid;
+  flex: none;
+  gap: var(--ph-gap);
+  margin-top: auto;
+  padding: var(--ph-group) 0 var(--ph-gap);
+}

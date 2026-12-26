@@ -12,6 +12,9 @@ export const phoneWords = {
     busy: "Offcut is still working on your last video.",
     /** D-993. */
     lost: "Your recording is in your gallery. Tap Choose a video.",
+    /** The page was closed or loaded again, and a single clip does not outlive it. */
+    closedWorking: "Offcut was closed while it worked. Start it again.",
+    closedOpen: "Offcut was closed, and your video with it. Choose it again.",
     yours: "Your shorts",
     opened: "Your video",
     seconds: (seconds: number): string => `${String(seconds)} ${seconds === 1 ? "second" : "seconds"}`,
@@ -39,6 +42,13 @@ export const phoneWords = {
       title: "Offcut could not make captions",
       body: "Check your connection and try again.",
     },
+  },
+  /** §12.1. */
+  work: {
+    keepOpen: "Keep Offcut open until it is done.",
+    heard: (count: number): string => (count === 1 ? "1 word" : `${String(count)} words`),
+    found: (count: number): string => (count === 1 ? "1 moment" : `${String(count)} moments`),
+    cancelled: "Cancelled",
   },
   /** §12.2. */
   signIn: {

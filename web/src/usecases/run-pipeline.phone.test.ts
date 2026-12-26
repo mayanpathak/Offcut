@@ -1,6 +1,6 @@
 // App (docs/app P472, D-1031): on a phone captions come from the cloud or not at all. The speech model's loader is stood
 // for by a function that must never be called; a computer's run is `run-pipeline.test.ts`', unchanged.
-import { beforeEach, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { ClipInfo } from "../gen/domain";
 import * as clipStore from "../state/clip-store";
@@ -33,8 +33,12 @@ vi.mock("../workers/pool", async () => {
 });
 
 const { runPipeline } = await import("./run-pipeline");
+const { cancelJob } = await import("./cancel-job");
 const CLIP = "clip" as unknown as NonNullable<clipStore.ClipState["clipId"]>;
 const clip = () => clipStore.useClipStore.getState();
+
+const release = vi.fn(() => Promise.resolve());
+const request = vi.fn(() => Promise.resolve({ released: false, release, addEventListener: () => undefined }));
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -42,11 +46,13 @@ beforeEach(() => {
   m.events.length = 0;
   m.chain = undefined;
   setPhoneState({ phone: true, inApp: true });
+  vi.stubGlobal("navigator", { wakeLock: { request } });
+  vi.stubGlobal("document", { visibilityState: "visible", addEventListener: () => undefined, removeEventListener: () => undefined });
   useModelStore.setState({ status: "ready" });
   useAuthStore.setState({ status: "signed_in" });
   useCloudStore.setState({ availability: "available", choice: "cloud" });
   clipStore.useClipStore.setState({ ...clipStore.useClipStore.getInitialState(), status: "accepted", clipId: CLIP, clipInfo: { duration: 20_000 } as unknown as ClipInfo }, true);
-  return () => { setPhoneState(PHONE_OFF); };
+  return () => { setPhoneState(PHONE_OFF); vi.unstubAllGlobals(); };
 });
 
 it.each([
@@ -87,4 +93,34 @@ it("tried again after a failure, with the service back, it asks the cloud again"
   expect(m.cloud).toHaveBeenCalledTimes(2);
   expect(clip()).toMatchObject({ status: "rejected", reject: "REJECT_NO_SPEECH" });
   expect(m.loader).not.toHaveBeenCalled();
+});
+
+// App (P473, D-1000, D-1038): the phone stays awake while a clip is prepared, and only then; a computer is never asked.
+describe("the screen stays awake", () => {
+  it.each([
+    ["a run that ends", () => { m.cloud.mockResolvedValue({ rejected: "NoSpeech" }); }, "rejected"],
+    ["a run that fails", () => { m.cloud.mockResolvedValue({ fallback: "failed" }); }, "failed"],
+    ["Cancel", () => { m.cloud.mockImplementation(() => { void cancelJob("pipeline"); return Promise.reject(new Error("stopped")); }); }, "accepted"],
+  ])("%s: taken while it works, let go of after", async (_, arrange, status) => {
+    arrange();
+    const run = runPipeline(CLIP);
+    expect(request).toHaveBeenCalledExactlyOnceWith("screen");
+    expect(release).not.toHaveBeenCalled();
+    await run;
+    expect(clip().status).toBe(status);
+    expect(release).toHaveBeenCalledOnce();
+  });
+
+  it("a fault of the code still lets go of it", async () => {
+    m.cloud.mockRejectedValue(new TypeError("a fault"));
+    await expect(runPipeline(CLIP)).rejects.toThrow("a fault");
+    expect(release).toHaveBeenCalledOnce();
+  });
+
+  it("a computer is never asked", async () => {
+    setPhoneState(PHONE_OFF);
+    m.cloud.mockResolvedValue({ rejected: "NoSpeech" });
+    await runPipeline(CLIP);
+    expect(request).not.toHaveBeenCalled();
+  });
 });

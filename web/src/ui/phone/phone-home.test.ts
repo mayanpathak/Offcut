@@ -13,11 +13,11 @@ import { NO_INTAKE, useIntakeStore } from "../../state/phone-intake-store";
 import { type ListedShort, useShortsStore } from "../../state/shorts-store";
 import { useSourceStore } from "../../state/source-store";
 
-const way = vi.hoisted(() => ({ takeVideo: vi.fn(), takeSample: vi.fn(), homeShown: vi.fn(), kept: false, lost: false, opened: vi.fn(), back: vi.fn(), letGo: vi.fn(), goOn: vi.fn() }));
+const way = vi.hoisted(() => ({ takeVideo: vi.fn(), takeSample: vi.fn(), homeShown: vi.fn(), kept: false, lost: false, over: undefined as "working" | "open" | undefined, opened: vi.fn(), back: vi.fn(), letGo: vi.fn(), goOn: vi.fn() }));
 vi.mock("../../usecases/phone-intake", async (real) => ({
   canTake: (await real<typeof import("../../usecases/phone-intake")>()).canTake,
   takeVideo: way.takeVideo, takeSample: way.takeSample, homeShown: way.homeShown, letGo: way.letGo, goOn: way.goOn,
-  workIsKept: () => Promise.resolve(way.kept), recordingLost: () => way.lost, recordingOpened: way.opened, recordingBack: way.back,
+  workIsKept: () => Promise.resolve(way.kept), recordingLost: () => way.lost, closedOver: () => way.over, recordingOpened: way.opened, recordingBack: way.back,
 }));
 
 import { homeCard, type HomeFacts } from "./home-card";
@@ -39,6 +39,7 @@ beforeEach(() => {
   vi.stubGlobal("matchMedia", () => ({ matches: true }));
   way.kept = false;
   way.lost = false;
+  way.over = undefined;
   useCapabilityStore.setState({ status: "supported" });
   useClipStore.setState({ status: "idle" });
   useSourceStore.setState({ status: "idle", resumable: null });
@@ -90,6 +91,12 @@ it("says where a lost recording is", async () => {
   await home();
   expect(document.querySelector('[role="status"]')?.textContent).toBe(words.lost);
   expect(document.body.textContent).not.toContain(words.limits);
+});
+
+it.each([["working", words.closedWorking], ["open", words.closedOpen]] as const)("says that a clip was lost when the page was closed over it (%s)", async (over, said) => {
+  way.over = over;
+  await home();
+  expect(document.querySelector('[role="status"]')?.textContent).toBe(said);
 });
 
 it("opens no chooser while a video is in work, and shows the work", async () => {

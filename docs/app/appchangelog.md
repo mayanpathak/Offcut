@@ -335,3 +335,23 @@ One entry a prompt, in the same commit as the change. The plan: `appimplementati
 **Decided unattended (reversible):** the 300 MB of room; the lock; the step back; a long video's copy goes when its shorts have their parts, because a long video is read where it lies. After a page is loaded again in the middle of a long job, the person is asked for the file as on the website.
 
 **Tests.** New: 32 (`phone-waiting` 9, `phone-signin-return` 3, `phone-signin` 4, `run-pipeline.phone` 9, `phone-intake` 6 more, `phone-root` 1). `run-pipeline.test.ts` passes unchanged. **In real Chrome as an emulated phone, five ways** (`b3-signin.mjs`): the link in the same window; in a second window; the page closed in between; no room; the sheet closed. Each time one caption request at most, no speech model asked for, nothing left in storage. Type check and linter clean; `gate: ok`. **Real calls:** none. **OWED:** once on the real phone.
+
+## Entry 21 - 2026-12-26 - P473: The work screen
+
+**`PhoneWork.tsx`:** the video's first picture where the editor will have the video, the step that runs, one bar in as many parts as there are steps, the steps with what they brought ("74 words"), "Keep Offcut open until it is done." and Cancel. The running part of the bar breathes, so the screen is alive for the half minute it is seen. The steps are `processing-steps.ts`', the time left is `ConvertingNote`'s and shown only where it is known. No percentage is made up.
+
+**A clip that stopped:** cancelled ("Process again", "Start over"), refused ("Choose another video"), failed ("Try again" through `workAgain()`, "Choose another video"). A failure is told once, as by the website's card.
+
+**The screen stays awake** (D-1000, D-1038): `run-pipeline.ts` holds the wake lock on a phone while it works; the `finally` lets go of it after success, failure, Cancel and a fault of the code. A computer is never asked for it.
+
+**A clip the page was closed over.** A single clip does not outlive its page: nothing brings it back. Home says so, once: "Offcut was closed while it worked. Start it again." or "Offcut was closed, and your video with it. Choose it again." It is remembered for the window only, so an app that was closed on purpose says nothing.
+
+**Words.** Twenty-four errors and refusals said "browser", "computer", "tab", "reload the page" or "drop it again"; on a phone they say what a person can do there (`phone-overlay.ts`).
+
+**`PhoneSays.tsx`:** the live region, the toasts and the sign-in a toast opens, which the desktop's frame has inside it.
+
+**As read (P473):** the wait for music comes before an export only, never while a clip is prepared; its line belongs to the export screen (P478). "Checking…" is empty on a phone since P471.
+
+**Decided unattended (reversible):** the bar in parts; "Try again" is not offered for a video that never came in; the second closed-over sentence, which §12.1 does not have.
+
+**Tests.** New: 15 (`phone-work` 7, the lock 5, `phone-intake` 1, `phone-home` 2). `run-pipeline.test.ts` passes unchanged. In real Chrome as an emulated phone (`b3-work.mjs`), at 360 and 412 px: working, Cancel, "Process again", done; a broken file; the connection gone and back. Nothing wider than the screen, nothing below 48 px; the lock is taken and let go of each time. Type check and linter clean; `gate: ok`. **Real calls:** none.

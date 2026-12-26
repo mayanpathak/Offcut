@@ -10,7 +10,7 @@ import { useExportStore } from "../../state/export-store";
 import { useIntakeStore } from "../../state/phone-intake-store";
 import { useShortsStore } from "../../state/shorts-store";
 import { useSourceStore } from "../../state/source-store";
-import { canTake, homeShown, recordingBack, recordingLost, recordingOpened, takeSample, takeVideo, workIsKept } from "../../usecases/phone-intake";
+import { canTake, closedOver, homeShown, recordingBack, recordingLost, recordingOpened, takeSample, takeVideo, workIsKept } from "../../usecases/phone-intake";
 import { posterUrl } from "../../usecases/short-poster";
 import { MeterLine } from "../components/MeterLine";
 import { useBlobUrl } from "../hooks/use-blob-url";
@@ -36,11 +36,17 @@ function useBusy(): boolean {
   return opening || canTake() !== null;
 }
 
+/** What the page before this one lost, if it did. */
+function whatWasLost(): string | undefined {
+  const clip = closedOver();
+  return recordingLost() ? words.lost : clip === "working" ? words.closedWorking : clip === "open" ? words.closedOpen : undefined;
+}
+
 /** The two ways in. Each empties its field after a choice: the same video may be chosen twice. */
 function WaysIn() {
   const camera = useRef<HTMLInputElement>(null);
   const gallery = useRef<HTMLInputElement>(null);
-  const [lost, setLost] = useState(recordingLost);
+  const [before, setBefore] = useState(whatWasLost);
   const busy = useBusy();
   const again = useIntakeStore((s) => s.step === "again");
   useEffect(() => {
@@ -53,11 +59,11 @@ function WaysIn() {
     const file = field.files?.[0];
     field.value = "";
     if (file !== undefined) {
-      setLost(false);
+      setBefore(undefined);
       void takeVideo(file);
     }
   };
-  const said = again ? words.chooseAgain : lost ? words.lost : undefined;
+  const said = again ? words.chooseAgain : before;
   const held = busy ? { disabled: true, disabledReason: words.busy } : {};
   return (
     <div className={styles.ways}>

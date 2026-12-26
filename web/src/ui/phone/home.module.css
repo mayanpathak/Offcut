@@ -208,3 +208,14 @@
   font-size: var(--ph-fs-second);
   line-height: var(--ph-lh-second);
 }
+
+/* --- What is said without being asked --------------------------------------- */
+
+.unseen {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

@@ -95,6 +95,9 @@
   /* The video is laid out once, at the size it has over the lowest stop. */
   --ph-preview-h: calc(0.685 * var(--ph-room));
 
+  /* The first picture of a video in work stands as large as the editor has it over the middle stop. */
+  --ph-picture-h: calc(0.548 * var(--ph-room));
+
   /* Words, size and line. They follow the phone's own text size, up to 1.3. No field is under 16 px, or Android
      enlarges the page when it is touched. */
   --ph-fs-moment: 1.75rem;

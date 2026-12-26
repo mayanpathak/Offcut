@@ -28,6 +28,7 @@ import { useModelStore } from "../state/model-store";
 import { pool } from "../workers/pool";
 import { WorkerCallError } from "../workers/pool"; // App (P472)
 import { phoneState } from "../state/phone-store"; // App (P472)
+import { holdAwake } from "../platform/wake-lock"; // App (P473)
 import type { AppFailure } from "../workers/protocol";
 import { failureShown, signalFor } from "./cancel-job";
 // V6.5 (§11): the vision worker, warmed when a clip's run starts.
@@ -393,6 +394,7 @@ export async function runPipeline(clipId: ClipId): Promise<void> {
   warmVision();
   const signal = signalFor("pipeline");
   const run: Run = { stage: "probe_audio", sessionOpened: false, audioStarted: false };
+  const awake = phoneState().phone ? holdAwake(() => undefined) : undefined; // App (D-1000, D-1038)
   try {
     await steps(clipId, startedAt, run, signal);
   } catch (error) {
@@ -416,5 +418,7 @@ export async function runPipeline(clipId: ClipId): Promise<void> {
       // A fault of this file. The clip is shown as failed, and the fault is not hidden behind that.
       throw error;
     }
+  } finally {
+    awake?.release();
   }
 }

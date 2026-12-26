@@ -67,6 +67,19 @@ export const phoneOverlay: Overlay<typeof COPY> = {
         body: "Check your connection and try again.",
         action: "",
       },
+      // P473: a phone has no tabs to close, no page to load again, and nothing is dropped on it.
+      E_INTERNAL: { body: "This is a fault in Offcut, not in your video.", action: "If it happens again, close Offcut and open it again." },
+      E_WORKER_CRASH: { action: "If it happens again, close Offcut and open it again." },
+      E_STORAGE_QUOTA: { title: "Your phone is out of space", body: "Offcut keeps your video on this phone, and there is no room left for it.", action: "Free some space, then try again." },
+      E_STORAGE_IO: { title: "Offcut could not save on this phone", body: "Offcut could not read or write its files just now.", action: "If it happens again, close Offcut and open it again." },
+      E_DECODE_AUDIO: { body: "Part of the sound in this video could not be played on this phone.", action: "If it happens again, choose another video." },
+      E_DECODE_VIDEO: { body: "Part of the picture in this video could not be played on this phone.", action: "If it happens again, choose another video." },
+      E_DSP: { action: "If it happens again, close Offcut and open it again." },
+      E_GPU_INIT: { body: "Offcut could not use this phone's graphics to draw the video.", action: "Close other apps, then try again." },
+      E_GPU_LOST: { body: "The phone took its graphics back, which can happen when another app needs them." },
+      E_ENCODE_VIDEO: { body: "The phone stopped while it was turning your edit into a video.", action: "Close other apps, then try again." },
+      E_ENCODE_AUDIO: { body: "The phone stopped while it was writing the sound of your video.", action: "If it happens again, close Offcut and open it again." },
+      E_MUX: { action: "If it happens again, close Offcut and open it again." },
     },
     // The link opened in Chrome, beside the app: the video waits in the app.
     callback: {
@@ -83,6 +96,18 @@ export const phoneOverlay: Overlay<typeof COPY> = {
     },
     // P476 (D-1087): what this phone's own video hardware cannot play.
     rejections: {
+      REJECT_FILE_SIZE: { action: "Trim it in your gallery, then choose it again." },
+      REJECT_CONTAINER: { action: "Choose a video filmed with your phone's camera." },
+      REJECT_CORRUPT: { action: "Choose another copy of it, or another video." },
+      REJECT_NO_VIDEO: { action: "Choose the video itself." },
+      REJECT_VIDEO_CODEC: { action: "Choose a video filmed with your phone's camera." },
+      REJECT_NO_AUDIO: { action: "Film with the microphone on, then choose the new video." },
+      REJECT_MULTI_AUDIO_TRACK: { title: "This video has more than one sound track", body: "Offcut takes videos with one.", action: "Choose another video." },
+      REJECT_AUDIO_CODEC: { action: "Choose a video filmed with your phone's camera." },
+      REJECT_DURATION: { action: "Trim it in your gallery, then choose it again." },
+      REJECT_FRAME_RATE: { action: "In your camera's settings, choose fewer frames per second and film again." },
+      REJECT_DECODE_UNSUPPORTED: { title: "This phone cannot play this video", body: "It uses settings this phone cannot decode.", action: "Choose a video filmed with your phone's camera." },
+      REJECT_NO_SPEECH: { action: "Choose a video of you talking in English." },
       REJECT_RESOLUTION: {
         title: "This video is too large for this phone",
         body: "Film in 1080p.",
@@ -95,6 +120,7 @@ export const phoneOverlay: Overlay<typeof COPY> = {
       },
     },
   },
+  convertCopy: { converting: (percent) => `Preparing your video… ${String(percent)}%` },
   longRejections: {
     REJECT_HDR: {
       title: "This phone cannot play this HDR video",

@@ -282,3 +282,37 @@ export function recordingBack(): void {
 export function recordingLost(): boolean {
   return !opened && marked(CAMERA_MARK);
 }
+
+// --- A clip the page was closed over ------------------------------------------
+
+const WORK_MARK = "offcut.phone.work";
+const OPEN_MARK = "offcut.phone.open";
+/** `null` until it was read, which is before the marks are written again. */
+let before: "working" | "open" | undefined | null = null;
+
+/** A single clip does not outlive its page (nothing restores it), so Home says what became of it, until the next one. */
+export function closedOver(): "working" | "open" | undefined {
+  before = before !== null ? before : marked(WORK_MARK) ? "working" : marked(OPEN_MARK) ? "open" : undefined;
+  return before;
+}
+
+/** Keeps the marks, from the page's start on. A short of a list needs none: it is there again with its list. */
+export function watchClip(): () => void {
+  const note = (): void => {
+    const { status, short, cancelled } = useClipStore.getState();
+    const working = short !== true && cancelled !== true && (status === "importing" || status === "accepted" || status === "processing");
+    const open = short !== true && (status === "ready" || status === "updating");
+    (working ? setMark : unmark)(WORK_MARK);
+    (open ? setMark : unmark)(OPEN_MARK);
+  };
+  let last = useClipStore.getState().status;
+  closedOver();
+  note();
+  return useClipStore.subscribe(({ status }) => {
+    if (status !== last) {
+      last = status;
+      before = undefined;
+      note();
+    }
+  });
+}
