@@ -14618,3 +14618,25 @@ The founder answered the page of checkpoint 2. Each answer, and what became of i
 **Tests.** 3 new and 1 changed case, red before: `expected [ '#ffff00', '#fff44f', '#ccff00' ] to deeply equal []`. The changed one is this release's own and asserted the old rule for yellow. 72 passed in 6 files. Type check, linter: clean. The form looked at in Chrome at 360 and 1440 px on the new `dist-brand`. `gate: ok`.
 
 **Batch:** B3. Decided unattended: the eight names and their codes; no typed names. Open: nothing. Found, not fixed: nothing.
+
+## Entry 532 - 2026-12-26 - V6.10 P560: The landing page says what is live
+
+**DECLARED CHANGE DC-89: live at the merge, for everybody.** Only the brand's own lines follow the flag.
+
+**What changed, in the words the founder approved at checkpoint 2:**
+
+- **"Also in Offcut today"**, a new list of seven: long videos, the edit plan, pauses, framing, the finished look, music, B-roll and layouts. They stood under "Coming soon" and are all live. "45 minutes, or 90 from a YouTube link" is `MAX_SOURCE_DURATION` and `MAX_LINK_SOURCE_DURATION`, not typed numbers.
+- **"Coming soon"** keeps "Brand kit" (while its flag is off) and "Text behind you, new backgrounds". Gone because cut: "Edit by asking", the back catalogue. Gone by the founder's answer: "Memory".
+- **Four lines that were no longer true:** the three styles (eleven), "the same length" (twice), "Nothing is cut".
+- **With the brand on:** "Your logo, colours and font" in Creator's list, "Every feature above, your brand in the preview" in Free's, and "Brand kit" is coming no more. A group with nothing in it is not drawn, so its heading "Next" goes too.
+- **The section's clip is gone:** it showed long videos as coming. Its poster picture stays in the repository, unused: the plan names no deleted file.
+
+The list stands in the section "Where Offcut is going.", first, above what is coming.
+
+**Differences from the plan.** With the flag on the brand's line is not in the live list as well (the prompt's step 2 says so): the founder approved that it "moves to Creator's list". The clip's text for a screen reader, "in the three styles", is now "in three styles", for the same reason as the line beside it. A second test file, `coming-soon.test.ts`, looks at the section as drawn.
+
+**`ALLOW` rows:** 14, all D-1146.
+
+**Tests.** 6 cases in `landing.test.ts` and 2 in `coming-soon.test.ts`, the flag off and on; 31 passed in `src/copy` and `src/ui/landing`. In Chrome: `landing.spec.ts` 32 of 32 and `landing-long.spec.ts` 8 of 8. Three of those cases need the plain build at port 4173, which another program on this computer holds; they ran on this run's own server under the same address (`zz-mapped.config.ts` in the kit). The page looked at with the flag off and on, at 390 and 1440 px; it has one theme, dark. Type check, linter: clean. `gate: ok`.
+
+**Batch:** B3. Decided unattended: the list's place; the reader's text; the unused picture kept. Open: nothing. Found, not fixed: nothing.

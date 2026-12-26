@@ -12,7 +12,7 @@ import type { Bytes } from "../gen/domain";
 export const SAMPLE_CLIP_PATH = "media/speech_scriptA_landscape_720p.7da948cecc39438a.mp4";
 
 /** The landing page's clip slots (designimplementation §9.1). */
-export type LandingSlot = "hero" | "beforeAfter" | "captionStyles" | "visuals" | "howItWorks" | "privacy" | "comingSoon";
+export type LandingSlot = "hero" | "beforeAfter" | "captionStyles" | "visuals" | "howItWorks" | "privacy";
 
 /** A clip on the asset host: its path as `scripts/upload-assets.sh` printed it, and its size in pixels. */
 export type LandingClip = { path: string; width: number; height: number };
@@ -33,7 +33,6 @@ export const LANDING_CLIPS: Partial<Record<LandingSlot, LandingClip>> = {
   visuals: { path: "media/offcut-visuals-960x960.7d7b21acf8b32466.mp4", width: 960, height: 960 },
   howItWorks: { path: "media/offcut-how-it-works-1280x720.bf1c3a7343abb4b6.mp4", width: 1280, height: 720 },
   privacy: { path: "media/offcut-privacy-1280x720.f6af0adb3438b1da.mp4", width: 1280, height: 720 },
-  comingSoon: { path: "media/offcut-coming-soon-1280x720.5fff4a66a864300e.mp4", width: 1280, height: 720 },
 };
 
 /**

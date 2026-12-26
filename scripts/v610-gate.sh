@@ -90,6 +90,21 @@ ALLOW=(
   'web/src/copy/control.ts|^  updated: "Last updated 25 December 2026\.",$'  # D-1107
   # P557: closing the form also takes the mark of a request a reload cut off
   'web/src/ui/components/MoreCard.tsx|^            <Button variant="secondary" onClick=\{\(\) => setForm\(false\)\} data-testid="more-close">$'  # D-1108
+  # P560: the landing page says what is live (DC-89): lines that were no longer true, what is live out of "Coming soon", what was cut, the section's clip
+  'web/src/copy/landing.ts|^// (said plainly, and what comes after V6 carries|The long path.s planned limits)'  # D-1146
+  'web/src/copy/landing.ts|^(import type \{ LIMITS \} from .*|const LONG_VIDEO_MINUTES = 20;)$'  # D-1146
+  'web/src/copy/landing.ts|(The same take, the same length: only|Three styles: Clean, Bold and Mono\.|A cleaner voice, same length|Nothing is cut, so your timing|in the three styles: Clean)'  # D-1146
+  'web/src/copy/landing.ts|^(    (next|later): \{|      title: \"(Next|On the way)\",|      items: \[|      \],|    \},)$'  # D-1146
+  'web/src/copy/landing.ts|^          (title: \"Brand kit and memory\"|line: (.Up to |\"Emphasis, emoji, a hook title|\"Cards for quotes|\"Your logo, colours and fonts on every))'  # D-1146
+  'web/src/copy/landing.ts|^        \{ title: \"(Music|B-roll and layouts|Edit by asking)\", line: '  # D-1146
+  'web/src/copy/landing.ts|^    (comingSoon: \"The features that are coming|everything: \"Every feature above\",|features: \[\"Unlimited exports\", \"1080p, no watermark\"\],)'  # D-1146
+  'web/src/ui/landing/ComingSoon.tsx|^// (Section 9: what is coming|feature, each with the chip|two first, then the rest)'  # D-1146
+  'web/src/ui/landing/ComingSoon.tsx|^import .*(LANDING_CLIPS|comingSoonPoster|sections|LoopVideo)'  # D-1146
+  'web/src/ui/landing/ComingSoon.tsx|^ +(\{LANDING_CLIPS\.comingSoon === undefined|<div className=\{sections\.wideFrame\}>|<LoopVideo clip=\{LANDING_CLIPS\.comingSoon\}|</div>|\)\})'  # D-1146
+  'web/src/ui/landing/ComingSoon.tsx|^ +(\{\[soon\.next, soon\.later\]\.map|<ul className=\{groupIndex === 0 )'  # D-1146
+  'web/src/net/asset-fetch.ts|^(export type LandingSlot = |  comingSoon: \{ path: )'  # D-1146
+  'web/src/ui/styles/landing-cards.module.css|^/\* Ten cards in three columns: '  # D-1146
+  'web/tests-e2e/landing.spec.ts|^const CLIP_SLOTS = 7;$'  # D-1146
 )
 
 # additive_only <file> <what the failure line calls it>: the file may differ

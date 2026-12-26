@@ -963,6 +963,7 @@ offcut/
 │   │   ├── copy/
 │   │   │   ├── messages.ts            [ONLY] all user-facing copy keyed by code, with the files it imports (INV-15)
 │   │   │   ├── landing.ts             the landing page's and the prices' copy, imported by messages.ts (designimplementation D-321)
+│   │   │   ├── landing.test.ts        (V6.10, P560) what the page calls live, coming and Creator's, the brand's flag off and on
 │   │   │   ├── transcription.ts       (cloud transcription) the card, the processing line and the two toasts (cloudimplementation D-380)
 │   │   │   ├── long.ts                (V6.1) the long page's words, REJECT_HDR and the two E_SOURCE_* (v6.1implementation §10.5, D-426)
 │   │   │   ├── meter.ts               (V6.9, P429) the meter's words, loaded with the flag off too: the hours of video's failure card (D-917)
@@ -1463,6 +1464,7 @@ offcut/
 │   │       │   ├── TopBar.tsx         section 0: wordmark, anchors, "Start free", the progress bar
 │   │       │   ├── account-link.ts    (V6.2, D-501) the top bar's "Sign in", or "Account" once signed in, to /account
 │   │       │   ├── account-link.test.ts  (V6.2) the link's words in each account state
+│   │       │   ├── coming-soon.test.ts  (V6.10, P560) section 9 as drawn, the brand's flag off and on
 │   │       │   ├── Hero.tsx           section 1: the headline, the way in, the capability line, the hero clip
 │   │       │   ├── CaptionedHeadline.tsx  the captioned headline and the final call's pill (M1, M10)
 │   │       │   ├── Marquee.tsx        section 2
@@ -1472,7 +1474,7 @@ offcut/
 │   │       │   ├── TryIt.tsx          section 6: the unchanged DropZone
 │   │       │   ├── Privacy.tsx        section 7
 │   │       │   ├── Pricing.tsx        section 8: the plans, from PRICES_USD and LIMITS
-│   │       │   ├── ComingSoon.tsx     section 9: every post-V6 feature, marked "Coming soon"
+│   │       │   ├── ComingSoon.tsx     section 9: "Also in Offcut today", then what is not live, marked "Coming soon" (V6.10, DC-89)
 │   │       │   ├── Updates.tsx        section 10: the unchanged NotifyMeForm
 │   │       │   ├── FinalCall.tsx      section 11
 │   │       │   ├── SiteFooter.tsx     section 12: legal links, contact, settings

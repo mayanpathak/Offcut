@@ -452,7 +452,7 @@ const WAITLIST_WORDS = [
 ];
 
 /** The clips of the page, one per slot of designimplementation §9.1, all uploaded (Entry 9). */
-const CLIP_SLOTS = 7;
+const CLIP_SLOTS = 6;
 
 /** The page's widths in the design reviews, and a phone's. */
 const REVIEW_SIZES = [
