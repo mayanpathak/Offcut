@@ -14759,3 +14759,56 @@ The two are `look-identity.spec.ts`' cases that compare `dist-look` with `dist-v
 **Tests.** None to run. `gate: ok`.
 
 **Batch:** B3 is whole: 31 prompts and Setup, and P543b. Decided unattended: nothing. Open: the Close. For later, not from this release: with no folder chosen, a batch download can be cut off by the browser (V6.4).
+
+## Entry 537 - 2026-12-27 - V6.10 closed: merged, live with `brand_kit` on, tagged `v6.10`
+
+**Session:** the V6.10 Close. The founder merged, looked at the live site with the flag off, and set the flag. They gave the last check to the agent, in their own signed-in Chrome, looked again themselves, and gave the word for the tag.
+
+**What V6.10 shipped (Entries 504 to 536).**
+- **Live with the merge, no flag:** a big emoji or a picture no longer vanishes after a moment without any (DC-86); a short picked by hand is not counted (DC-87); a reload while shorts are being chosen says so and keeps the wish (DC-88); the landing page says what is live (DC-89).
+- **`brand_kit`, on:** two colours, by code or by name, one of five fonts, a logo in a top corner; one form in the Style tab and in Settings; "Use my brand" for one short; Free sees it, Creator exports it; "Regenerate" gives a switch back only to the same visual (D-1109).
+- The privacy page's section and the row in "What leaves your device": the brand stays in the browser.
+- Moved to after launch: the creator memory. Cut: the queue of many videos.
+
+**The Close, step by step.**
+1. Push 3's run 51993336191: `ci` green; `e2e-media` red once at `cancel.spec.ts:190` (a known flake, the error of Entry 213's E1: no `model_download` reached the fake API), and `model-download.spec.ts:243` needed its retry, which is new on the list. Nothing in `dfce797..4625dd2` touches that path. The one re-run allowed: green, both groups.
+2. PR #41 merged: `main` = `b328309`, the branch's tree and the app's two files. Run 52005634150 green on its first attempt, 56 minutes. Live: `/healthz` names it, `check-headers.mjs` ok, `brand_kit` off, no word of the brand on the privacy page.
+3. **Live check 0, by the founder:** the landing page, an old short, a big emoji after a pause, a reload in the middle of a request. All four fine.
+4. The flag: the variable read back exact; `deploy-web` re-run, green; the built page reads 15 flags on.
+5. **Live check 1, by the agent:**
+
+| Point | What was seen |
+|---|---|
+| A colour by name | Chosen at once; "Exact" and "On your shorts" beside each other |
+| A colour typed letter by letter | Five characters: the old colour; the sixth: the new one |
+| Second colour, font, logo, corner | Taken; the logo shown on dark and on light |
+| The list | Both pictures in the brand's colour and font; no logo, as planned (D-1120) |
+| A short played | The spoken word in the main colour, a marked word in the second once said (D-1154); the logo away during the opening title and the big words |
+| An export | 1080 x 1920, 50.2 s; six moments looked at, equal to the preview |
+| "Use my brand" off, then on | Offcut's own look in this short, then the brand again |
+| "Regenerate" with one emoji off | The same emoji still off; the 13 others on |
+| Privacy page, Settings, landing page | The new words, dated 27 December 2026 |
+| A second look, half an hour later | The brand still there after a new load; a second short played; no error in the console |
+
+6. The annotated tag `v6.10` ("V6.10: Your brand on every short") is on `b328309`, the live commit, and pushed.
+
+**Not run, and why.**
+- **Signing out and in again, live:** the agent did not sign the founder out. `brand.spec.ts` and `brand-account.test.ts` cover it.
+- **The founder's own logo, live:** the browser tool may not read its folder; a made-up one from `fixtures/brand/` was used and removed. The founder's own was seen at CP 1 and CP 2.
+- **A Free account, live:** not tried; `brand_api.rs` and `brand.spec.ts` cover it.
+- **Local suites:** no code changed after Entry 534.
+
+**Known as V6.10 closes.**
+- A logo on a video that is mostly silence: the export takes 16 % longer (Entry 533).
+- The audit's F4 and F7 (Entry 534); dark colours stay weak over skin in five styles (accepted at CP 1).
+- **Found live, older than this release:** when the AI leaves the opening title out, `validate.rs` adds it (D-503), but the Visuals tab has no row for it, so it cannot be switched off there. V6.7's QT14 gave a row only to the rules' plans.
+- **Found live, by the founder:** the shorts of a 640 x 360 source at about 70 kb/s look blurred, in the preview and in the file; the source is the cause, and Offcut says nothing about it. A warning is a proposal, not decided.
+- With no folder chosen, the browser can cut off a batch download (V6.4).
+
+**Next.** The Android app takes `main` in (plan §21), then V6.11.
+
+**Roll-back.** `brand_kit` out of `OFFCUT_FEATURES_ON` and `deploy-web` re-run; never an older build. What a person set stays in their browser. No server and no database change has to be undone.
+
+**Changed in this commit:** this entry; the plan's §19; `BP` §0's row and §8A.10. No code.
+
+**Tests.** None run: no code changed. `gate: ok`. **Real spend of the release: $0.** Outside it, on the founder's own account: one plan request. Batch: Close. Decided unattended: nothing.
