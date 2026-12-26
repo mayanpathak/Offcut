@@ -117,6 +117,9 @@ export const moreCard = {
     file: "The video could not be read.",
   },
   tryAgain: "Try again",
+  /** V6.10 (P557, D-1108): over the form after a reload in the middle of a request; the second only while requests are counted. */
+  cut: "The page was reloaded while new shorts were being chosen. Press Make shorts to go on.",
+  cutOnce: "The same request is not counted twice.",
   /** DC-64: in place of "Your original video file is no longer needed." */
   keepFile: "Keep the original video if you want more shorts later.",
 } as const;

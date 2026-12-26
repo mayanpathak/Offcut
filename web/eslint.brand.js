@@ -26,5 +26,7 @@ export function brandPolicies(to, fromFile) {
     // P555 (D-1109): a new plan's switches, under the flag, by a dynamic import.
     { from: fromFile("usecases", "review-update.ts"), allow: { to: to("usecases", "carry-overrides.ts") } },
     { from: fromFile("usecases", "carry-overrides.ts", "carry-overrides.test.ts"), allow: { to: to("workers", "render/rules-hook-id.ts") } },
+    // P557 (D-1108): a later batch marks that it asks.
+    { from: fromFile("usecases", "ask-more.ts"), allow: { to: to("usecases", "cut-ask.ts") } },
   ];
 }

@@ -86,6 +86,8 @@ ALLOW=(
   'web/src/usecases/edit-parts.ts|^  if \(row !== undefined\) \{$'  # D-1107
   'web/src/copy/control.ts|^    \{ data: "A search in the transcript; .* by the rules", leaves: "Never\." \},$'  # D-1107
   'web/src/ui/components/control-legal.test.ts|^    expect\(controlLegal\.rows\[3\]\.leaves\)\.toBe\("Never\."\);$'  # D-1107
+  # P557: closing the form also takes the mark of a request a reload cut off
+  'web/src/ui/components/MoreCard.tsx|^            <Button variant="secondary" onClick=\{\(\) => setForm\(false\)\} data-testid="more-close">$'  # D-1108
 )
 
 # additive_only <file> <what the failure line calls it>: the file may differ

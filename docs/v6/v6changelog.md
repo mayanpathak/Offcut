@@ -14548,3 +14548,23 @@ Nothing is drawn yet: P545 moves the kit into the shorts. With the flag off `sta
 **Tests.** `short-action-picked.test.ts`: the five places, each with a picked short, any other, and one whose record says "not picked"; each case also checks that the action itself happened. Red first for exactly the five picked ones (`expected [ { name: 'short_action', …(1) } ] to deeply equal []`), then 15 green. `prepare-shorts`, `export-shorts`, `open-short`, `edit-parts`: unedited, green. `control-legal.test.ts`: green with the row's new words. Type check, linter: clean. `gate: ok`.
 
 **Batch:** B3. Decided unattended: nothing. Open: the row's words. Found, not fixed: the section's date in the Privacy Policy ("Last updated 25 December 2026", `controlLegal.updated`) is V6.9's; its words change with the merge. For P559 and the sheet for the Close.
+
+## Entry 529 - 2026-12-26 - V6.10 P557: A reload while more shorts are being chosen says so
+
+**DECLARED CHANGE DC-88, first half: live at the merge, inside `shorts_control`.** After a reload in the middle of "Ask for more shorts" the form is open with the wish as it was, and one sentence stands over it: "The page was reloaded while new shorts were being chosen. Press Make shorts to go on." While requests are counted it adds: "The same request is not counted twice." Nothing is asked again by itself.
+
+**Seen first in the browser** (today's flag-off build, the fake server's answer 25 s away): after the reload the list stands there with its three buttons, the form is closed and nothing says that a request was cut off.
+
+**The mark** (`cut-ask.ts`; `offcut.asking` in `sessionStorage`, so it is this tab's and goes with it). It is set before the request leaves. It goes as soon as the new rows are written, because the request's id is spent then, and at every end without rows. After a reload it is read once, and only while no batch has begun on this page: a return from Settings during a running batch reads nothing. Rows still waiting for the video ask for it themselves, as before, and nothing is said. Sending or closing the form takes the mark. A storage that throws is no mark.
+
+**The request's id.** A form nobody had touched had no entry on the device, so its id was lost with the page. The entry is now made before the request.
+
+**In the browser after it:** the form open, the topic still in it, both sentences; "Make shorts" sends one request with the first one's id, and the server counts it once.
+
+**Differences from the plan.** The sentence's tests stand in a new file beside the card, `more-card-cut.test.ts`: a use case's test may not reach a component.
+
+**`ALLOW` rows:** 1, D-1108: the form's "Cancel" in `MoreCard.tsx`, one line that is now several.
+
+**Tests.** 19 in `cut-ask.test.ts`, 7 in `more-card-cut.test.ts`, 1 added to `more-restore.test.ts`. `more-card.test.ts` and `ask-more.test.ts`: unedited, green. The walk in the browser before and after, kept with the kit. Type check, linter: clean. `gate: ok`.
+
+**Batch:** B3. Decided unattended: the extra test file. Open: nothing. Found, not fixed: nothing.
