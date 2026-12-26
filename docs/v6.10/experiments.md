@@ -41,7 +41,23 @@ Three experiments and one speed line, each with its question, method, material, 
 
 | Case | Frames | Wrong, first export | Wrong, second export | Share without a logo |
 |---|---|---|---|---|
-| | | | | |
+| 1, 2 (the wipe), 3 and 7: clip 1, with a shape frame, a circle wipe with frames that hold no caption, the end card and its held frame | 1,853 | 0 | 0 | 3.3% (the title) |
+| 2: `2-alcohol-rem`: zooms, the opening's soft picture, big emoji | 1,131 | 0 | 0 | 5.4% (the title) |
+| 3: `7-tar-ravan`: a shape frame, three transitions | 894 | 0 | 0 | 6.8% (the title) |
+| 4: `screen_window`: a screen above, its speaker below | 584 | 0 | 0 | 10.4% (the title of a 19 s clip) |
+| 5: clip 2, shown whole, with cards | 1,853 | 0 | 0 | **50.4%** (the title, and five cards above the picture's middle) |
+| 5, once more: `two_faces`, shown whole, with cards | 584 | 0 | 0 | 54.1% (the title and two cards) |
+| 6: `face_moving`: the captions go to the top for the face | 584 | 0 | 0 | 10.4% (the title) |
+| 8: clip 1 with one B-roll over the whole frame and one shown whole | 1,853 | 0 | 0 | 3.3% |
+| 9: clip 1, Clean, captions at the top, the square logo (it goes to the bottom left in both corners, D-1118) | 1,853 | 0 | 0 | 3.3% |
+| 10: clip 1 at 720p, "Faster" | 1,853 | 0 | 0 | 3.3% |
+| Free, clip 1: with the kit against without | 1,853 | equal | | 100% (Free exports without the brand) |
+
+**P543, `d1`, 2026-12-26: passes.** 20 exports, 26,084 frames, none wrong. Where the list has the whole logo, the least any frame shows is 100% of the logo's own pixels in its colour (the paused preview: 90 to 100%); where it has none, the most is 0.0%. Every fade goes one way, in every file. Read by `$KIT/te81/read.py`. No short with a wipe and no caption beside it was found among the eleven; clip 1 has one, so the case is read there. Two people split were not at hand; the split read is a screen and its speaker, the same drawing path.
+
+**The Free pair:** two exports without a kit differ in 822 of 1,853 frames, the lowest 45.4 dB; one with the kit differs from one without in 915, the lowest 45.4 dB; in the logo's corner alone, and on the captions alone, the same (at least 44.0 and 43.1 dB in every pair). The encoder's own noise, no logo and no colour.
+
+**The share without a logo on the eleven shorts,** with the wide logo, top left: 5.3, 5.4, 9.9, 7.6, 4.1, 9.9, 6.8, 3.7, 2.8, 8.1 and 3.1%. All eleven lose the first 2.0 s to the title; four of them 2.0 to 2.5 s more to a text moment. No card and no caption moved it. **On a wide video shown whole it is about half:** the cards stand in the free band above the picture, where the logo is.
 
 ---
 
@@ -61,9 +77,25 @@ Three experiments and one speed line, each with its question, method, material, 
 
 **If it fails:** the number 5.5 of plan §7.1 becomes 6.5 once, the fixture and the pictures are made again, and CP 1 shows it (U).
 
-| Style | Lowest, bright frame | Lowest, dark frame | With which kit | Pass |
-|---|---|---|---|---|
-| | | | | |
+**P543, `d1`, 2026-12-26: line 1 and line 2 fail on the bright frame, line 3 holds; the number was raised once, to 6.5 (U).** The bright frame is `7-tar-ravan` near 12.5 s (words over a chin and a white shirt), the dark one `3-battle-war` near 12.5 s; a style with no coloured word at that instant is read at its nearest one. "The style's own" is the same word without a kit. "At the letter" is the same reading 1.5 to 5 px from the letters, where the outline is.
+
+| Style | Bright: at 5.5 | Bright: at 6.5 | At the letter, 6.5 | The style's own | Dark: at 6.5 | With which kit | Pass at 6.5 |
+|---|---|---|---|---|---|---|---|
+| Clean | 5.47 | 6.46 | 6.36 | 13.35 | 6.46 | red | yes |
+| Bold | 2.52 | 3.01 | 6.22 | 6.40 | 7.11 | dark green | dark only; the outline reads |
+| Mono (Tech) | 4.71 | 5.56 | 5.34 | 9.10 | 6.69 | purple | yes |
+| Punch | 1.68 | 2.05 | 6.00 | 4.65 | 7.15 | dark green | dark only; the outline reads |
+| Comic | 3.45 | 4.14 | 7.10 | 9.27 | 7.17 | dark green | dark only; the outline reads |
+| Editorial | 1.20 | 1.41 | 2.67 | 3.20 | 7.16 | red | dark only |
+| Type | 1.71 | 2.04 | 4.27 | 4.30 | 7.16 | dark green | dark only |
+| Glow | 1.10 | 1.25 | 1.13 | 2.08 | 4.73 | purple | dark only |
+| Neon | 1.08 | 1.19 | 1.14 | 2.02 | 3.86 | purple | dark only |
+| Silk | 1.53 | 1.68 | 1.44 | 3.26 | 6.70 | dark red | dark only |
+| Solo | 5.47 | 6.46 | 6.05 | 13.35 | 6.46 | red | yes |
+
+**What it says.** Raising the number helps everywhere, and changes no line's verdict: a ring of 4 to 12 px is mostly the video beyond a thin outline, and a mid-tone skin gives under 4.5 with every colour that is not nearly yellow or white. The styles' own colours miss the same line there in Editorial, Type, Glow, Neon and Silk. **By eye** (all 220 pictures at both numbers, looked at once): no word is invisible; the hardest are a dark red or a purple in Glow, Neon and Silk over skin. CP 1 shows the two numbers and the exact colour side by side, and its answer decides the number that stays.
+
+**The second colour.** Read on the way: only a word the plan marks as `keyword_pop`, and Silk's script word, take it. None of the eleven recorded plans of the AI has a `keyword_pop` (they mark words as `emphasis`, 3 to 11 a short, which takes the main colour). So outside Silk a person's second colour is seldom or never seen. Asked at CP 1; nothing changed.
 
 ---
 
@@ -81,12 +113,16 @@ Three experiments and one speed line, each with its question, method, material, 
 
 | Case | Length | Samples | Rust, ms | Browser: with, without, ms |
 |---|---|---|---|---|
-| A made short with the progress bar, one in each of the 11 styles | 22.6 to 71.2 s | 91 to 286 | 0.45 to 1.22 | P543 |
-| A made short, the longest clip's length | 75.4 s | 303 | 1.04 | P543 |
-| A made scene | 199.0 s | 400 | 1.46 | P543 |
-| The 11 style cards of a 60 s short | one instant each | 11 | 0.008 | P543 |
+| A made short with the progress bar, one in each of the 11 styles | 22.6 to 71.2 s | 91 to 286 | 0.45 to 1.22 | not read there |
+| A made short, the longest clip's length | 75.4 s | 303 | 1.04 | not read there |
+| A made scene | 199.0 s | 400 | 1.46 | not read: a clip is at most 90 s on the page |
+| The 11 test shorts, the shortest to the longest | 26.8 to 86.5 s | 108 to 347 | | 3.8 to 9.1 with, 2.5 to 6.5 without: 0.6 to 3.9 more |
+| Clip 2, shown whole, with cards | 61.7 s | 247 | | 6.1 with, 4.1 without: 2.0 more |
+| The 11 style cards of a 60 s short | one instant each | 11 | 0.008 | with the scene's own call: 53.4 with, 48.3 without (64.9 s short); 60.7 and 63.1 (86.5 s short) |
 
 **P540, `d1`, 2026-12-26:** about a thirtieth of the line; `LOGO_STEP_MS` stays 250. The shorts here are made ones, because a release test has no plan of the test shorts; the real ones are read in the browser (P543).
+
+**P543, `d1`, 2026-12-26: passes.** Timed inside the render worker, around the module's own `set_scene`, on `dist-brand`, a page a short, five runs an arm taking turns after one thrown away, the middle one. The most is 3.9 ms (a 64.9 s short) against the line of 30; the cards 5.1 and -2.4 ms against 100, inside the runs' own spread. `LOGO_STEP_MS` stays 250.
 
 ---
 

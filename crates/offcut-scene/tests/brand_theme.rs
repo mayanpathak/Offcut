@@ -244,7 +244,7 @@ fn under(cmds: &[DrawCmd], at: usize) -> Option<Rgba> {
 fn the_fixture_reads_the_same_on_both_sides() {
     let ink = Theme::default_for(StyleId::Clean).stroke;
     for row in fixture() {
-        assert!(contrast(row.drawn, ink) >= 5.5, "{}", row.chosen);
+        assert!(contrast(row.drawn, ink) >= 6.5, "{}", row.chosen);
         assert_eq!(hex(&row.chosen.to_uppercase()), hex(&row.chosen));
     }
 }

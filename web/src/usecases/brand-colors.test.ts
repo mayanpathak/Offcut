@@ -21,8 +21,9 @@ describe("the colour that is drawn", () => {
     }
   });
 
-  it("agrees with the plan's table within 1 in each channel", () => {
-    const table = { "#0a1f5c": "#6989d0", "#0000ff": "#4f85ff", "#ff0000": "#ff4333", "#800000": "#de6555", "#006400": "#499c44", "#4b0082": "#a570e9", "#5d4037": "#a48378" };
+  // The plan's table is of 5.5; TE-82 raised the number once (P543), and these are the plan's colours at 6.5.
+  it("agrees with the plan's table, made again at 6.5, within 1 in each channel", () => {
+    const table = { "#0a1f5c": "#7697de", "#0000ff": "#6394ff", "#ff0000": "#ff6452", "#800000": "#ed7362", "#006400": "#57a951", "#4b0082": "#b27df9", "#5d4037": "#b19085" };
     for (const [chosen, drawn] of Object.entries(table)) {
       const got = channels(drawnColor(chosen).hex);
       expect(channels(drawn).every((v, i) => Math.abs(v - (got[i] ?? Number.NaN)) <= 1)).toBe(true);

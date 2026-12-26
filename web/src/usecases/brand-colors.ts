@@ -3,8 +3,8 @@
 // render module; `fixtures/brand/colors.json` holds inputs and results, and the scene's test reads it too.
 // Pure, no import.
 
-/** The least contrast a drawn colour has with the dark panel. It stands just under Comic's red, today's lowest accent (5.80). */
-export const BRAND_MIN_CONTRAST = 5.5;
+/** The least contrast a drawn colour has with the dark panel. 5.5 in P536; TE-82 on real pictures raised it once (P543, §7.1). */
+export const BRAND_MIN_CONTRAST = 6.5;
 /** Under this OKLCH chroma a colour is a grey, black or white: it is drawn white. */
 export const NEUTRAL_CHROMA = 0.03;
 /** Under this contrast with white a coloured word does not stand out from the white ones (Editorial's cream has 1.29). */

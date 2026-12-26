@@ -14263,3 +14263,28 @@ The page sends no logo yet: that is P542. Without one, no list and no renderer c
 **Tests.** `brand-logo.test.ts` 7; with every test of `workers/render`, `opfs` and `export-brolls`: 163 passed in 16 files. Type check, linter: clean. `gate: ok`.
 
 **Batch:** B1. Decided unattended: none. Open: nothing. Found, not fixed: nothing.
+
+## Entry 514 - 2026-12-26 - V6.10 P543: Real exports, once and twice; the CP 1 page (milestone M1)
+
+**What changed in the product.** One number: `BRAND_MIN_CONTRAST` is 6.5 (it was 5.5), so a dark colour is made a step lighter. `fixtures/brand/colors.json` is made again from the rule; the two tests that hold the number follow. The plan's own answer to TE-82's reading (U). No page reads the rule yet, so no build changes.
+
+**TE-81, the logo on real exports: passes.** Ten kinds of video, each exported twice in one page with the corner changed between: 20 files, 26,084 frames, each read and held against the drawing list. No frame is wrong; every fade goes one way. On the eleven test shorts the logo is away 2.8 to 9.9% of the time (the title, a text moment); on a wide video shown whole with cards about half, because the cards stand where it is.
+
+**TE-82, words in hard colours: lines 1 and 2 fail on the bright frame, line 3 holds.** 220 pictures at 5.5, and again at 6.5. On the dark frame every style passes. Over skin, Clean, Mono and Solo pass; Bold, Punch and Comic read against their outline only; Editorial, Type, Glow, Neon and Silk stay under the line, as they do in their own colours. No word is invisible to the eye. The raise helps a little everywhere and turns no verdict; CP 1 shows both numbers beside the exact colour.
+
+**TE-84, the cost in the browser: passes.** 0.6 to 3.9 ms more for a scene set (line 30), the 11 style cards inside the noise (line 100). A made scene of 180 s was not read there: the page takes clips of at most 90 s. In Rust 199 s cost 1.46 ms (P540).
+
+**Milestone M1.**
+
+- The picture store: the test fails without the cure and passes with it; the 66 older goldens unchanged (P534, P541).
+- The baselines of plan §15.1 are in the kit, from P535's tree.
+- TE-81: passes. TE-82: **the raised number, not the line**; asked at CP 1 (U). TE-84: passes.
+- A Free export with a kit against one without: 915 of 1,853 frames differ, the lowest 45.4 dB; two without a kit: 822, 45.4 dB. The encoder's noise, also in the logo's corner alone.
+- With no kit the lists of the 14 cases equal V6.9's: 0 of 2,111 differ.
+- The CP 1 page is ready, outside the repository: 9 questions, 3 finished shorts; its 8 players play, its 21 pictures load. `gate: ok`. `cargo deny check`, push 1 and the draft PR follow this commit.
+
+**Found, not fixed.** The second colour is on words the plan marks as `keyword_pop` and on Silk's script word only, and none of the eleven recorded plans has such a word, so it is seldom seen. It is as the plan has it (D-1112); asked at CP 1.
+
+**Tests.** `brand-colors.test.ts` with `brand-store.test.ts` 13 passed; `brand_theme` 6 passed. Clippy, linter, format: clean.
+
+**Batch:** B1. Decided unattended (reversible): 5.5 became 6.5. Open: CP 1's answers.
