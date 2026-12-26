@@ -2,7 +2,7 @@
 // going from one to the other is a slide and one entry of Android's back. What the desktop's frame holds besides its panels
 // (the dark theme, the live region, the toasts, the sign-in a toast opens) is held here for Home.
 
-import { useCallback, useEffect } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useNavigate } from "react-router";
 
 import { useAuthStore } from "../../state/auth-store";
@@ -14,6 +14,7 @@ import { useStageView } from "../layout/Stage";
 import styles from "./home.module.css";
 import { IntakeSheets } from "./IntakeSheets";
 import { PhoneEditor } from "./PhoneEditor";
+import { type ExportView, PhoneExport, useExportView, useReadyScreen } from "./PhoneExport";
 import { PhoneHome } from "./PhoneHome";
 import { PhoneSays } from "./PhoneSays";
 import { PhoneSignIn } from "./PhoneSignIn";
@@ -32,6 +33,15 @@ export function PhoneEditorPage({ accountPath, longPath }: { accountPath: string
   const atHome = view === "empty" || (away !== null && away === clipId);
 
   const leave = useLeave({ atHome, longPath });
+
+  // An export has the whole screen, over whichever screen it was started from; the editor under it rests, and stays.
+  useReadyScreen();
+  const now = useExportView();
+  const [last, setLast] = useState<Exclude<ExportView, null> | null>(now);
+  if (now !== null && (now.state !== last?.state || (now.state === "ready" && last.state === "ready" && now.short !== last.short))) {
+    setLast(now);
+  }
+  const exporting = now !== null;
 
   const goLong = useCallback(() => {
     if (longPath !== undefined) void navigate(longPath);
@@ -53,7 +63,7 @@ export function PhoneEditorPage({ accountPath, longPath }: { accountPath: string
 
   return (
     <div data-theme="dark" className={styles.screens}>
-      <ScreenLayer shown={atHome} side="left">
+      <ScreenLayer shown={atHome && !exporting} side="left">
         <PhoneHome
           onAccount={() => { void navigate(accountPath); }}
           onContinue={(to) => {
@@ -63,9 +73,12 @@ export function PhoneEditorPage({ accountPath, longPath }: { accountPath: string
         />
       </ScreenLayer>
       {view === "empty" ? null : (
-        <ScreenLayer shown={!atHome} side="right" keep>
+        <ScreenLayer shown={!atHome && !exporting} side={atHome ? "right" : "left"} keep>
           {view === "ready" ? <PhoneEditor onBack={leave} toList={fromList} /> : <PhoneWork view={view} />}
         </ScreenLayer>
+      )}
+      {last === null ? null : (
+        <ScreenLayer shown={exporting} side="right"><PhoneExport view={last} shown={exporting} /></ScreenLayer>
       )}
       <PhoneSays view={view} />
       <IntakeSheets />

@@ -18,7 +18,7 @@ import { useUiStore } from "../../state/ui-store";
 interface Did { mounts: number; now: { plan: string; freeExportsRemaining: number } | null; blocker: string | null }
 const did = vi.hoisted(() => {
   const state: Did = { mounts: 0, now: null, blocker: null };
-  return Object.assign(state, { stepHistory: vi.fn(), startExport: vi.fn(), closeGate: vi.fn(), confirmLastExport: vi.fn() });
+  return Object.assign(state, { stepHistory: vi.fn(), startExport: vi.fn(() => Promise.resolve()), closeGate: vi.fn(), confirmLastExport: vi.fn(() => Promise.resolve()) });
 });
 const stand = vi.hoisted(() => (names: string[]) => Object.fromEntries(names.map((name) => [name, () => `[${name}]`])));
 vi.mock("../components/CaptionEditor", () => stand(["CaptionEditor"]));
@@ -100,7 +100,7 @@ it("a tap on a tab brings a low sheet up, also on the chosen one", async () => {
   expect(height()).toBe("half");
 });
 
-it("a failure and a finished export are brought into sight; the late plan is asked for", async () => {
+it("a failure is brought into sight, the late plan is asked for, and an export's end is not told here", async () => {
   expect(text()).toContain("[LatePlanTrigger]");
   await click(get("sheet-handle"));
   await click(get("sheet-handle"));
@@ -109,17 +109,16 @@ it("a failure and a finished export are brought into sight; the late plan is ask
   expect(get("preview-failed")).not.toBeNull();
   expect(height()).toBe("half");
   await act(async () => { useExportStore.setState({ status: "done" }); await Promise.resolve(); });
-  expect(text()).toContain("[ExportDone][ExportOutcome]");
+  expect(text()).not.toContain("[Export");
 });
 
-it("Export starts one; what stops it is said; its progress takes the line", async () => {
+it("Export starts one; what stops it is said; while one runs the button waits", async () => {
   await click(get("export"));
   expect(did.startExport).toHaveBeenCalledExactlyOnceWith("c");
   await act(async () => { useExportStore.setState({ blocker: "B_NO_FREE_EXPORTS" }); await Promise.resolve(); });
   expect(get("export-status")?.textContent).toBe(messages.blockers.B_NO_FREE_EXPORTS);
   did.blocker = "B_EXPORT_IN_PROGRESS";
   await act(async () => { useExportStore.setState({ status: "rendering" }); await Promise.resolve(); });
-  expect(get("export-status")?.textContent).toBe("[ExportProgress]");
   await click(get("export"));
   expect(did.startExport).toHaveBeenCalledOnce();
 });
@@ -142,11 +141,8 @@ it("undo and redo work while the history has a step, and not under an export", a
   expect(off("undo")).toBe(true);
 });
 
-it("the bar's arrow waits for an export that runs, and names the list a short came from", async () => {
-  await act(async () => { useExportStore.setState({ status: "rendering" }); await Promise.resolve(); });
-  await click(get("editor-back"));
-  expect(onBack).not.toHaveBeenCalled();
-  await act(async () => { useExportStore.setState({ status: "idle" }); root.render(createElement(PhoneEditor, { onBack, toList: true })); await Promise.resolve(); });
+it("the bar's arrow names the list a short came from", async () => {
+  await act(async () => { root.render(createElement(PhoneEditor, { onBack, toList: true })); await Promise.resolve(); });
   expect(get("shorts-back")?.getAttribute("aria-label")).toBe(shortsCopy.back);
   await click(get("shorts-back"));
   expect(onBack).toHaveBeenCalledOnce();

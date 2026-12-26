@@ -435,3 +435,21 @@ The founder's answer in B4's pre-flight (AP-26). Until now back from an edited v
 **A computer:** `phoneTakes` answers "no" at its first question; the download is the same. `start-export.test.ts` passes unchanged.
 
 **Tests.** New: 16 (`phone-share` 6, `phone-deliver` 10). With `start-export` 131 pass. Type check and linter clean; `gate: ok`. **Real calls:** none.
+
+## Entry 28 - 2026-12-27 - P478: The export screen
+
+**From the tap on Export to the short in the person's hands: one whole screen over the editor** (`PhoneExport.tsx`), mounted for the page so that it is there whichever button started the export. Three states, whose picture stands still while the words under it change.
+
+- **Working:** the short's picture as the editor showed it (copied small from the preview's canvas at the start), what happens now, whole percents that never go back, the time left, "720p" on a phone that exports nothing else (D-1084), "Keep Offcut open until it is done.", Cancel. The phone is kept awake while an export runs, and let go at its end, its failure, its cancel and when the page goes. It is drawn once a percent, because the 90-second export was 12% slower in B3.
+- **Ready:** length and size, Share inside the tap, Save to phone once, Done. Too large to share, or refused by Android: Save alone, with the reason. Under it "What we changed" and "Would you post this as is?", both reused.
+- **Failed:** "The export stopped", "Start it again."; the website's reason only where a person can do something about it (no room, no encoder, no graphics). "Try again" and "Close".
+
+**Back:** "Stop the export?" while it works, and nothing while the file is being saved (it cannot be stopped); Done on the other two. `use-leave.ts` no longer says "Available when the export finishes": this screen is in front.
+
+**Beside the website's list:** what could not be done ("The music could not be added...") has no tick.
+
+**A computer:** nothing. Phone files only.
+
+**Decided unattended (reversible):** the words "Exporting your short", "Getting ready", "Making the video", "Finishing", "Saved", "The export stopped"; "Stop" in the question is the main button, as in every phone question.
+
+**Tests.** New: 13 (`phone-export`); `phone-editor` and `use-leave` follow the change. `src/ui/phone`, `phone-deliver` and `start-export` together 231 pass. In real Chrome as an emulated phone (`b4-shots.mjs export` and `states`): the whole way, back in each state, the shared and the saved file's name, a failure with Try again, a short too large to share. Type check and linter clean; `gate: ok`. **Real calls:** none. **Not seen yet on the real phone:** the phone was not on the cable.

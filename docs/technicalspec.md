@@ -1523,9 +1523,11 @@ offcut/
 │   │       │   ├── PhoneTabs.tsx           (App, P474) the tabs on the sheet's edge
 │   │       │   ├── PhoneAppBar.tsx         (App, P474; P475) back, whether the work is saved, Export
 │   │       │   ├── PhoneExportButton.tsx   (App, P474; plan §21) Export with its blockers, its counter and its gates, as sheets
+│   │       │   ├── PhoneExport.tsx             (App, P478; §8.5, D-999) an export's whole screen: working, ready with Share and Save, failed; back in each; keeps the phone awake
 │   │       │   ├── PhoneUndo.tsx           (App, P475; D-1088) undo and redo, in the row under the video
 │   │       │   ├── phone-editor.test.ts    (App, P474) one canvas through every tab, the notices, Export's gates
 │   │       │   ├── phone-work.test.ts      (App, P473) every state and its ways on
+│   │       │   ├── phone-export.test.ts        (App, P478) every state, the wake lock, back, Share and Save from the tap
 │   │       │   ├── phone-signin.test.ts    (App, P472) typed letter by letter, not sent, sent, closed
 │   │       │   ├── SampleVideo.tsx         (App, P471; AP-25) the finished short a new person sees
 │   │       │   ├── ScreenLayer.tsx         (App, P471; D-1088) one screen, and how it slides in and out
@@ -1533,6 +1535,7 @@ offcut/
 │   │       │   ├── home.module.css         (App, P471) Home, and the screens' slide
 │   │       │   ├── editor.module.css       (App, P474) the phone's editor: its bar, the video's box, the tabs
 │   │       │   ├── work.module.css         (App, P473)
+│   │       │   ├── export.module.css           (App, P478)
 │   │       │   ├── phone-home.test.ts      (App, P471)
 │   │       │   ├── phone-icons.tsx         (App, P471; D-1088) Material Symbols Rounded, as inline SVG
 │   │       │   ├── PhoneRoot.tsx         (App, P459; docs/app §6.3, D-990, D-1051, D-1052) the root of a phone's page: `data-device` and the viewport while the address is not `/`, `/` to `/app` inside the app

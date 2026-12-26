@@ -11,15 +11,12 @@ import { type ReactNode, useEffect, useRef, useState } from "react";
 import { FEATURES } from "../../config/features";
 import { phoneWords } from "../../copy/phone-words";
 import { useClipStore } from "../../state/clip-store";
-import { useExportStore } from "../../state/export-store";
 import { usePreviewStore } from "../../state/preview-store";
 import { type Tab, useUiStore } from "../../state/ui-store";
 import { CaptionEditor } from "../components/CaptionEditor";
-import { ExportOutcome } from "../components/ChangeSummary";
 import { CutsList } from "../components/CutsList";
 import { EnhancePanel } from "../components/EnhancePanel";
 import { ErrorPanel, readyContext } from "../components/ErrorPanel";
-import { ExportDone, ExportFailure } from "../components/ExportProgress";
 import { FramingPanel } from "../components/FramingPanel";
 import { LatePlanTrigger } from "../components/LatePlan";
 import { PartsList } from "../components/PartsList";
@@ -42,28 +39,16 @@ const PANELS: Readonly<Record<Tab, () => ReactNode>> = {
   cuts: () => <><PartsList /><CutsList /></>,
 };
 
-/** What asks for a look: a preview or a change that failed, an export that failed or is done, the late AI plan. */
+/** What asks for a look: a preview or a change that failed, the late AI plan. An export has its own screen. */
 function Notices() {
   const failure = useClipStore((s) => s.failure);
   const during = useClipStore((s) => s.failureDuring);
-  const done = useExportStore((s) => s.status === "done");
   return (
     <div className={styles.notices}>
       {failure === undefined ? null : <ErrorPanel failure={failure} context={readyContext(failure, during)} testId="preview-failed" compact />}
-      <ExportFailure />
-      {done ? <ExportDone /> : null}
-      <ExportOutcome />
       {FEATURES.finished_look ? <LatePlanTrigger /> : null}
     </div>
   );
-}
-
-/** Whether one of the notices has just come that must be seen. */
-function useNews(): string {
-  const failure = useClipStore((s) => s.failure?.code);
-  const status = useExportStore((s) => (s.status === "done" || s.status === "failed" ? s.status : ""));
-  const gate = useExportStore((s) => s.gateFailure?.code);
-  return [failure, status, gate].filter(Boolean).join(" ");
 }
 
 export function PhoneEditor({ onBack, toList }: { onBack: () => void; /** The clip is a short of a list, which back leads to. */ toList: boolean }) {
@@ -74,7 +59,8 @@ export function PhoneEditor({ onBack, toList }: { onBack: () => void; /** The cl
   const video = useRef<HTMLDivElement>(null);
   const top = useRef<HTMLDivElement>(null);
   const rest = useRest();
-  const news = useNews();
+  // A failure that has just come must be seen.
+  const news = useClipStore((s) => s.failure?.code ?? "");
   useEffect(() => {
     if (news !== "") {
       setDetent((now) => (now === "peek" ? "half" : now));

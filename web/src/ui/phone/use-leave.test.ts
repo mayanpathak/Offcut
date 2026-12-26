@@ -6,7 +6,6 @@ import { createRoot, type Root } from "react-dom/client";
 import { createBrowserRouter, RouterProvider } from "react-router";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
-import { messages } from "../../copy/messages";
 import { useClipStore } from "../../state/clip-store";
 import { useExportStore } from "../../state/export-store";
 import { useHistoryStore } from "../../state/history";
@@ -70,14 +69,15 @@ it.each([["the arrow", false, arrow], ["Android's back", false, back], ["the arr
   expect(window.location.pathname).toBe("/app");
 });
 
-it.each([[null], [3]])("an export that runs is not left, whether or not the clip is a list's (%s)", async (open) => {
-  await act(async () => { useShortsStore.setState({ open: open as never }); useExportStore.setState({ status: "rendering" }); await Promise.resolve(); });
+// For a list's short too the export's own screen holds back: `phone-export.test.ts`.
+it("an export that runs is not left, and nothing is said here", async () => {
+  await act(async () => { useExportStore.setState({ status: "rendering" }); await Promise.resolve(); });
   await wait();
   await back();
   await back();
   expect(window.location.pathname).toBe("/app");
   expect(home()).toBe(false);
-  expect(useUiStore.getState().toasts.map(({ message }) => message)).toContain(messages.editor.availableAfterExport);
+  expect(useUiStore.getState().toasts).toEqual([]);
   expect(did.backToShorts).not.toHaveBeenCalled();
 });
 
