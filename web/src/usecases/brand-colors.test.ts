@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import FIXTURE from "../../../fixtures/brand/colors.json";
-import { BRAND_MIN_CONTRAST, closeToWhite, contrast, drawnColor, isHex, oklch, PANEL, threeToSix } from "./brand-colors";
+import { BRAND_MIN_CONTRAST, closeToWhite, contrast, drawnColor, isHex, NAMED_COLORS, oklch, PANEL, threeToSix } from "./brand-colors";
 
 // V6.10 (v6.10implementation D-1111, §7.1). The scene's test (`brand_theme.rs`) reads the same fixture.
 
@@ -77,11 +77,24 @@ describe("what a person types", () => {
     expect(["", "#ab", "#abcd", "abc", "#xyz", "#3b82f6"].map(threeToSix)).toEqual(["", "#ab", "#abcd", "abc", "#xyz", "#3b82f6"]);
   });
 
-  it("says which drawn colours are too close to white", () => {
-    expect(["#ffffff", "#fff8e7"].every(closeToWhite)).toBe(true);
+  it("says which drawn colours are too close to white: the pale ones only (CP 2, Q5)", () => {
+    // White, creams, beige, and the palest yellow, green, blue and pink.
+    expect(["#ffffff", "#fff8e7", "#fffdd0", "#f5f5dc", "#fff3b0", "#ffff99", "#e0ffe8", "#b0ffff", "#ffe4e8"].filter((hex) => !closeToWhite(hex))).toEqual([]);
+    // Pure yellow and its neighbours are as light as those, but nobody takes them for white.
+    expect(["#ffff00", "#fff44f", "#ccff00", "#00ffff"].filter(closeToWhite)).toEqual([]);
     // Editorial's own cream, the palest accent of today, and today's yellow.
     expect(["#ffe08a", "#ffd60a"].some(closeToWhite)).toBe(false);
-    // As the plan's rule has it (contrast alone, 1.07), pure yellow counts too.
-    expect(closeToWhite("#ffff00")).toBe(true);
+  });
+});
+
+describe("the colours by name (D-1156)", () => {
+  it("are eight codes, each drawn as a colour of its own that stands out from white", () => {
+    const drawn = Object.values(NAMED_COLORS).map((chosen) => ({ chosen, ...drawnColor(chosen) }));
+    expect(drawn.length).toBe(8);
+    expect(drawn.every(({ chosen, hex, why }) => isHex(chosen) && chosen === chosen.toLowerCase() && why !== "neutral" && !closeToWhite(hex))).toBe(true);
+    // Side by side on the wheel, no two are nearer than 15 degrees.
+    const hues = drawn.map(({ hex }) => oklch(hex).h).sort((a, b) => a - b);
+    const gaps = hues.map((h, i) => (i + 1 < hues.length ? (hues[i + 1] ?? 0) - h : (hues[0] ?? 0) + 360 - h));
+    expect(Math.min(...gaps)).toBeGreaterThan(15);
   });
 });

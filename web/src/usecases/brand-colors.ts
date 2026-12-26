@@ -11,8 +11,23 @@ export const BRAND_MIN_CONTRAST = 6.5;
 export const NEUTRAL_CHROMA = 0.03;
 /** Under this contrast with white a coloured word does not stand out from the white ones (Editorial's cream has 1.29). */
 export const NEAR_WHITE = 1.25;
+/** From this OKLCH chroma up a colour that light is seen as a colour of its own: pure yellow has 0.21, the palest yellows 0.12 (CP 2, Q5). */
+export const PALE_CHROMA = 0.13;
 /** The panel, and the outline, every style draws a word on. */
 export const PANEL = "#101014";
+
+/** The colours a person can choose by name (D-1156), in the order they are shown; their names are in `copy/brand.ts`. */
+export const NAMED_COLORS = {
+  red: "#ff3b30",
+  orange: "#ff8a00",
+  yellow: "#ffd60a",
+  green: "#34c759",
+  teal: "#14b8a6",
+  blue: "#2f80ff",
+  purple: "#9b51e0",
+  pink: "#ff5fa2",
+} as const;
+export type NamedColor = keyof typeof NAMED_COLORS;
 
 const WHITE = "#ffffff";
 /** Halvings of an interval of 1: far finer than one step of an 8-bit channel. */
@@ -131,9 +146,9 @@ export function drawnColor(hex: string): DrawnColor {
   return { hex: shown(high, c, h), why: "lifted" };
 }
 
-/** Whether a drawn colour is too close to white for a coloured word to be told from the white ones (§7.1). */
+/** Whether a drawn colour is too close to white for a coloured word to be told from the white ones: as light, and pale (§7.1). */
 export function closeToWhite(hex: string): boolean {
-  return contrast(hex, WHITE) < NEAR_WHITE;
+  return contrast(hex, WHITE) < NEAR_WHITE && oklch(hex).c < PALE_CHROMA;
 }
 
 /** What is drawn of a kit (§7.1): its colours as they are drawn, and only what changes something; `null` when nothing does. */

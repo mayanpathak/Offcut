@@ -157,7 +157,7 @@ export const METER_REQUESTS = { free: 3, creator: 100 } as const;
  */
 export const controlLegal = {
   heading: "Asking for specific shorts",
-  updated: "Last updated 25 December 2026.",
+  updated: "Last updated 27 December 2026.",
   rows: [
     {
       data: 'What you type in "About" or in your own words',

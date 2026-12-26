@@ -198,6 +198,49 @@
   box-shadow: var(--focus);
 }
 
+/* The colours by name: small, as many on a line as there is room for. */
+.names {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-1);
+}
+
+.named {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--sp-1);
+  padding: var(--sp-1) var(--sp-2);
+  border: 1px solid var(--border);
+  border-radius: var(--r-control);
+  color: var(--text-2);
+  font-size: var(--fs-13);
+  line-height: var(--lh-tight);
+  cursor: pointer;
+}
+
+.named .square {
+  flex: none;
+  width: var(--sp-3);
+  height: var(--sp-3);
+}
+
+.named:has(:checked) {
+  border-color: var(--text);
+  background: var(--surface-2);
+  color: var(--text);
+}
+
+.named:has(:focus-visible) {
+  box-shadow: var(--focus);
+}
+
+/* The second colour, before there is a main one. */
+.fields:not(:disabled) .named:has(:disabled) {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
 .pair {
   display: flex;
   flex-wrap: wrap;

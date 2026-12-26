@@ -14586,3 +14586,35 @@ Nothing is drawn yet: P545 moves the kit into the shorts. With the flag off `sta
 **Tests.** 11 cases in `continue-source.test.ts`, 6 of them red before the cure (`expected [ 's1 unknown' ] to deeply equal []`). `run-source-pipeline.test.ts` and `wish-wait.test.ts`: unedited, green (with the restore's other tests 93 in 5 files). The walk is `zz-p557.spec.ts` in the kit. Type check, linter: clean. `gate: ok`.
 
 **Batch:** B3. Decided unattended: nothing. Open: nothing. **Known and left** (plan D-1108): after a reload while shorts are being prepared, one short may still get the rules' plan for the same reason; the late AI plan repairs it.
+
+## Entry 531 - 2026-12-26 - V6.10 P559: Checkpoint 2's changes
+
+The founder answered the page of checkpoint 2. Each answer, and what became of it:
+
+| Answer | What | |
+|---|---|---|
+| Q1 the logo in the corner, as built | nothing to change | kept |
+| Q1's note: why do the captions stand high? | V6.5's rule (D-642): in a close shot a caption at the bottom would lie on the mouth, so it goes above the eyes. The default place is the bottom | kept |
+| Q2 the second colour on marked words and numbers | nothing to change | kept |
+| Q3 the form is clear; colours by name too, at least the major ones | eight choices under each colour (D-1156) | done |
+| Q4 Settings | nothing to change | kept |
+| Q5 "close to white" for pale colours only | `PALE_CHROMA` | done |
+| Q6 the privacy words, all three | as approved, in the code already | kept |
+| Q7 the landing page's words, Q8 without "Memory" | P560 | next prompt |
+| Q9 the line on Free | nothing to change | kept |
+
+**Colours by name (D-1156).** Red, Orange, Yellow, Green, Teal, Blue, Purple, Pink: a small square and the name, under the picker and the code of each colour. A press counts at once. What is kept is the code, so nothing else had to learn about names. Black, white and grey are left out, because they are shown as white. On a computer they stand on one line, at 360 px on three.
+
+**Close to white (Q5).** The line was about light alone, so pure yellow got it. Now a colour must also be pale: an OKLCH chroma under 0.13. Measured: cream 0.02 to 0.09, the palest yellow 0.12, then nothing until aqua 0.155 and yellow 0.21. What is drawn is the same.
+
+**The font's sentence** names a big number too, as checkpoint 2's page said: "or with a title or a big number too wide for the font". All words of `copy/brand.ts` were read once as a whole; nothing else was changed.
+
+**Two dates.** The Privacy Policy's brand section and V6.9's section, whose fourth row P556 changed, both say "Last updated 27 December 2026." The sheet for the Close has them checked against the real day before the merge.
+
+**Differences from the plan.** The plan has this prompt change words only; D-1156 adds a control, inside this release's own files, because the founder's note asks for it. The plan's §7.1, §10.1, §18.2 and §18.3 have the answers.
+
+**`ALLOW` rows:** 1, D-1107: the date in `copy/control.ts`.
+
+**Tests.** 3 new and 1 changed case, red before: `expected [ '#ffff00', '#fff44f', '#ccff00' ] to deeply equal []`. The changed one is this release's own and asserted the old rule for yellow. 72 passed in 6 files. Type check, linter: clean. The form looked at in Chrome at 360 and 1440 px on the new `dist-brand`. `gate: ok`.
+
+**Batch:** B3. Decided unattended: the eight names and their codes; no typed names. Open: nothing. Found, not fixed: nothing.

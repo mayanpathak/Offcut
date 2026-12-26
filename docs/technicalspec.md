@@ -1143,7 +1143,7 @@ offcut/
 │   │   │   ├── judge-captions.test.ts
 │   │   │   ├── captions-windows.ts   (Link release, docs/link D-803, D-805) YouTube's words in Offcut's own transcription windows: every window judged, then written, or none
 │   │   │   ├── captions-windows.test.ts  (P377) the seams against today's merge
-│   │   │   ├── brand-colors.ts       (V6.10, P536; v6.10implementation §7.1) the colour rule: `drawnColor` makes a dark colour lighter until it reads on the dark panel, a grey one near white; `closeToWhite`, `isHex`, `threeToSix`
+│   │   │   ├── brand-colors.ts       (V6.10, P536; v6.10implementation §7.1) the colour rule: `drawnColor` makes a dark colour lighter until it reads on the dark panel, a grey one near white; `closeToWhite` (as light as white, and pale), `NAMED_COLORS` (D-1156), `isHex`, `threeToSix`
 │   │   │   ├── brand-colors.test.ts  (V6.10, P536) fixtures/brand/colors.json row by row (the scene's test reads it too), the hue kept, what is no colour
 │   │   │   ├── device-account.ts     (V6.10, P544; v6.10implementation D-1148) the stored token's account and its brand, read from the device before the first short of a page: at most 2 s, never an error; drawn from then on while no clip is at work
 │   │   │   ├── device-account.test.ts
@@ -1580,7 +1580,7 @@ offcut/
 │   │       │   ├── AssetBox.tsx           (V6.8, P397; v6.8implementation §1.4, §12) "Your clips and pictures": the items, adding by button or by dropping, the refusals, the deletion with its count; on the long page and in the picker; a chunk of its own
 │   │       │   ├── asset-box.test.ts
 │   │       │   ├── BrandForm.tsx          (V6.10, P548; v6.10implementation D-1129, §10.1) the person's brand: colours, font, "Remove my brand"; in the Style tab, loaded with `brand_kit` on
-│   │       │   ├── BrandColorField.tsx    (V6.10, P548) one colour: the picker, six characters, "Remove", and what the shorts show of it; only six valid characters change anything
+│   │       │   ├── BrandColorField.tsx    (V6.10, P548) one colour: the picker, six characters, "Remove", eight colours by name (D-1156), and what the shorts show of it; only six valid characters change anything
 │   │       │   ├── BrandLogoField.tsx     (V6.10, P549; D-1126, §10.1) the logo: choosing a picture, both squares, the refusals, the corner, "Show the logo"
 │   │       │   ├── BrandSwitch.tsx        (V6.10, P548; D-1125, §10.2) "Use my brand", for the open short, in the Style tab only
 │   │       │   ├── BrandNotes.tsx         (V6.10, P549; D-1127, §10.3) under a batch's export: how many files were made without the logo, with a link to Settings

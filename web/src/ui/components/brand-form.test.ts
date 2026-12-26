@@ -249,6 +249,7 @@ describe("the form", () => {
     ["a dark colour is shown twice, with why", "#0a1f5c", [copy.colour.lifted, copy.colour.exact, copy.colour.drawn], [copy.colour.pale]],
     ["a grey is shown as white, and a second colour would help", "#808080", [copy.colour.neutral, copy.colour.neutralHelp], [copy.colour.lifted]],
     ["a very pale colour stands out little", "#fff3b0", [copy.colour.pale], [copy.colour.exact]],
+    ["pure yellow is as light, and is no pale colour", "#ffff00", [], [copy.colour.pale, copy.colour.exact]],
     ["a colour that reads is told nothing", "#ffd60a", [], [copy.colour.exact, copy.colour.lifted, copy.colour.pale, copy.colour.neutral]],
   ])("%s", async (_, main, said, unsaid) => {
     useBrandStore.setState({ kit: { ...EMPTY_KIT, main } });
@@ -283,6 +284,41 @@ describe("the form", () => {
       await Promise.resolve();
     });
     expect([kit()?.font, radios[1]?.checked]).toEqual(["heavy", true]);
+  });
+
+  it("a colour chosen by its name is set at once, and is the one that is marked", async () => {
+    await show(BrandForm);
+    const named = (id: string) => [...by(id).querySelectorAll<HTMLInputElement>('input[type="radio"]')];
+    const names = (id: string) => named(id).map((r) => r.labels?.[0]?.textContent);
+    const marked = (id: string) => named(id).filter((r) => r.checked).map((r) => r.labels?.[0]?.textContent);
+    const choose = (id: string, name: string) =>
+      act(async () => {
+        named(id).find((r) => r.labels?.[0]?.textContent === name)?.click();
+        await vi.advanceTimersByTimeAsync(0);
+      });
+    expect(names("brand-main")).toEqual(["Red", "Orange", "Yellow", "Green", "Teal", "Blue", "Purple", "Pink"]);
+    expect([marked("brand-main"), named("brand-second").every((r) => r.disabled)]).toEqual([[], true]);
+    // What was half typed goes with it, and so does its line.
+    await type(code(), "12x");
+    await leave(code());
+    expect(host.textContent).toContain(copy.colour.wrong);
+    await choose("brand-main", "Blue");
+    expect(host.textContent).not.toContain(copy.colour.wrong);
+    expect([kit()?.main, code().value, marked("brand-main")]).toEqual(["#2f80ff", "2F80FF", ["Blue"]]);
+    await choose("brand-second", "Yellow");
+    expect([kit()?.main, kit()?.second, marked("brand-second")]).toEqual(["#2f80ff", "#ffd60a", ["Yellow"]]);
+    expect(m.kits.get("a")).toEqual({ ...EMPTY_KIT, main: "#2f80ff", second: "#ffd60a" });
+    // A code that is no name's marks none; a name's own code, typed, marks it.
+    await act(async () => {
+      put(code(), "2f80fe");
+      await vi.advanceTimersByTimeAsync(0);
+    });
+    expect(marked("brand-main")).toEqual([]);
+    await act(async () => {
+      put(code(), "FF3B30");
+      await vi.advanceTimersByTimeAsync(0);
+    });
+    expect([kit()?.main, marked("brand-main")]).toEqual(["#ff3b30", ["Red"]]);
   });
 
   it("says when a change could not be saved, and shows the brand of before; the next one clears it", async () => {

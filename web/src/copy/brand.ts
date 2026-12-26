@@ -1,5 +1,5 @@
 // V6.10 (v6.10implementation §10.1 to §10.3, §14): the words of the person's brand. Loaded only with `brand_kit` on.
-// The drafts are the plan's; the founder approves them at CP 2.
+// The founder approved them at CP 2 (2026-12-26). The colours' names (D-1156) and "or a big number" came after it.
 
 export const brandForm = {
   title: "Your brand",
@@ -12,6 +12,9 @@ export const brandForm = {
     secondHint: "For marked words and numbers in your captions.",
     mainFirst: "Choose a main colour first",
     none: "Not set",
+    /** The colours by name, for whoever has no code (CP 2, Q3). */
+    byName: (name: string) => `${name}: choose it by name`,
+    named: { red: "Red", orange: "Orange", yellow: "Yellow", green: "Green", teal: "Teal", blue: "Blue", purple: "Purple", pink: "Pink" },
     /** Before the six characters of a colour. */
     sign: "#",
     /** The two controls of one colour, by what the colour is called. */
@@ -33,7 +36,7 @@ export const brandForm = {
     names: { modern: "Modern", heavy: "Heavy", narrow: "Narrow", comic: "Comic", slanted: "Slanted" },
     where: "Used for the opening title, most cards, and the captions of Clean, Bold, Glow and Type. The other styles keep their own.",
     letters:
-      "Heavy, Narrow, Comic and Slanted have Western European letters only. A short with other letters, with the ₹ sign, or with a title too wide for the font, keeps Modern.",
+      "Heavy, Narrow, Comic and Slanted have Western European letters only. A short with other letters, with the ₹ sign, or with a title or a big number too wide for the font, keeps Modern.",
   },
   logo: {
     label: "Logo",
@@ -90,6 +93,6 @@ export const brandExport = {
 export const brandPrivacy = {
   what: "Your logo, colours and font",
   leaves: "Never. They stay in this browser. Your logo is part of the videos you export.",
-  updated: "Last updated 26 December 2026.",
+  updated: "Last updated 27 December 2026.",
   page: "Your logo, colours and font are kept in this browser only. They are never uploaded. When you export a video on Creator, your logo and colours are part of that video.",
 } as const;

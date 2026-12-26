@@ -1,5 +1,5 @@
 // V6.10 (P548, v6.10implementation D-1129, §10.1): one colour of the brand: the picker, the field of its six
-// characters, "Remove", and what becomes of it on the shorts. While a person types, only six valid characters
+// characters, "Remove", a few colours by name (D-1156), and what becomes of it on the shorts. While a person types, only six valid characters
 // change anything; three count, and a wrong field is told, when it is left. The picker and typing are "moving",
 // leaving is "left". The colour shown is never what a style sheet says: it is the fill of a small drawing, since a
 // component has no inline style.
@@ -7,7 +7,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 
 import { brandForm } from "../../copy/brand";
-import { closeToWhite, drawnColor, isHex, threeToSix } from "../../usecases/brand-colors";
+import { closeToWhite, drawnColor, isHex, NAMED_COLORS, type NamedColor, threeToSix } from "../../usecases/brand-colors";
 import styles from "../styles/brand.module.css";
 
 const copy = brandForm.colour;
@@ -19,6 +19,34 @@ function Square({ colour }: { colour: string | undefined }) {
     <svg className={styles.square} viewBox="0 0 24 24" aria-hidden="true" data-colour={colour ?? ""}>
       {colour === undefined ? <path className={styles.squareEmpty} d="M4 20 20 4" /> : <rect width="24" height="24" fill={colour} />}
     </svg>
+  );
+}
+
+const NAMES = Object.keys(NAMED_COLORS) as NamedColor[];
+
+/** The major colours by name, for whoever has no code: a choice like the font's. */
+function ByName({ label, value, disabled, onChoose }: { label: string; value: string | undefined; disabled: boolean; onChoose: (hex: string) => void }) {
+  const group = useId();
+  return (
+    <div className={styles.names} role="radiogroup" aria-label={label}>
+      {NAMES.map((name) => (
+        <label key={name} className={styles.named}>
+          <input
+            type="radio"
+            className={styles.fontInput}
+            name={group}
+            value={name}
+            disabled={disabled}
+            checked={value === NAMED_COLORS[name]}
+            onChange={() => {
+              onChoose(NAMED_COLORS[name]);
+            }}
+          />
+          <Square colour={NAMED_COLORS[name]} />
+          <span>{copy.named[name]}</span>
+        </label>
+      ))}
+    </div>
   );
 }
 
@@ -186,6 +214,15 @@ export function BrandColorField({ name, value, disabled, hint, secondHelps = fal
           {copy.wrong}
         </p>
       ) : null}
+      <ByName
+        label={copy.byName(name)}
+        value={value}
+        disabled={disabled}
+        onChoose={(hex) => {
+          forget();
+          change(hex, "left");
+        }}
+      />
       {value === undefined || disabled ? null : <OnYourShorts chosen={value} helps={secondHelps} />}
     </div>
   );

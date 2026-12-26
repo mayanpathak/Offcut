@@ -86,6 +86,8 @@ ALLOW=(
   'web/src/usecases/edit-parts.ts|^  if \(row !== undefined\) \{$'  # D-1107
   'web/src/copy/control.ts|^    \{ data: "A search in the transcript; .* by the rules", leaves: "Never\." \},$'  # D-1107
   'web/src/ui/components/control-legal.test.ts|^    expect\(controlLegal\.rows\[3\]\.leaves\)\.toBe\("Never\."\);$'  # D-1107
+  # P559: that section's words changed (P556), so its date does
+  'web/src/copy/control.ts|^  updated: "Last updated 25 December 2026\.",$'  # D-1107
   # P557: closing the form also takes the mark of a request a reload cut off
   'web/src/ui/components/MoreCard.tsx|^            <Button variant="secondary" onClick=\{\(\) => setForm\(false\)\} data-testid="more-close">$'  # D-1108
 )
