@@ -6,6 +6,7 @@ import { type PointerEvent, type RefObject, useRef } from "react";
 import { useIntakeStore } from "../../state/phone-intake-store";
 import { usePreviewStore } from "../../state/preview-store";
 import { useShortsStore } from "../../state/shorts-store";
+import { useUiStore } from "../../state/ui-store";
 import { PreviewPlayer } from "../components/PreviewPlayer";
 import { useBlobUrl } from "../hooks/use-blob-url";
 import styles from "./editor.module.css";
@@ -23,7 +24,8 @@ export function PhoneVideo({ box }: { /** What the sheet makes smaller. */ box: 
   const finger = useRef<{ id: number; x: number; y: number; since: number } | null>(null);
 
   const down = (e: PointerEvent): void => {
-    finger.current = e.isPrimary && e.button === 0 ? { id: e.pointerId, x: e.clientX, y: e.clientY, since: performance.now() } : null;
+    // Beside an open word a tap only leaves the word, as it was.
+    finger.current = e.isPrimary && e.button === 0 && useUiStore.getState().editingWord === null ? { id: e.pointerId, x: e.clientX, y: e.clientY, since: performance.now() } : null;
   };
   const move = (e: PointerEvent): void => {
     const now = finger.current;

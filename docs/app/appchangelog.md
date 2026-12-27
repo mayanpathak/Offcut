@@ -557,3 +557,22 @@ The founder's yes from B4. "Stop" in the first seconds of an export took 6 to 10
 **A computer:** nothing. Held by a test: the same call there aborts nothing, asks no worker and counts nothing. `cancel-job.ts` joins the gate's additive list; no `ALLOW` row, every line is added.
 
 **Tests.** New: 6 (`cancel-job-phone` 5; one in `phone-doors` through the real `start-export.ts`). With `phone-export`, `cancel-job-vision` and `start-export` 149 pass. Type check and linter clean; `gate: ok`. **Real calls:** none. **Owed on the real phone:** how long "Stop" takes there now.
+
+## Entry 36 - 2026-12-27 - P483: Captions by touch
+
+**A tapped word opens a surface of its own over the lower part of the editor, just above the keyboard** (`PhoneWordSheet.tsx`): the field on top, then Hide, Restore and Add B-roll, then Next word and Done. The video stays in sight above it, at the word's moment.
+
+- **The field is the website's own.** Rules in `panel.module.css` place it on that surface; it keeps the focus while a button is tapped, so the keyboard stays. The buttons send it Enter and Tab, as the desktop's keys do. So the stored edit, the next word, "Change all" and "hidden" with Undo are today's. `CaptionEditor.tsx` has no line.
+- **Leaving discards,** as on the website: Android's back, or a tap on the video, which then does not play. "Add B-roll" keeps what was typed, then opens the picker for that word.
+- **The sheet comes up by itself** from the lowest stop, and to the highest where the keyboard leaves too little (a 640 px phone); after the word it stands where it stood.
+- **The words** stand 40 px a line in place of 32, each as tall as its line. A tap beside a word takes the nearest within 24 px: "I" is 9 px wide. The website's "..." and its menu are not drawn.
+
+**Differs from the plan's row in 9.2:** a caption's time button stays away. The look the founder chose afterwards (AP-25) has the words as one text, and a tap on a word already goes to its moment.
+
+**A computer:** nothing. Phone files, and rules under `[data-device="phone"]`.
+
+**Decided unattended (reversible):** "Done" is off-white, because the violet button of this screen is Export; the words Hide, Restore, Next word, Done.
+
+**`phone.spec.ts`** has no exception left: the list is empty, a word in running text is named there as what it is, and the spec fixes its word on the new surface.
+
+**Tests.** New: 11 (`phone-word`), on the real editor and its real use cases. In real Chrome as an emulated phone at three sizes, with a keyboard's height taken away (`b5-shots.mjs word`): open, next, done, hide, restore, back, beside. Type check and linter clean; `gate: ok`. **Real calls:** none. **Owed on the real phone:** that the keyboard stays up from word to word.

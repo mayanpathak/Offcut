@@ -414,13 +414,14 @@
 
 /* --- App (docs/app §7, D-1088): on a phone --------------------------------- */
 
-/* The words flow as one text; the captions' times are the website's. */
+/* The words flow as one text, each as tall as its line; the captions' times are the website's. A tap beside a word takes the
+   nearest one, and its own surface (`PhoneWordSheet.tsx`) has what the website's menu has. */
 :global([data-device="phone"]) .transcript {
   position: relative;
   display: block;
   order: -1;
   font-size: var(--ph-fs-body);
-  line-height: 2rem;
+  line-height: 2.5rem;
 }
 
 :global([data-device="phone"]) .block {
@@ -429,7 +430,7 @@
   padding: 0;
 }
 
-:global([data-device="phone"]) .blockTime {
+:global([data-device="phone"]) :is(.blockTime, .wordMore, .wordMenu) {
   display: none;
 }
 
@@ -438,9 +439,17 @@
 }
 
 :global([data-device="phone"]) .word {
+  position: relative;
   padding: 0 0.15em;
   border-radius: var(--ph-r-inner);
   line-height: 1.75rem;
+}
+
+/* From the middle of the space above to the middle of the space below. */
+:global([data-device="phone"]) .word::before {
+  position: absolute;
+  inset: -0.375rem 0;
+  content: "";
 }
 
 :global([data-device="phone"]) .word:hover {
@@ -457,37 +466,25 @@
   box-shadow: none;
 }
 
+/* The word that is fixed: placed on its surface, which begins where the rows under the video do. Fixed against the
+   editor's sheet, whose `transform` makes it the box that counts. */
 :global([data-device="phone"]) .wordField {
-  padding: 0 var(--ph-gap);
-  border-radius: var(--ph-r-inner);
-  background: var(--ph-fill);
-  font-size: max(16px, var(--ph-fs-body));
-}
-
-/* The last word's menu: beside its caption, on top of what follows, and open under its line. */
-:global([data-device="phone"]) .wordMore {
-  top: auto;
-  right: auto;
-  z-index: 1;
-  margin-left: 4px;
-  border-radius: 50%;
-  background: var(--ph-pill);
-  translate: none;
-}
-
-:global([data-device="phone"]) .wordMore button {
-  width: 32px;
-  height: 32px;
-}
-
-:global([data-device="phone"]) .wordMenu {
-  top: auto;
-  right: 0;
-  left: 0;
-  padding: var(--ph-gap) 0;
-  border-radius: var(--ph-r-card);
+  position: fixed;
+  z-index: 4;
+  top: calc(var(--ph-word-top) - var(--ph-transport-h));
+  left: var(--ph-side);
+  box-sizing: border-box;
+  field-sizing: fixed;
+  width: calc(100% - 2 * var(--ph-side));
+  height: var(--ph-row-h);
+  padding: 0 var(--ph-side);
+  border: 2px solid var(--ph-how-far);
+  border-radius: var(--ph-r-field);
+  outline: none;
   background: var(--ph-pill);
   box-shadow: none;
+  font-size: max(16px, var(--ph-fs-body));
+  line-height: var(--ph-lh-body);
 }
 
 :global([data-device="phone"]) .menuItem {

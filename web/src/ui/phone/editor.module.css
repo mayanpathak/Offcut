@@ -176,6 +176,51 @@
   animation: come var(--ph-close-ms) linear;
 }
 
+/* --- A word that is fixed (`PhoneWordSheet.tsx`) ----------------------------- */
+
+/* Over the rows, the tabs and the text, from the video down; its first line is the editor's own field. */
+.word {
+  position: absolute;
+  z-index: 3;
+  top: 0;
+  right: 0;
+  left: 0;
+  box-sizing: border-box;
+  /* A grey button on a sheet is one step lighter than on the page. */
+  --ph-fill: var(--ph-pill);
+  height: calc(var(--ph-transport-h) + var(--ph-sheet-full) + var(--ph-sheet-under));
+  padding: calc(var(--ph-word-top) + var(--ph-row-h) + var(--ph-gap)) var(--ph-side) 0;
+  border-radius: var(--ph-r-card) var(--ph-r-card) 0 0;
+  background: var(--ph-modal);
+}
+
+.wordMore,
+.wordEnd {
+  display: flex;
+  gap: var(--ph-gap);
+}
+
+.wordEnd {
+  /* The violet one is Export, in the bar above. */
+  --ph-main: var(--ph-how-far);
+  --ph-on-main: var(--ph-card);
+
+  margin-top: var(--ph-side);
+}
+
+.wordMore > *,
+.wordEnd > * {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.wordMore button,
+.wordEnd button {
+  width: 100%;
+  padding: 0 4px;
+  white-space: nowrap;
+}
+
 /* The page brings a touched field into sight as the keyboard comes: all of it, with its edge. */
 .panel input {
   scroll-margin-block: var(--ph-group);

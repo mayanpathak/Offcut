@@ -71,6 +71,15 @@ export const phoneWords = {
     frameForward: "One frame forward",
     left: (left: string): string => `${left}, with watermark`,
   },
+  /** §9.2: a word of the captions. */
+  word: {
+    title: "Fix this word",
+    hide: "Hide",
+    restore: "Restore",
+    broll: "Add B-roll",
+    next: "Next word",
+    done: "Done",
+  },
   /** §12.3. */
   exporting: {
     title: "Exporting your short",

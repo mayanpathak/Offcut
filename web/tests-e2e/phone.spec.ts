@@ -82,13 +82,16 @@ async function playsAndStops(page: Page): Promise<void> {
   await expect.poll(() => place(page)).toBeGreaterThan(at);
 }
 
-/** Typed letter by letter, as on the keyboard of a phone. */
-async function fixWord(page: Page): Promise<void> {
+/** Typed letter by letter, as on the keyboard of a phone, on the word's own surface (P483). */
+async function fixWord(page: Page, excused: Set<string>): Promise<void> {
   await page.locator('[data-word="1"]').first().tap();
+  await expect(page.getByTestId("phone-word")).toBeVisible();
+  await holds(page, "a word that is fixed", excused);
   await page.keyboard.press("Control+A");
   await page.keyboard.type("month", { delay: 30 });
-  await page.keyboard.press("Enter");
+  await page.getByTestId("word-done").tap();
   await expect(page.locator('[data-word="1"]').first()).toHaveText(/^month/);
+  await expect(page.getByTestId("phone-word")).toHaveCount(0);
 }
 
 /** Share is Android's own: a stand-in writes down what it is given. */
@@ -145,7 +148,7 @@ for (const size of SIZES) {
       await holds(page, `the tab ${tab}, its end`, excused);
     }
     await page.locator("#phone-tab-panel").evaluate((panel) => { panel.scrollIntoView({ block: "start" }); });
-    await fixWord(page);
+    await fixWord(page, excused);
     await standInForShare(page);
     await exports(page, excused);
     await sharesAndSaves(page);

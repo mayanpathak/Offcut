@@ -84,6 +84,8 @@
   --ph-scrub-h: 40px;
   --ph-transport-row-h: 48px;
   --ph-transport-h: calc(var(--ph-scrub-h) + var(--ph-transport-row-h));
+  /* Above the field of a word that is fixed, which takes the place of these rows. */
+  --ph-word-top: 16px;
 
   /* The editor's sheet: its handle, and its three stops as parts of what the bar and the transport leave. */
   --ph-handle-h: 20px;

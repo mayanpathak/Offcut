@@ -1565,6 +1565,7 @@ offcut/
 │   │       │   ├── IntakeSheets.tsx        (App, P471) why a video was not taken
 │   │       │   ├── PhoneSignIn.tsx         (App, P472; §8.2) signing in, over Home with the video's picture
 │   │       │   ├── PhoneWork.tsx           (App, P473; §8.3) a clip on its way: its picture, the true steps, Cancel; cancelled, refused, failed
+│   │       │   ├── PhoneWordSheet.tsx          (App, P483; D-1055) a word fixed by touch, above the keyboard, through the editor's own field; the nearest word to a tap
 │   │       │   ├── PhoneSays.tsx           (App, P473; §9.8) the live region, the toasts and the sign-in they open, for the phone's screens
 │   │       │   ├── PhoneEditor.tsx         (App, P474; §8.4) the editor: the video above, two rows, the sheet with the five tabs and today's panels
 │   │       │   ├── PhoneTabs.tsx           (App, P474) the tabs on the sheet's edge
@@ -1578,6 +1579,7 @@ offcut/
 │   │       │   ├── PhoneUndo.tsx           (App, P475; D-1088) undo and redo, in the row under the video
 │   │       │   ├── phone-editor.test.ts    (App, P474) one canvas through every tab, the notices, Export's gates
 │   │       │   ├── phone-work.test.ts      (App, P473) every state and its ways on
+│   │       │   ├── phone-word.test.ts          (App, P483) each button's edit and toast equal to the desktop's key; leaving changes nothing
 │   │       │   ├── phone-export.test.ts        (App, P478) every state, the wake lock, back, Share and Save from the tap
 │   │       │   ├── phone-doors.test.ts         (App, P479) the five starts of an export, each ends on the ready screen; the used-up limit
 │   │       │   ├── phone-transport.test.ts     (App, P480) the controls, with a video that takes its time

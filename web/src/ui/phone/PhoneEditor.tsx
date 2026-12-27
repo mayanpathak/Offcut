@@ -29,6 +29,7 @@ import { KeptShort } from "./PhoneExportButton";
 import { PhoneTabs, TAB_PANEL_ID } from "./PhoneTabs";
 import { PhoneTransport } from "./PhoneTransport";
 import { PhoneVideo } from "./PhoneVideo";
+import { nearWord, PhoneWordSheet, useWordDetent } from "./PhoneWordSheet";
 import { useRest } from "./use-rest";
 
 const PANELS: Readonly<Record<Tab, () => ReactNode>> = {
@@ -59,6 +60,7 @@ export function PhoneEditor({ onBack, toList }: { onBack: () => void; /** The cl
   const video = useRef<HTMLDivElement>(null);
   const top = useRef<HTMLDivElement>(null);
   const rest = useRest();
+  const height = useWordDetent(detent);
   // A failure that has just come must be seen.
   const news = useClipStore((s) => s.failure?.code ?? "");
   useEffect(() => {
@@ -75,12 +77,12 @@ export function PhoneEditor({ onBack, toList }: { onBack: () => void; /** The cl
         <PhoneVideo box={video} />
       </main>
       <BottomSheet
-        detent={detent}
+        detent={height}
         onDetent={setDetent}
         label={phoneWords.editor.sheet}
         follower={video}
         onMoving={rest}
-        above={<div className={styles.under}><PhoneTransport /></div>}
+        above={<div className={styles.under}><PhoneTransport /><PhoneWordSheet /></div>}
         header={
           <PhoneTabs
             selected={tab}
@@ -92,7 +94,7 @@ export function PhoneEditor({ onBack, toList }: { onBack: () => void; /** The cl
         }
       >
         <div ref={top}><Notices /></div>
-        <div key={tab} role="tabpanel" id={TAB_PANEL_ID} aria-labelledby={`phone-tab-${tab}`} className={styles.panel} data-tab={tab}>{PANELS[tab]()}</div>
+        <div key={tab} role="tabpanel" id={TAB_PANEL_ID} aria-labelledby={`phone-tab-${tab}`} className={styles.panel} data-tab={tab} onClick={tab === "captions" ? nearWord : undefined}>{PANELS[tab]()}</div>
       </BottomSheet>
     </div>
   );

@@ -4,11 +4,12 @@
 
 import type { Page } from "@playwright/test";
 
-/** Known to be smaller, each with the prompt that ends it. One that is never met again fails the spec: it must go. */
-export const SMALL_FOR_NOW = [
-  // The word itself is 28 px high, the button beside the chosen one 32: the word's own sheet takes the place of both.
-  { what: "a caption's word", selector: '[data-word], button[aria-label="Word options"]', until: "P483" },
-] as const;
+/**
+ * Known to be smaller, each with the prompt that ends it. One that is never met again fails the spec: it must go. None since
+ * P483. A caption's word is not one of them: it stands in running text, as wide as it is and as tall as its line, and a tap
+ * beside it takes the nearest (`PhoneWordSheet.tsx`, held by its own test).
+ */
+export const SMALL_FOR_NOW: readonly { what: string; selector: string; until: string }[] = [];
 
 const WORDS = [
   "drop", "drops", "dropped", "drag and drop", "click", "clicks", "clicked", "clicking", "your computer", "this computer", "this tab", "tabs",
@@ -39,7 +40,7 @@ export function faultsOf(page: Page): Promise<Faults> {
 
       const small: string[] = [];
       const excused = new Set<string>();
-      for (const e of document.querySelectorAll('button, a[href], select, input:not([type="file"]), [role="button"], [role="tab"], [role="radio"], [role="switch"], [role="slider"]')) {
+      for (const e of document.querySelectorAll('button:not([data-word]), a[href], select, input:not([type="file"]), [role="button"], [role="tab"], [role="radio"], [role="switch"], [role="slider"]')) {
         if (!seen(e) || e.getBoundingClientRect().width <= 1) continue;
         // A field inside its label is hit through the label; a control may reach farther by its ::before.
         const box = (e.closest("label") ?? e).getBoundingClientRect();
