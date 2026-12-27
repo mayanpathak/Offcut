@@ -69,6 +69,8 @@ What it gave: the rule of plan §8 (aim 22%, never over 35%).
 
 **(a), P573, 2026-12-27: passes** (matte at 4 Mb/s; at 2 and 8 Mb/s too, see TE-88). The time match is read on the matte alone. With the repair planes on it, 7 pictures of clip 2 fit a neighbour better: a patch is closed a picture sooner or later than in the reference; nothing is shifted. The turned one has no reference of its own: its file starts 24 pictures earlier than clip 2, so it was compared with the same video stored upright; the two differ only in a leaf, the laptop and the table.
 
+**(c), P579, 2026-12-28: on the CP 1 page, for the founder.** What was seen, looking at both: clips 4 and 6 nearly the same; on clip 2 "Faster" is the cleaner one. There "Best edges" leaves a leaf over the head in the first second, and holes in the laptop from 1.0 to 1.7 s: the cutter is not sure of the laptop for two seconds, and the repair takes the larger of its two sides only in the first 24 pictures (plan §7.2, step 3). The approved test began 24 pictures later in this recording, so nobody had seen it. The number is the plan's and was not changed: CP 1 asks whether B2 may try a longer start.
+
 **(b), P576, 2026-12-27: passes.** The finished parts of `composeShort` in Chrome, 16 Mb/s, decoded by ffmpeg, against `look.py`, pictures 20, 50, 80 and 110, without grain and with the camera's shift off (the script has none). The script filled its wall to 1080 pixels and the plan to 1088 (§7.3), so our wall is 0.7% larger; for the numbers the script was given the same filling (with its own: wall 32.9, 37.8 and 31.3, only because leaves and lamp lie up to 4 px apart). The lowest edge, 22 dB in clip 2, is a patch closed one picture later, as in (a). **Time match:** each finished picture against the recording's own, the one before and the one after, on the person alone, all 512 pictures: its own fits best wherever the person moves noticeably; 17 pictures with next to no movement cannot tell. The times of the files are the recordings' to 0.001 ms.
 
 ## TE-88 — The bitrates (P573, P576, P579)
@@ -100,6 +102,18 @@ What it gave: the rule of plan §8 (aim 22%, never over 35%).
 | 40 (level 5.1) | 45.0 (44.3) | 44.0 (42.7) | 44.9 (43.4) | 213 to 291 |
 
 The pass line is about the export of each, which P579 makes; 16 Mb/s until then. The file's own codec text is `avc1.640C28`, not the `avc1.640028` that was asked for: the answer names the file's.
+
+**Second half, the product's own export, P579, 2026-12-28: 16 Mb/s stays.** The finished files of each rate were put into an open clip one after the other and exported by the product (Chrome, Intel chip). The product zooms slowly and cuts pauses, so each unencoded picture was found in the export and lined up, with the same numbers for all rates; 10 of the 18 pictures are in the export and can be lined up. PSNR, middle value, rows without captions:
+
+| Baked part | Clip 2 (2 pictures) | Clip 6 (4) | Clip 9 (4) |
+|---|---|---|---|
+| 10 Mb/s | 40.4 | 42.4 | 40.8 |
+| 12 | 40.5 | 42.7 | 40.9 |
+| **16** | **41.3** | **42.9** | **41.3** |
+| 20 | 41.5 | 43.0 | 41.4 |
+| 40 | 41.6 | 43.3 | 41.4 |
+
+16 is the smallest within 0.5 dB of 40 on all three; 12 misses it on each. The exported files are of the same size at every rate.
 
 ## TE-89 — The clean-up and the passes: right, at what cost, and at which size? (P572, P575, P576)
 

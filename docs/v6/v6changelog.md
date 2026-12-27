@@ -15249,3 +15249,47 @@ D-1176, D-1177, INV-34, plan §6.6. The saved copy of an export knows the new ba
 **Tests.** `export-job.test.ts`, new: both refusals, no frame drawn before them. `drawn-media.test.ts` 26. First written, 11 failed. Faults put in: the Free key without its drop, 2 fail; no guard on Free, 2 fail. The existing tests of the changed files pass with them. Type check, linter: clean. `gate: ok`.
 
 **Batch:** B1.
+
+## Entry 555 - 2026-12-28 - V6.11 P579: Real exports; the CP 1 page. Milestone M1
+
+TE-87 (c), TE-88's end, plan §18.2. Nothing in the product changed: no check asked for it. Everything below is the product's own bake and export (test build with both flags on, Chrome, the Intel chip), the person's place set by hand.
+
+**Sound and picture over the whole length** (`$KIT/m1/sync.py`: the same short exported twice, own room and new room at today's framing; every sample of the sound; the person in every picture against the own-room picture of the same number and its neighbours; moved by one on purpose, the check sees it at once):
+
+| Recording | Pictures | Sound | Nearer to a neighbour |
+|---|---|---|---|
+| Turned | 301 | equal | 0 (195 tell, the rest do not move) |
+| 60 a second | 198 | equal | 0 (134) |
+| 50 a second | 237, none shown twice | equal | 0 (161) |
+| Dropped, with uneven times | 450 | equal | 0 (138) |
+| A long video's short in one file | 562 | equal | 0 (248), across its cut |
+| A long video's short in two files | 556 | equal | 0 (180), across the join |
+| A long HEVC video's short | 562 | equal | 0 (249) |
+
+**M1, line by line**
+
+| Line | Result |
+|---|---|
+| The two old faults: each test failed before its cure | yes. The added title: 9 red before (Entry 541). The poor recording: no red run was recorded in Entry 540, so its two lines were taken out now: 2 fail, put back |
+| The baselines from P567's tree | yes |
+| TE-87, TE-88, TE-89, TE-91 with numbers | yes. TE-88 ends: 16 Mb/s. TE-87 (c) and TE-91's clips 3 and 4 are the founder's, on the page |
+| Each kind of recording baked, played, exported; sound and picture; first and last word | yes, the table above. **As read:** HEVC comes in only through the long page (a dropped HEVC file is refused today, D-427), so its case is a short of a long HEVC video |
+| Captions under the mouth and off the face | the strangers: yes, on neck and chest. **The founder's close webcam recordings: above the eyes, on the hair**, off eyes and mouth, as today with the own room; at the plan's largest size too. Question 1 of the page |
+| The size of the baked picture | 1088 × 1920 (TE-89) |
+| Another wall, a second export | has the other wall; 9 s for 15.8 s of video, no model run |
+| Free; an own-room copy saved earlier | own room and the mark (Entry 554). Own room exported first, then a background whose file goes: a new file is made, and "The new background could not be opened, so this video shows your own room." is said |
+| Every golden picture unchanged | no golden file and no line of the renderer or the scene changed since the base (read); CI draws them |
+| The page, its players; gate; deny; push; draft PR | the page: 15 players run to their end, 4 pictures, 9 questions |
+
+**The wait, measured:** 45 s of webcam video (18 pictures a second) 2 min 11 s, 69 s 3 min 21 s; at 25 pictures a second about 5 minutes for a minute with "Best edges", about 4 with "Faster".
+
+**Found, for the founder or B2:**
+
+- **The size rule of §7.1 on a close webcam recording** goes to its limit (3.0): the face fills the picture and the captions still do not fit under the mouth. At 2.2, the size set by hand before, it looks better. Asked as question 1.
+- **Holes in the laptop at 1.0 to 1.7 s of clip 2** with "Best edges" (TE-87 c). Asked as question 9.
+- Pieces of the old curtain between the fingers of a fast hand (clip 4). They are in the cutter's own mask, not made by the clean-up, and in the approved version too. On the page as a weak spot.
+- Number, list and comparison cards do not appear on the founder's two recordings; with the own room they do not either.
+
+**Not run:** the ChatGPT text on real rooms (the five photos are not there yet).
+
+**Batch:** B1 ends. `gate: ok`.
