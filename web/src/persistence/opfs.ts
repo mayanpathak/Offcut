@@ -84,6 +84,8 @@ export const paths = {
   roomDir: (id: ClipId): string => `clips/${id}/room`,
   roomCut: (id: ClipId, cutter: "best" | "fast"): string => `clips/${id}/room/cut-${cutter}`,
   roomBake: (id: ClipId, bake: string): string => `clips/${id}/room/${assetId(bake)}`,
+  /** V6.11 (P577, D-1178): there while a background is being made; found later, it was not finished. */
+  roomRunning: (id: ClipId): string => `clips/${id}/room/running`,
 };
 
 /** V6.11 (P573): the files of part `n` in the folder of a cut or a background. */

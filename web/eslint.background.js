@@ -18,5 +18,8 @@ export function backgroundPolicies(to, fromFile) {
     { from: fromFile("usecases", "dev-faults.ts"), allow: { to: to("workers", "bake/bake.worker.ts"), dependency: { kind: "type" } } },
     // P573: the development hook that cuts a whole clip opens the preview again after it.
     { from: fromFile("usecases", "dev-faults.ts"), allow: { to: to("usecases", "control-preview.ts"), dependency: { specifiers: ["reloadPreview"] } } },
+    { from: fromFile("usecases", "dev-faults.ts"), allow: { to: to("workers", "render/baked.ts"), dependency: { specifiers: ["bakedClipInfo", "bakedParts", "wholePart"] } } },
+    // P577 (§6.4): the record of a new background holds what the bake worker answers: its types only.
+    { from: fromFile("persistence", "room-files.ts", "room-files.test.ts"), allow: { to: to("workers", "bake/bake-protocol.ts"), dependency: { kind: "type" } } },
   ];
 }

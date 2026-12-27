@@ -15160,3 +15160,32 @@ D-1169 to D-1172, D-1188, D-1209, D-1211, D-1213, D-1214. One ask to the worker:
 **Tests.** `compose-short.test.ts` 17, new: the real core reading and writing real files; with a wrong pairing put in on purpose 4 of them fail. `read-part.test.ts`, `cut-short.test.ts`, `bake-protocol.test.ts` again. Type check, linter: clean. `gate: ok`.
 
 **Batch:** B1. Open: nothing.
+
+## Entry 552 - 2026-12-27 - V6.11 P577: The record, the room on the disk, the clean-up of files
+
+D-1178, D-1209, plan §6.2, §6.4. What was made for a short's new background is known to the short only when it is whole. Still no screen: the test builds' hook only.
+
+- **`persistence/room-files.ts`:** the clip record's one new member, `room`. It is read by a guard, member by member; a path that is not in the clip's own `room/` is no record. Changed in one transaction, so that what another tab wrote meanwhile stays. At most one cut without a background is kept.
+- **The sweep** removes what the record does not name: only in the tab that holds the short's lock (taken at once or not at all), and only when the record was really read. With a record that is gone, damaged or a later version's **nothing is swept**. It looks nowhere but in `room/`.
+- The mark `room/running` tells, at the next opening, that a background was not finished. `roomNeeded` (the bytes to have free before the wait), `partTimes` (a stretch of the source in the part files).
+- `workers/render/baked.ts`: the finished files' facts and paths in the form of today's short. `state/background-store.ts`: the running job.
+- The hook `bakeRoom` now holds the lock, uses the cut that the record holds, writes a new cut as soon as it is whole, and writes the record last. New for the checks: `roomNow`, `sweepRoom`.
+
+**In the browser** (test build, stand-in cutter, Chrome, a 12-minute video with three shorts):
+
+| Step | Result |
+|---|---|
+| A second tab during a job | may neither sweep nor make: "taken", twice |
+| The page loaded again in the middle | the mark stays; the next sweep says "unfinished" and leaves an empty folder |
+| A whole job | the folder holds the cut and the background, nothing else; the record 8.8 KB; the short's own files have the same bytes |
+| **V6.11's base build on the same browser data** | opens the short; its picture is the same pixel for pixel as in the new build, which does not open a background yet; its record and `room/` untouched |
+| "Start over" on a clip of its own | the clip's folder is gone with its `room/`; the short's is kept |
+| Another long video | the old video's shorts are gone, their `room/` with them |
+
+A job cancelled on the long page removes its shorts by the same function as another video does: read, not run.
+
+**As decided.** A damaged record of this version is written over by the next change, and swept only after it; a later version's is never written over.
+
+**Tests.** `room-files.test.ts` 40, new. There is no test file of `clips-repo` alone; the persistence tests that go through it, again. Type check, linter: clean. `gate: ok`.
+
+**Batch:** B1. Open: nothing.

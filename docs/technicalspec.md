@@ -1051,6 +1051,7 @@ offcut/
 │   │   │   ├── wish-store.ts          (V6.9, P437, P438, P440; v6.9implementation §6.4, D-912, D-923, D-937) the wish of one long video, kept on the device per source (`localStorage`, `offcut.wish.<source id>`), outside the source's record: WishDraft, SavedWish, the count's limits; the entry made in `startSource()`, read back by `restoreSource()`; `goesOnByItself` (no entry means wait); `askIdFor`: the ask id of the request about to leave, the saved one while the body is the one it was made for, kept with the body's hash; a link's waiting draft in memory only; a write that fails removes the entry and keeps the draft in memory; loaded only with `shorts_control` on
 │   │   │   ├── wish-store.test.ts
 │   │   │   ├── brand-store.ts          (V6.10, P539; v6.10implementation §6.1, D-1122, D-1123, D-1132) BrandKit (as stored) and DrawnBrand (as drawn); the store, empty at the start; brandedEdit: the one place an edit gets the kit or loses it (`brand_off`), the same object when there is nothing to do; posterKey
+│   │   │   ├── background-store.ts     (V6.11, P577; §6.6) the background that is being made in this tab
 │   │   │   ├── brand-store.test.ts
 │   │   │   ├── meter-store.ts         (V6.9, P442; v6.9implementation §12, D-930, D-935) the month's meter as the page last read it: whether the server meters (`on`), the numbers of `GET /ai/usage` (`usage`, `null` without them), and whether the last failed request left the count where it was (`unused`; `null` when not known); `leftOf` (never below zero) and `meterHolds` (none left, or the money stop)
 │   │   │   ├── meter-store.test.ts    (V6.9, P442) what is left is never below zero; the limit and the money stop hold; no numbers hold nothing back
@@ -1341,6 +1342,8 @@ offcut/
 │   │   │   ├── assets-repo.ts         (V6.8)
 │   │   │   ├── creator-memory-repo.ts (not built: after launch, §50.2)
 │   │   │   ├── brand-repo.ts          (V6.10, P544, P545; D-1124, §6.6) the brand by account in the `meta` store (`brandKit`): read, changed from what the record holds at that moment, removed with its logo; (P551) the sweep of logos that no brand names
+│   │   │   ├── room-files.ts          (V6.11, P577; D-1178, D-1209, §6.4) the clip record's member `room`: read by a guard, changed in one transaction; the lock of a short's room; the sweep of `clips/<id>/room/`, only when the record was really read; the mark of a running job; the room it needs; a stretch of the source in the part files
+│   │   │   ├── room-files.test.ts     (V6.11, P577) every damage and a later version, two tabs, what each change keeps, the sweep, the mark, the times
 │   │   │   ├── brand-repo.test.ts
 │   │   │   ├── render-cache-repo.ts
 │   │   │   ├── render-cache-key.test.ts  (V6.5) the export cache's key has no member for a clip with no path; a path, and each other path, is another key (D-640)
@@ -1459,6 +1462,7 @@ offcut/
 │   │   │   ├── render/frame-decoder.ts      the VideoDecoder's management, out of video-source.ts (v4implementation D-150)
 │   │   │   ├── render/source-position.ts  (V6.3) recording time → source time, through the Assembly (INV-27)
 │   │   │   ├── render/source-position.test.ts  (V6.3) the session's position asked; cuts and stitches as recording joins
+│   │   │   ├── render/baked.ts              (V6.11, P577; §6.5) the facts and the files of a short with a new background, in the form of today's short; a dropped clip as one part
 │   │   │   ├── render/preview-job.ts        play, pause, seek, clock, the resize rule (D-148, D-149, D-150); (V6.4) `drawPoster` (D-586)
 │   │   │   ├── render/sound-cues.ts       (V6.7, P339) `soundCues` (D-745): the kept sound cues of the open session's scene (`RenderSession::sound_cues`), numbers and ids only; none with no session or scene
 │   │   │   ├── render/text-top.ts         (V6.7, P361, F3) `readTop`: the clip's text.json read at every `setScene` under the look, as `textTop` in the scene kept; another version, not a number or out of range is no cut
