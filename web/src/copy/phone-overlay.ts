@@ -133,6 +133,11 @@ export const phoneOverlay: Overlay<typeof COPY> = {
       body: "In your camera's settings, switch HDR off and film again.",
     },
   },
+  // P486 (§9.3): your own file.
+  soundCopy: {
+    states: { ownGone: "Your track is no longer on this phone." },
+    own: { staysHere: "Your music stays on this phone.", noRoom: "There is not enough space on this phone for this file." },
+  },
 };
 
 /** The body of a legal page's section, found by its heading: a section that is not in this build is passed over. */

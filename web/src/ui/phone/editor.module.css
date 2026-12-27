@@ -194,6 +194,24 @@
   background: var(--ph-modal);
 }
 
+/* The list of tracks (`PhoneStyle.tsx`): the same surface; the list itself is placed on it by `panel.module.css`. */
+.music {
+  composes: word;
+  position: fixed;
+  top: calc(-1 * var(--ph-transport-h));
+  display: flex;
+  align-items: start;
+  justify-content: space-between;
+  padding: 4px 4px 0 var(--ph-side);
+}
+
+.music > h3 {
+  margin: 0;
+  font-size: var(--ph-fs-title);
+  font-weight: var(--ph-fw-title);
+  line-height: var(--ph-tap);
+}
+
 .wordMore,
 .wordEnd {
   display: flex;

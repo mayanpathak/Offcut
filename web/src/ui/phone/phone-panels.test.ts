@@ -1,24 +1,32 @@
 // @vitest-environment jsdom
-// App (docs/app P485): what the phone adds around today's panels: the chosen style is brought into sight.
+// App (docs/app P485, P486): what the phone adds around today's panels: the chosen style is brought into sight, and
+// the list of tracks has a surface with a way out.
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
-vi.mock("../../config/features", () => ({ FEATURES: { ai_plan: true, finished_look: true, motion: false, layers: false, cuts: false } }));
+const did = vi.hoisted(() => ({ sound: [] as object[] }));
+vi.mock("../../config/features", () => ({ FEATURES: { ai_plan: true, finished_look: true, motion: true, music: true, layers: false, cuts: false } }));
 vi.mock("../../usecases/style-thumbnails", async (real) => ({ ...(await real<object>()), refreshThumbnails: vi.fn(), forgetThumbnails: vi.fn() }));
+vi.mock("../../usecases/set-sound", () => ({ setClipSound: (to: object) => { did.sound.push(to); return Promise.resolve(); }, soundRowFacts: () => Promise.resolve({ suggestion: undefined, bed: "quiet", own: [] }) }));
+vi.mock("../../usecases/control-preview-sound", () => { const now = { kind: "off" }; return { onStereoState: () => () => undefined, stereoState: () => now }; });
 vi.mock("../../workers/pool", () => ({ pool: {}, WorkerCallError: class extends Error {} }));
 
+import { soundCopy } from "../../copy/sound";
 import { useClipStore } from "../../state/clip-store";
 import { usePreviewStore } from "../../state/preview-store";
 import { PhoneStyle } from "./PhoneStyle";
 
 let root: Root;
 const scrolls: ScrollToOptions[] = [];
+const get = (id: string) => document.querySelector<HTMLElement>(`[data-testid="${id}"]`);
 const tick = (ms = 0) => act(async () => { await new Promise((r) => setTimeout(r, ms)); });
+const tap = async (id: string) => { act(() => { get(id)?.click(); }); await tick(); };
 const draw = async (what: () => React.ReactNode) => { act(() => { root.render(createElement(what)); }); await tick(20); };
 
 beforeEach(() => {
   (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+  Object.assign(did, { sound: [] });
   scrolls.length = 0;
   vi.stubGlobal("matchMedia", () => ({ matches: false, addEventListener: vi.fn(), removeEventListener: vi.fn() }));
   Element.prototype.scrollTo = (to?: ScrollToOptions | number) => { if (typeof to === "object") scrolls.push(to); };
@@ -49,4 +57,21 @@ it("the chosen style stands in the middle at once, and glides there when another
   expect(scrolls.at(-1)).toEqual({ left: -38, behavior: "smooth" });
   act(() => { useClipStore.setState((s) => ({ edit: { ...s.edit, highlight_numbers: !s.edit.highlight_numbers } })); });
   expect(scrolls).toHaveLength(2);
+});
+
+it("the list of tracks has a title and a way out: the cross, Android's back, or a track, which is stored once", async () => {
+  await draw(PhoneStyle);
+  expect(get("phone-music")).toBeNull();
+  await tap("sound-change");
+  expect(get("phone-music")?.textContent).toContain(soundCopy.panel.music);
+  await tap("music-close");
+  expect([get("sound-list"), get("phone-music")]).toEqual([null, null]);
+  await tick(30);
+  await tap("sound-change");
+  act(() => { window.history.back(); });
+  await tick(60);
+  expect([get("sound-list"), get("phone-music"), did.sound]).toEqual([null, null, []]);
+  await tap("sound-change");
+  await tap("sound-track-calm-lofi");
+  expect([get("phone-music"), did.sound]).toEqual([null, [{ track: { kind: "library", id: "calm-lofi" } }]]);
 });

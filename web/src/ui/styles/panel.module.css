@@ -611,10 +611,49 @@
   margin-top: 0;
 }
 
+/* Alone in its row when the music is off. */
+:global([data-device="phone"]) .soundTrack > :only-child {
+  margin-left: auto;
+}
+
+:global([data-device="phone"]) .soundList .rows .menuItem,
+:global([data-device="phone"]) .soundList > li > .menuItem {
+  width: 100%;
+}
+
+/* The track that plays. */
+:global([data-device="phone"]) .soundList .menuItem[aria-pressed="true"] {
+  font-weight: var(--ph-fw-button);
+}
+
+:global([data-device="phone"]) .soundList .menuItem[aria-pressed="true"]::after {
+  float: right;
+  content: "\2713" / "";
+}
+
+:global([data-device="phone"]) .soundList .note {
+  margin: 0 var(--ph-side) var(--ph-gap);
+}
+
+/* On a surface of its own from the video down, under its title; fixed against the editor's sheet, as the word's field. */
 :global([data-device="phone"]) .soundList {
+  position: fixed;
+  z-index: 4;
+  top: calc(var(--ph-tap) + 8px - var(--ph-transport-h));
+  right: 0;
+  left: 0;
   gap: 0;
-  padding: var(--ph-gap) 0;
-  background: var(--ph-modal);
+  height: calc(var(--ph-transport-h) + var(--ph-sheet-half) - var(--ph-tap) - 8px);
+  padding: 0 0 var(--ph-group);
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+  border-radius: 0;
+  background: none;
+}
+
+:global([data-device="phone"] [data-detent="full"]) .soundList {
+  height: calc(var(--ph-transport-h) + var(--ph-sheet-full) - var(--ph-tap) - 8px);
 }
 
 :global([data-device="phone"]) .soundGroup {

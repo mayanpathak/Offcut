@@ -1,13 +1,22 @@
-// App (docs/app §9.3, D-1088; P485): the Style tab on a phone: today's two panels. The styles stand in one row that is
+// App (docs/app §9.3, D-1088; P485, P486): the Style tab on a phone: today's two panels. The styles stand in one row that is
 // pushed sideways, so the chosen one can be out of sight: the row brings it to its middle when the tab opens, and when
-// another is chosen, by a tap or by Undo.
+// another is chosen, by a tap or by Undo. The list of tracks opens on a surface from the video down, with a title and a
+// way out: rules in `panel.module.css` place the panel's own list on it. Android's back closes it, as Escape does.
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { FEATURES } from "../../config/features";
+import { phoneWords } from "../../copy/phone-words";
+import { soundCopy } from "../../copy/sound";
 import { useClipStore } from "../../state/clip-store";
 import { EnhancePanel } from "../components/EnhancePanel";
 import { StylePanel } from "../components/StylePanel";
+import { IconButton } from "../primitives/IconButton";
+import styles from "./editor.module.css";
+import { CloseIcon } from "./phone-icons";
+import { useBack } from "./use-back";
+
+const LIST = '[data-testid="sound-list"]';
 
 export function PhoneStyle() {
   const root = useRef<HTMLDivElement>(null);
@@ -23,10 +32,30 @@ export function PhoneStyle() {
     shown.current = style;
   }, [style]);
 
+  // Whether the list is open is the panel's own state: seen by its coming and going.
+  const [list, setList] = useState(false);
+  useEffect(() => {
+    const el = root.current;
+    if (el === null) return undefined;
+    const seen = new MutationObserver(() => { setList(el.querySelector(LIST) !== null); });
+    seen.observe(el, { childList: true, subtree: true });
+    return () => { seen.disconnect(); };
+  }, []);
+  const close = (): void => {
+    root.current?.querySelector(LIST)?.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }));
+  };
+  useBack(list, close);
+
   return (
     <div ref={root}>
       <StylePanel />
       {FEATURES.motion ? <EnhancePanel /> : null}
+      {list ? (
+        <div className={styles.music} data-testid="phone-music">
+          <h3>{soundCopy.panel.music}</h3>
+          <IconButton icon={<CloseIcon />} label={phoneWords.style.close} onClick={close} data-testid="music-close" />
+        </div>
+      ) : null}
     </div>
   );
 }

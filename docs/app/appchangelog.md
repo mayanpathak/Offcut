@@ -601,3 +601,18 @@ The founder's yes from B4. "Stop" in the first seconds of an export took 6 to 10
 **A computer:** nothing. Phone files only.
 
 **Tests.** New: 1 (`phone-panels`): the row's place at once, then by a glide, and only when the style changes. In real Chrome as an emulated phone at 360 and 412 px (`b5-shots.mjs style`). **Real calls:** none. **Owed on the real phone:** how long the eleven live cards take there; they are drawn only while the video stands still.
+
+## Entry 39 - 2026-12-27 - P486: Sound
+
+**The list of tracks opens on a surface of its own,** from the video down like the word's (P483), with the title "Music" and a cross. It opened under the switch before, below what is seen of the sheet, so "Change" seemed to do nothing.
+
+- **The list is the panel's own,** placed by rules in `panel.module.css`; `SoundRows.tsx` has no line. The cross and Android's back send it Escape, as the desktop's key does. The track that plays has a tick; every row is 48 px high.
+- **Your own file:** an `.m4a` and an `.mp3` were both taken and chosen, so the row stays (it was to be hidden otherwise, **(U)**). There is no play button, as on the website.
+- **Words:** "Your music stays on this phone." and two more said "computer".
+- "Change" keeps its place at the right when the music is off.
+
+**A computer:** nothing. Rules under `[data-device="phone"]` and phone files.
+
+**Decided unattended (reversible):** the surface instead of a list inside the panel; the words for the cross, "Close the list" (heard, not seen).
+
+**Tests.** New: 1 (`phone-panels`): the cross, back and a track each close it, and a track is stored once. In real Chrome at 360 and 412 px. **Not heard here:** the library's tracks do not download on the test address (the store refuses it), so the row said "could not be downloaded"; with the live address they do. **Real calls:** none.
