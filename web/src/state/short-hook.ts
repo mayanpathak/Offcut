@@ -90,11 +90,11 @@ export function addsRulesHook(
 }
 
 /** Whether `plan` is the rules' (a plan of before V6.2 may have no `source`, as `isModelPlan` reads it). */
-function isRules(plan: EditPlan): boolean {
+export function isRules(plan: EditPlan): boolean {
   return "source" in plan && plan.source.kind === "rules";
 }
 
 /** `plan`'s hook; none for a plan with no extras. */
-function hookIn(plan: EditPlan): string | null {
+export function hookIn(plan: EditPlan): string | null {
   return "extras" in plan ? plan.extras.hook : null;
 }

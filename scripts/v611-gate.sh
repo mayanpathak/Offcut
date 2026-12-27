@@ -30,6 +30,24 @@ cd "$(git rev-parse --show-toplevel)" || exit 2
 ALLOW=(
   # P565, DC-94: the one literal that lists every flag gains the two new ones
   'web/src/config/features.test.ts|^    expect\(DEFAULTS\)\.toEqual\(\{ cloud_transcribe: true, .* brand_kit: false \}\);$'  # D-1160
+  # P567, DC-92: a title rules added to a model's plan: one function finds its id, for the row, the switch and the carry
+  'web/src/state/short-hook.ts|^function isRules\(plan: EditPlan\): boolean \{$'  # D-1168
+  'web/src/state/short-hook.ts|^function hookIn\(plan: EditPlan\): string \| null \{$'  # D-1168
+  'web/src/usecases/toggle-rules-hook.ts|^import \{ addsRulesHook \} from "\.\./state/short-hook";$'  # D-1168
+  'web/src/usecases/toggle-rules-hook.ts|^  if \(plan === undefined \|\| kept === undefined \|\| !addsRulesHook\(plan, kept, look\) \|\| !\("extras" in plan\) \|\| plan\.extras\.hook === null\) \{$'  # D-1168
+  'web/src/usecases/toggle-rules-hook.ts|^  const id = rulesHookId\(kept\);$'  # D-1168
+  'web/src/usecases/toggle-rules-hook.ts|^  return \{ id, hook: plan\.extras\.hook, on: edit\.event_overrides\[id\] \?\? true \};$'  # D-1168
+  'web/src/usecases/carry-overrides.ts|^import \{ addsRulesHook \} from "\.\./state/short-hook";$'  # D-1168
+  'web/src/usecases/carry-overrides.ts|^import \{ rulesHookId \} from "\.\./workers/render/rules-hook-id";$'  # D-1168
+  'web/src/usecases/carry-overrides.ts|^/\*\* The visuals of `before` that `edit` switches; the title the scene adds to a rules. plan is one, though no plan holds it\. \*/$'  # D-1168
+  'web/src/usecases/carry-overrides.ts|^  if \(addsRulesHook\(before, kept, true\)\) \{$'  # D-1168
+  'web/src/usecases/carry-overrides.ts|^    const id = rulesHookId\(kept\);$'  # D-1168
+  'web/src/usecases/carry-overrides.ts|^    if \(has\(id\) && !before\.items\.some\(\(item\) => item\.id === id\)\) \{$'  # D-1168
+  'web/src/usecases/carry-overrides.ts|^      items\.push\(\{ id, kind: "hook_title", anchors: undefined \}\);$'  # D-1168
+  'web/src/usecases/carry-overrides.ts|^    \}$'  # D-1168
+  'web/src/usecases/carry-overrides.ts|^  return items;$'  # D-1168
+  'web/src/usecases/carry-overrides.ts|^ \* title or an end card by its kind alone\. Every other switch is dropped\.$'  # D-1168
+  'web/src/usecases/carry-overrides.ts|^  const pairs = switchedIn\(edit, before, kept\)$'  # D-1168
 )
 
 # additive_only <file> <what the failure line calls it>: the file may differ

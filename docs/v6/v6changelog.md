@@ -14872,3 +14872,21 @@ The two are `look-identity.spec.ts`' cases that compare `dist-look` with `dist-v
 **Tests.** `poor-recording.test.ts` 21 and `poor-recording-line.test.ts` 5, new; `import-source` (both files), `processing-steps`, `audio-quota-card`, `more-card`, `control-legal` with them: 102 passed. Type check, linter: clean. `gate: ok`.
 
 **Batch:** B1. Decided unattended: none. Open: nothing. Found, not fixed: nothing.
+
+## Entry 541 - 2026-12-27 - V6.11 P567: A title added by rules can be switched off
+
+**DECLARED CHANGE DC-92** (D-1168), on for everybody, no flag. When the AI's plan has a hook text and none of its own title items is kept, validation adds the title (`validate.rs`, D-503). The plan holds no item for it, so the list had no row: the person saw a title they could not switch off. Now it has its row, as the title of a rules' plan has since V6.7.
+
+**One function finds the title's id** (`addedTitleId`, `toggle-rules-hook.ts`): for a rules' plan one above the highest **kept** id, as before; for a model's plan one above the highest of **all** its items, and only when the scene's `kept` names it and no title of the plan's own was kept. The row, the switch and `carry-overrides.ts` all take it from there, so the row and the switch can never mean two titles (4C-5). `isRules` and `hookIn` of `state/short-hook.ts` are exported in place of a second copy. No Rust line.
+
+**"Regenerate" keeps it off.** What the new scene will keep is not known when the switch is carried, so it is written for the new plan's own title and, as a pair of its own, for the title its scene may add. It amends D-1109's rule 2. Where a plan has two switches for one title (its own, dropped; the added one, shown), the shown one counts: the plan does not say this, a test showed the older switch would have won.
+
+**First the tests, on the code before:** 9 red (4 for the row and the switch, 5 for the carry), 26 green. After: 35 green.
+
+**In a browser on the flags-off build** (`dist-brand`, port 4185): the recorded plan of a test short with its title item taken out. The row is there; off: the title is gone from the picture (the drawing list falls from 4,037 to 1,505 characters); "Regenerate" to a plan without a title item, to one with its own, and to one whose own title is dropped: the same list as when it was off, in all three. The third came by itself: the recorded title covers 84 words, the rebuilt short has 82.
+
+**`ALLOW` rows:** the changed lines of the three files, each D-1168. One import edge in `eslint.background.js`: `carry-overrides.ts` to `toggle-rules-hook.ts`, two names.
+
+**Tests.** `toggle-rules-hook` 10, `carry-overrides` 25, `src/state/` (17 files) with them. Type check, linter: clean. `gate: ok`.
+
+**Batch:** B1. Decided unattended (reversible): the baselines are `P567b`, as the prompt allows, because the base is the tree after this one. Found, not changed: the count above the list ("8 of 8 visuals on") does not count an added title, as before for the rules' one.

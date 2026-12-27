@@ -7,5 +7,11 @@ export function backgroundPolicies(to, fromFile) {
   return [
     // P566 (D-1167): the rule of a very poor recording.
     { from: fromFile("usecases", "import-source.ts"), allow: { to: to("usecases", "poor-recording.ts") } },
+    // P567 (D-1168): the id of a title the scene adds is found in one place, for the row, the switch and the carry.
+    {
+      from: fromFile("usecases", "carry-overrides.ts"),
+      allow: { to: to("usecases", "toggle-rules-hook.ts"), dependency: { specifiers: ["addedTitleId", "modelTitleId"] } },
+    },
+    { from: fromFile("usecases", "carry-overrides.test.ts"), allow: { to: to("usecases", "toggle-rules-hook.ts") } },
   ];
 }
