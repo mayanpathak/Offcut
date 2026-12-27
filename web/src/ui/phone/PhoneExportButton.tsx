@@ -22,6 +22,7 @@ import { Button } from "../primitives/Button";
 import styles from "./editor.module.css";
 import { PhoneAsk, PhoneTell } from "./PhoneAsk";
 import { ChevronIcon } from "./phone-icons";
+import { useUsedUp } from "./PhoneLimitNote";
 import { PhoneSignIn } from "./PhoneSignIn";
 
 const blockerText = (code: BlockerCode): string => messages.blockers[code];
@@ -38,10 +39,6 @@ export function useExportsLeft(): string | undefined {
     : undefined;
 }
 
-const MS_PER_SECOND = 1000;
-/** "1 January": the day after the month the token counts, which ends with its last second in UTC. */
-const comeBackOn = (periodEnd: number): string => new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", timeZone: "UTC" }).format((periodEnd + 1) * MS_PER_SECOND);
-
 export function PhoneExportButton() {
   const clipId = useClipStore((s) => s.clipId);
   const running = useExportStore((s) => exportRunning(s.status));
@@ -49,8 +46,9 @@ export function PhoneExportButton() {
   const signedIn = useAuthStore((s) => s.status === "signed_in");
   // Read so that the button is drawn again when what `forExport()` asks about changes.
   useClipStore((s) => s.status);
-  const claims = useEntitlementStore((s) => s.claims);
+  useEntitlementStore((s) => s.claims);
   useEntitlementStore((s) => s.outboxFree);
+  const usedUp = useUsedUp();
   const blocker = forExport();
   const held = blocker !== null && disablesExport(blocker) ? { disabled: true, disabledReason: blockerText(blocker) } : { disabled: clipId === undefined };
   // The server may be asked first, which can take seconds: the tap is answered meanwhile.
@@ -70,7 +68,7 @@ export function PhoneExportButton() {
       </Button>
       <PhoneSignIn open={gate === "sign_in" && !signedIn} onClose={closeGate} />
       <PhoneAsk question="lastExport" open={gate === "confirm_last" && clipId !== undefined} onNo={closeGate} onYes={() => { if (clipId !== undefined) begin(() => confirmLastExport(clipId)); }} />
-      <PhoneTell open={gate === "upgrade"} title={phoneWords.usedUp.exports(LIMITS.FREE_EXPORTS_PER_MONTH)} body={claims === null ? "" : phoneWords.usedUp.comeBack(comeBackOn(claims.period_end))} close={phoneWords.usedUp.close} onClose={closeGate} />
+      <PhoneTell open={gate === "upgrade"} {...usedUp} close={phoneWords.usedUp.close} onClose={closeGate} />
     </>
   );
 }

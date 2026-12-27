@@ -31,8 +31,9 @@ export function IntakeSheets() {
   const refused = step === "refused";
   const words = phoneWords.home;
   const said = refused ? refusalWords(code ?? "") : { ...words.noCaptions, action: "" };
-  // A body that only repeats the title is not said twice.
-  const lines = [said.body, said.action].filter((line) => line !== "" && line.replace(/\.$/, "") !== said.title);
+  const main = messages.errors.E_INTERNAL.title === said.title ? words.tryAgain : words.another;
+  // What only repeats the title or the button is not said twice.
+  const lines = [said.body, said.action].filter((line) => line !== "" && ![said.title, main].includes(line.replace(/\.$/, "")));
   return (
     <ModalSheet open={refused || step === "no_captions"} onClose={letGo} label={said.title} data-testid="intake-sheet">
       <div className={styles.ask} data-code={code ?? undefined}>
@@ -40,7 +41,7 @@ export function IntakeSheets() {
         {lines.map((line) => <p key={line} className={styles.askBody}>{line}</p>)}
         <div className={styles.actions}>
           {refused ? (
-            <Button variant="primary" onClick={letGo} data-testid="intake-close">{messages.errors.E_INTERNAL.title === said.title ? words.tryAgain : words.another}</Button>
+            <Button variant="primary" onClick={letGo} data-testid="intake-close">{main}</Button>
           ) : (
             <>
               <Button variant="primary" onClick={() => { void goOn(); }} data-testid="intake-again">{words.tryAgain}</Button>

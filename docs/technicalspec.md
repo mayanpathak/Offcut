@@ -1574,6 +1574,7 @@ offcut/
 │   │       │   ├── PhoneVisuals.tsx            (App, P487; D-1034, D-1077) the Visuals tab: the question before a new plan
 │   │       │   ├── PhoneAppBar.tsx         (App, P474; P475) back, whether the work is saved, Export
 │   │       │   ├── PhoneExportButton.tsx   (App, P474; plan §21) Export with its blockers, its counter and its gates, as sheets
+│   │       │   ├── PhoneLimitNote.tsx          (App, P490) a used-up month: what is used, when it comes back; no price
 │   │       │   ├── PhoneTransport.tsx          (App, P480; §8.4, D-1080) the two rows under the video: the times and the scrub bar; play, one frame back and forward, undo, redo, the B-roll button's place
 │   │       │   ├── PhoneScrub.tsx              (App, P480) the scrub bar: taken anywhere, the newest place wins
 │   │       │   ├── PhoneVideo.tsx              (App, P480) the preview, a tap that plays and pauses, the first picture until the video has drawn
@@ -1585,6 +1586,7 @@ offcut/
 │   │       │   ├── phone-work.test.ts      (App, P473) every state and its ways on
 │   │       │   ├── phone-word.test.ts          (App, P483) each button's edit and toast equal to the desktop's key; leaving changes nothing
 │   │       │   ├── phone-panels.test.ts        (App, P485 to P487) what the phone adds around the reused panels
+│   │       │   ├── phone-refusals.test.ts      (App, P490) a phone that cannot run Offcut; the used-up month
 │   │       │   ├── phone-says.test.ts          (App, P489) messages: said once, over sheets and buttons, sign-in
 │   │       │   ├── phone-brand.test.ts         (App, P488b) the row, its ways out, the bar's line on Free
 │   │       │   ├── phone-preview-touch.test.ts  (App, P484) hit rules, snaps, one change a drag, what drops it

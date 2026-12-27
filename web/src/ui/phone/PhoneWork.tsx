@@ -139,9 +139,10 @@ function Failed() {
     if (failure !== undefined) failureShown(failure);
   }, [failure]);
   const errors: Partial<Record<ErrorCode, { title: string; body: string; action: string }>> = messages.errors;
+  // There is no video here yet to show again: what to do is the button's (P490).
   const said = failure === undefined ? undefined : errors[failure.code];
   return (
-    <Stopped testId="clip-failed" code={failure?.code} title={said?.title ?? messages.editor.failedStub} lines={[said?.body ?? "", said?.action ?? ""].filter((line) => line !== "")}>
+    <Stopped testId="clip-failed" code={failure?.code} title={said?.title ?? messages.editor.failedStub} lines={[said?.body ?? "", said?.action ?? ""].filter((line) => line !== "" && line !== messages.recovery.reloadPreview)}>
       {brought ? <><Again label={messages.recovery.tryAgain} /><Another /></> : <Another main />}
     </Stopped>
   );

@@ -206,3 +206,34 @@
   border: 1px solid var(--border);
   border-radius: var(--radius);
 }
+
+/* --- App (docs/app §12.6, P490): a phone that cannot run Offcut ------------- */
+
+:global([data-device="phone"]) .refused {
+  display: grid;
+  box-sizing: border-box;
+  align-content: center;
+  justify-items: center;
+  gap: var(--ph-gap);
+  max-width: none;
+  min-height: 100dvh;
+  padding: var(--ph-side);
+  color: var(--ph-text);
+  font-size: var(--ph-fs-body);
+  line-height: var(--ph-lh-body);
+  text-align: center;
+}
+
+:global([data-device="phone"]) .refused > * {
+  max-width: 320px;
+  margin: 0;
+}
+
+:global([data-device="phone"]) .refused > h1 {
+  font-size: var(--ph-fs-title);
+  line-height: var(--ph-lh-title);
+}
+
+:global([data-device="phone"]) .refused > p {
+  color: var(--ph-text-2);
+}

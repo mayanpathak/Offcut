@@ -69,18 +69,20 @@ export const phoneOverlay: Overlay<typeof COPY> = {
       },
       // P473: a phone has no tabs to close, no page to load again, and nothing is dropped on it.
       E_INTERNAL: { body: "This is a fault in Offcut, not in your video.", action: "If it happens again, close Offcut and open it again." },
-      E_WORKER_CRASH: { action: "If it happens again, close Offcut and open it again." },
+      E_WORKER_CRASH: { body: "This is a fault in Offcut, not in your video.", action: "If it happens again, close Offcut and open it again." },
       E_STORAGE_QUOTA: { title: "Your phone is out of space", body: "Offcut keeps your video on this phone, and there is no room left for it.", action: "Free some space, then try again." },
       E_STORAGE_IO: { title: "Offcut could not save on this phone", body: "Offcut could not read or write its files just now.", action: "If it happens again, close Offcut and open it again." },
       E_DECODE_AUDIO: { body: "Part of the sound in this video could not be played on this phone.", action: "If it happens again, choose another video." },
       E_DECODE_VIDEO: { body: "Part of the picture in this video could not be played on this phone.", action: "If it happens again, choose another video." },
       E_DSP: { action: "If it happens again, close Offcut and open it again." },
       E_GPU_INIT: { body: "Offcut could not use this phone's graphics to draw the video.", action: "Close other apps, then try again." },
-      E_GPU_LOST: { body: "The phone took its graphics back, which can happen when another app needs them." },
+      E_GPU_LOST: { body: "The phone took its graphics back, which can happen when another app needs them.", action: "Show the video again" },
       E_ENCODE_VIDEO: { body: "The phone stopped while it was turning your edit into a video.", action: "Close other apps, then try again." },
       E_ENCODE_AUDIO: { body: "The phone stopped while it was writing the sound of your video.", action: "If it happens again, close Offcut and open it again." },
       E_MUX: { action: "If it happens again, close Offcut and open it again." },
     },
+    // As E_GPU_LOST's action above: the card leaves out a line that only repeats its button (P490).
+    recovery: { reloadPreview: "Show the video again" },
     // The link opened in Chrome, beside the app: the video waits in the app.
     callback: {
       returnToTab: "Go back to the Offcut app. Your video is waiting there.",
@@ -95,7 +97,17 @@ export const phoneOverlay: Overlay<typeof COPY> = {
       B_STORAGE_LOW: "There is not enough room on this phone for this video. Free some space, then try again.",
     },
     unsupported: {
+      title: "Offcut cannot run on this phone yet",
       reasons: {
+        // §12.6: what an old Chrome lacks; then what the phone itself lacks.
+        UNSUPPORTED_WEBCODECS: "Offcut needs an up-to-date Chrome. Update Chrome and open Offcut again.",
+        UNSUPPORTED_THREADS: "Offcut needs an up-to-date Chrome. Update Chrome and open Offcut again.",
+        UNSUPPORTED_WASM_SIMD: "Offcut needs an up-to-date Chrome. Update Chrome and open Offcut again.",
+        UNSUPPORTED_STORAGE: "Chrome does not let Offcut keep your video on this phone. An incognito tab often does this.",
+        UNSUPPORTED_H264_DECODE: "This phone cannot play the videos Offcut works with.",
+        UNSUPPORTED_H264_ENCODE: "This phone cannot make the videos Offcut makes.",
+        UNSUPPORTED_AAC_DECODE: "This phone cannot play the sound Offcut works with.",
+        UNSUPPORTED_AAC_ENCODE: "This phone cannot make the sound of Offcut's videos.",
         UNSUPPORTED_LOW_MEMORY: "This phone has too little memory for Offcut.",
         UNSUPPORTED_WEBGPU: "This phone's graphics are not supported yet.",
       },
@@ -127,6 +139,12 @@ export const phoneOverlay: Overlay<typeof COPY> = {
     },
   },
   convertCopy: { converting: (percent) => `Preparing your video… ${String(percent)}%` },
+  // P490: what stops a long video before it is taken; nothing is dropped on a phone.
+  longErrors: {
+    E_SOURCE_READ: { action: "Choose it again to continue." },
+    E_SOURCE_AUDIO: { action: "Choose a video filmed with your phone's camera." },
+  },
+  longPageDuration: { action: "Trim it in your gallery, then choose it again." },
   longRejections: {
     REJECT_HDR: {
       title: "This phone cannot play this HDR video",

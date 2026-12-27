@@ -5,7 +5,9 @@
 import { messages } from "../../copy/messages";
 import type { Wanted } from "../../gen/api";
 import type { UnsupportedReason } from "../../gen/domain";
+import { phoneState } from "../../state/phone-store";
 import { assetUrl, DEMO_VIDEO_PATH } from "../../net/asset-fetch";
+import { pricesHidden } from "../../usecases/start-phone";
 import { NotifyMeForm } from "../components/NotifyMeForm";
 import styles from "../styles/pages.module.css";
 
@@ -16,6 +18,15 @@ const MOBILE_FIRST: { preselect: Wanted } = { preselect: "mobile" };
 
 export function UnsupportedPage({ reason }: { reason: UnsupportedReason }) {
   const copy = messages.unsupported;
+  // App (docs/app §12.6, P490; D-1056): a phone, and the app whose phone screens did not load, get the reason only.
+  if (phoneState().phone || pricesHidden()) {
+    return (
+      <main className={`${styles.page ?? ""} ${styles.refused ?? ""}`} data-theme="dark" data-testid="phone-unsupported">
+        <h1>{copy.title}</h1>
+        <p data-testid="unsupported-reason">{copy.reasons[reason]}</p>
+      </main>
+    );
+  }
   return (
     <main className={styles.page} data-theme="dark">
       <section className={styles.section}>

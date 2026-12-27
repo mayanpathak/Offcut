@@ -615,3 +615,12 @@
 :global([data-device="phone"]) .outcomeRow > svg {
   color: var(--ph-text);
 }
+
+/* P490: what mends it is in sight without scrolling, on the smallest phone too: the sign goes, the last advice comes last. */
+:global([data-device="phone"]) .cardCompact > .cardIconDanger {
+  display: none;
+}
+
+:global([data-device="phone"]) .cardCompact > :is(.cardHint, .cardDetails) {
+  order: 1;
+}

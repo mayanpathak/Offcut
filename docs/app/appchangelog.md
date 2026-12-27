@@ -666,3 +666,34 @@ The founder's yes from B4. "Stop" in the first seconds of an export took 6 to 10
 **A computer:** nothing.
 
 **Tests.** New: 5 (`phone-says`). Type check and linter clean; `gate: ok`. **Real calls:** none. **Owed on the real phone:** that a tap on Undo leaves the real keyboard up.
+
+## Entry 44 - 2026-12-27 - P490: Messages, part 2
+
+**Every card that says no says it in a phone's words, without an offer, and each was made to happen** (D-1098).
+
+- **A phone that cannot run Offcut** gets "Offcut cannot run on this phone yet" and the reason, in the middle of the screen; an old Chrome is told to update. No form, no demo.
+- **A used-up month** (`PhoneLimitNote.tsx`): "You have used this month's 3 free exports. They come back on 1 January.", as the sheet under Export and as a line after the last free export. No price, no pointer to a plan.
+- **The stopped preview:** "Show the video again" in place of "Reload preview", in sight without scrolling.
+- **Words:** a video that is too long or cannot be read is chosen again, no longer "dropped".
+
+**Made to happen on the emulated phone, 360 x 740** (plan §15.5):
+
+| What failed | What was seen |
+|---|---|
+| No WebGPU; little memory; an old Chrome | the page above, each with its reason |
+| The phone's boot, or its screens, do not load | the page as for any phone, without form, demo or price |
+| The captions service does not answer | "Offcut could not make captions"; "Try again" then brought the editor |
+| Two sound tracks | the refusal as a sheet over Home |
+| The preview's worker dies; a change fails | the card; its button brought the video back, and undid the change |
+| The encoder fails for good | "The export stopped"; "Try again" then made the short |
+| The screen lock is refused | the export ran to its end |
+| Android's share refuses | "Save it, then share it from your gallery", Save in its place |
+| The page is closed while it works on a clip | Home: "Offcut was closed while it worked. Start it again." |
+| The page is closed during an export | Home: "Offcut was closed, and your video with it. Choose it again." |
+| Three free exports are used | the question before the third, the line after it, the sheet at the fourth |
+
+**Differs from the plan's words:** after an export that the page was closed over, Home asks for the video again (a single clip does not outlive its page), where §15.5 has "Start it again". The rows on the camera and the mail's link were tried in B3; the rest of §15.5 has no screen yet.
+
+**A computer:** nothing.
+
+**Tests.** New: 17 (`phone-refusals`). Type check and linter clean; `phone.spec.ts` passes at both sizes; `gate: ok`. **Real calls:** none.

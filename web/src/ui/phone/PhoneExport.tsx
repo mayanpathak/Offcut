@@ -31,6 +31,7 @@ import { useBlobUrl } from "../hooks/use-blob-url";
 import { Button } from "../primitives/Button";
 import styles from "./export.module.css";
 import { PhoneAsk } from "./PhoneAsk";
+import { PhoneLimitNote } from "./PhoneLimitNote";
 import { CheckIcon, PictureIcon } from "./phone-icons";
 import { useBack } from "./use-back";
 
@@ -223,6 +224,7 @@ function Ready({ short }: { short: ReadyShort }) {
             <ul className={styles.rows}>{rows.map((row) => MISSED.includes(row) ? <li key={row} data-missed="">{row}</li> : <li key={row}><CheckIcon size={20} />{row}</li>)}</ul>
           </>
         )}
+        <PhoneLimitNote />
         <PostExportQuestion />
       </section>
     </>
