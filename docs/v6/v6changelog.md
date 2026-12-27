@@ -14890,3 +14890,25 @@ The two are `look-identity.spec.ts`' cases that compare `dist-look` with `dist-v
 **Tests.** `toggle-rules-hook` 10, `carry-overrides` 25, `src/state/` (17 files) with them. Type check, linter: clean. `gate: ok`.
 
 **Batch:** B1. Decided unattended (reversible): the baselines are `P567b`, as the prompt allows, because the base is the tree after this one. Found, not changed: the count above the list ("8 of 8 visuals on") does not count an added title, as before for the rules' one.
+
+## Entry 542 - 2026-12-27 - V6.11 P567b: The baselines
+
+Steps 4 and 5 of P567. No code. What "with both flags off the product is today's" will be compared with (plan §15.1), from the flags-off build of P567's tree, kept outside the repo with its build and a README.
+
+**Held:** the drawing lists of every tenth frame of the 11 test shorts and 3 clips (2,111 lists); two exports, each made twice; the text that the export key is made of; a `/plan` and a `/shorts` body and each short's own; the 32 prompt snapshots; the sizes; the storage's versions and folders; the time of an export, of a short's opening, of the long page and of the page's start.
+
+**This tree against V6.10's own base:** 0 of 2,111 lists differ; the bodies and the snapshots are the same bytes; the exported clip is the same file, byte for byte; the stitched short differs in 114 of 806 frames, the lowest 52.4 dB, which is what V6.10 differed from itself, with identical sound. So DC-91 and DC-92 change nothing that is drawn, asked or stored where they do not apply.
+
+| Measured (d1) | |
+|---|---|
+| Export of the 60 s clip, twice | 30.6 and 31.1 s |
+| Export of the 30.5 s short, twice | 14.1 and 14.1 s |
+| The long page to its list, 5 runs | middle 15.2 s |
+| The page's start with a long video waiting, 7 runs | middle 471 ms |
+| Main bundle; render module (gz) | 240,491; 6,004,943 bytes |
+
+**Not timed alone:** the shorts' opening (1.3 to 4.8 s) was read with two shorts open side by side.
+
+**Tests.** None: no code changed. `gate: ok`.
+
+**Batch:** B1. Decided unattended: none. Open: nothing.
