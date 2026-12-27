@@ -431,3 +431,15 @@ The founder accepts up to 3,200 MB in the last row (2026-12-27).
 - **Colour:** the same moment from the copy and from the clip, as the phone's screen shows it: under 1 of 255 apart on average in each colour. Side by side no difference is seen.
 - **Memory** (`te73-90s`, then an export; the line is 3,200 MB): 3,096 and 3,198 with the whole copy, 3,187 with next to none. The second and third in the same page, one after the other.
 - **The page itself** draws 49 to 59 frames a second while the copy is made; in some openings nothing moves for the first 3.2 s, with the copy and without it: the pause B4 saw, its cause not looked for yet.
+
+### B5: the controls on the real phone (2026-12-27; Chrome, by the system's own touches)
+
+| What | Seen |
+|---|---|
+| Stop in an export's first moments ("Getting ready") | the editor is back in 1.0 and 1.1 s; it took up to 13 |
+| A word opened, "Next word" three times | the keyboard stays up each time |
+| Undo in a message while another word is open | the keyboard stays up, the word stays open |
+| The caption tapped on the video | that word opens, with the keyboard; Android's back closes both |
+| The captions dragged on the video | they follow, and stay at the new height |
+| The 11 style cards | their pictures are there within 0.9 s of the tap on Style |
+| A brand colour | Android's own colour window opens over the brand surface; back closes the window alone, a second back the surface |

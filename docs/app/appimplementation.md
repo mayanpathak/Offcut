@@ -705,7 +705,7 @@ phone: boolean;            // default false
 //       cloud_transcribe, shorts_control, layers, stock_broll   (D-986)
 ```
 
-The code's flag object is `FEATURES` (`features.ts:177`). Test build: `OFFCUT_FEATURES_ON` = the full set of `build:e2e:control` plus `phone`, into `web/dist-phone`, served on **4183**; Playwright project **`media-phone`**.
+The code's flag object is `FEATURES` (`features.ts:177`). Test build: `OFFCUT_FEATURES_ON` = the full set of `build:e2e:control` plus `brand_kit` (on live since V6.10; the founder's yes for the app, 2026-12-27) and `phone`, into `web/dist-phone`, served on **4183**; Playwright project **`media-phone`**.
 
 ### 6.2 Phone mode
 

@@ -711,3 +711,12 @@ The founder's yes from B4. "Stop" in the first seconds of an export took 6 to 10
 **A computer:** nothing; no copy is made, tested. The export's files are untouched. `preview-job.ts` and `video-source.ts` left the gate's closed list, for added lines only.
 
 **Tests.** New: 8 (`phone-copy`); the workers' 442 pass. Type check and linter clean; `phone.spec.ts` passes; `gate: ok`. **Real calls:** none.
+
+## Entry 46 - 2026-12-27 - B5: the brand kit in the app's build, and the controls on the real phone
+
+- **The brand kit is on in the app's own build** (`build:e2e:phone` in `package.json`), as it is on the live site; the founder's yes. The live site's list has both flags of its own: `brand_kit` is there, `phone` comes at the Close.
+- **The controls of B5 were tried on the Galaxy M13** by the system's own touches (experiments.md): Stop takes 1.0 to 1.1 s in an export's first moments, up to 13 before; the keyboard stays up from word to word and after Undo in a message; the captions drag; the style cards have their pictures within 0.9 s; Android's colour window and back work over the brand surface.
+
+**A computer:** nothing.
+
+**Tests.** No new ones; `phone.spec.ts` passes on the new build; `gate: ok`. **Real calls:** none. **Memory:** with `te73-90s` on this build, 8 openings with an export begun: no crash, 3,082 MB at the highest (the line is 3,200); 3 exports after a reload: 3 of 3 got past the mix. **Owed:** two whole exports in one page. The phone's screen was turned off and locked as that check began; its export stood at "Getting ready" for the six minutes it was watched, on a hidden page. What such an export does once the phone is unlocked was not seen.
