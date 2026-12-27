@@ -15229,7 +15229,7 @@ D-1176, D-1177, INV-34, plan §6.6. The saved copy of an export knows the new ba
 - **Who is a Creator** (`usecases/drawn-media.ts`): the token's plan, now before `exp` **and** before `period_end`. A token that has run out is renewed first: at most 2 s by hand, as long as the answer takes in a running batch. Anyone else gets the original, with `owed: "plan"`.
 - **The last guard** (`workers/render/export-job.ts`), after the token is verified and before a frame is drawn: a finished file and no Creator is refused (`BackgroundOnFree`); a Creator who was shown the own room because the plan had ended is refused (`BackgroundOwed`); a background whose file is gone is exported with the own room and `roomMissing`.
 - `brollsWhole` says it once, or counts it in a batch (`roomsLost`), and that file is not kept as the saved copy.
-- The renderer's version takes in `baked.ts` (DC-91: every saved copy is made anew once, declared). The hook `setPlan`; `roomShown` gives the count.
+- The renderer's version takes in `baked.ts` (D-1176: every saved copy is made anew once, also with the flags off. It is planned, but it is not one of the declared changes DC-91 to DC-95; this line named DC-91 until it was corrected). The hook `setPlan`; `roomShown` gives the count.
 
 **In the browser** (test build, Chrome; every file looked at):
 
