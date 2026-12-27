@@ -13,6 +13,7 @@ import { messages } from "../../copy/messages";
 import type { Broll } from "../../gen/domain";
 import { type BoxItem, useBrollStore } from "../../state/broll-store";
 import { useClipStore } from "../../state/clip-store";
+import { phoneState } from "../../state/phone-store"; // App (P500)
 import { usePreviewStore } from "../../state/preview-store";
 import { loadBox } from "../../usecases/asset-box";
 import { pause, scrub } from "../../usecases/control-preview";
@@ -27,6 +28,9 @@ import panel from "../styles/panel.module.css";
 const BrollPicker = lazy(() => import("./BrollPicker").then((file) => ({ default: file.BrollPicker })));
 // P407: the AI's suggestions below the rows, only with `stock_broll`; a chunk of their own.
 const BrollIdeas = FEATURES.stock_broll ? lazy(() => import("./BrollIdeas").then((file) => ({ default: file.BrollIdeas }))) : null;
+// App (P500, D-1024): a phone's row says when it is shown and opens its own sheet; a tab without B-roll has the button. No computer fetches them.
+const PhoneBrollRow = FEATURES.phone ? lazy(() => import("../phone/PhoneBrollRow").then((file) => ({ default: file.PhoneBrollRow }))) : null;
+const PhoneBrollFirst = FEATURES.phone ? lazy(() => import("../phone/PhoneBrollButton").then((file) => ({ default: file.PhoneBrollFirst }))) : null;
 
 type RowProps = {
   row: Broll;
@@ -75,6 +79,11 @@ function Row({ row, item, report, onRemoved }: RowProps) {
           />
         </span>
       </div>
+      {PhoneBrollRow === null || !phoneState().phone ? null : (
+        <Suspense fallback={null}>
+          <PhoneBrollRow row={row} span={on ? span : undefined} off={off} onRemoved={onRemoved} />
+        </Suspense>
+      )}
       {why === undefined ? null : (
         <p className={styles.why} data-testid="broll-why">
           {why}
@@ -123,6 +132,14 @@ export function BrollRows() {
       <BrollPicker />
     </Suspense>
   ) : null;
+  if (!any && PhoneBrollFirst !== null && phoneState().phone) {
+    return (
+      <Suspense fallback={null}>
+        <PhoneBrollFirst />
+        {ideas}
+      </Suspense>
+    );
+  }
   if (!any) {
     return ideas === null && picker === null ? null : (
       <>

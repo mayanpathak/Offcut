@@ -91,6 +91,10 @@ export const phoneWords = {
     stockHint: "Free clips to search",
     own: "My clips",
     ownHint: "From your phone",
+    /** A row in the Visuals tab, and its sheet (P500). */
+    times: (from: string, to: string): string => `${from} to ${to}`,
+    edit: "Edit",
+    change: "Change clip",
     /** The timing (P499). */
     from: "From",
     to: "To",

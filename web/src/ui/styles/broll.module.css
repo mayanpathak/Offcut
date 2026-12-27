@@ -585,6 +585,19 @@ dialog.picker {
   border-top: 0;
 }
 
+/* Its words may be a whole sentence or three: two lines here, all of them in the sheet. */
+:global([data-device="phone"] [data-testid="broll-row"] [role="switch"]) > span > span + span {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+/* The row's own sheet holds them (P500). A suggestion keeps its one. */
+:global([data-device="phone"] [data-testid="broll-row"]) .rowActions {
+  display: none;
+}
+
 :global([data-device="phone"]) .rowPicture {
   width: auto;
   height: var(--ph-tap);

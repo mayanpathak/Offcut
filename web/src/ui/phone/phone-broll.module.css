@@ -178,3 +178,75 @@
 .actions > * {
   flex: 1;
 }
+
+/* --- A row's times, and its sheet (P500) --- */
+
+.when {
+  display: flex;
+  margin-top: 4px;
+}
+
+.when > * {
+  flex: 1;
+}
+
+.when button > span {
+  flex: 1;
+}
+
+.whenWords {
+  display: flex;
+  flex: 1;
+  gap: var(--ph-gap);
+  align-items: center;
+  color: var(--ph-text-2);
+  font-size: var(--ph-fs-second);
+}
+
+.whenWords b {
+  margin-left: auto;
+  color: var(--ph-text);
+  font-weight: var(--ph-fw-title);
+}
+
+.edit {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ph-side);
+  padding: 0 var(--ph-side) var(--ph-side);
+}
+
+/* Always two lines, as in the picker: the steps under it stay where the finger is. */
+.editTitle {
+  display: -webkit-box;
+  min-height: 2lh;
+  margin: 0;
+  overflow: hidden;
+  font-size: var(--ph-fs-title);
+  font-weight: var(--ph-fw-title);
+  line-height: var(--ph-lh-title);
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.editActions {
+  --ph-fill: var(--ph-pill);
+
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--ph-gap);
+}
+
+.editActions > :last-child {
+  grid-column: 1 / -1;
+}
+
+/* The button of a tab without B-roll. */
+.first {
+  display: flex;
+  margin: var(--ph-side) 0;
+}
+
+.first > * {
+  flex: 1;
+}

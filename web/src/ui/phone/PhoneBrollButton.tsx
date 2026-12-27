@@ -11,6 +11,7 @@ import { useUiStore } from "../../state/ui-store";
 import { type AtWatch, brollAtWatch } from "../../usecases/broll-at-time";
 import { Button } from "../primitives/Button";
 import { AddIcon } from "./phone-icons";
+import styles from "./phone-broll.module.css";
 import { holdStill } from "./use-play";
 
 /** What is said after a tap that opened nothing. */
@@ -19,7 +20,7 @@ function reason(answer: Exclude<AtWatch, "opened">): string {
   return answer === "busy" ? broll.box.refused.failed : broll.noRoom[answer];
 }
 
-export function PhoneBrollButton() {
+function useWatched() {
   const locked = usePreviewStore((s) => s.status === "locked");
   // The preview's canvas is gone or not there yet: nothing is being watched.
   const away = usePreviewStore((s) => s.status === "detached");
@@ -38,9 +39,14 @@ export function PhoneBrollButton() {
       asking.current = false;
     }
   };
-  return (
-    <Button size="sm" icon={<AddIcon size={18} />} disabled={locked || away} {...(locked ? { disabledReason: messages.editor.availableAfterExport } : {})} onClick={() => void tap()} data-testid="broll-button">
-      {phoneWords.broll.button}
-    </Button>
-  );
+  return { disabled: locked || away, ...(locked ? { disabledReason: messages.editor.availableAfterExport } : {}), onClick: () => void tap() };
+}
+
+export function PhoneBrollButton() {
+  return <Button size="sm" icon={<AddIcon size={18} />} {...useWatched()} data-testid="broll-button">{phoneWords.broll.button}</Button>;
+}
+
+/** P500 (D-1024): the same, wide, in a Visuals tab without B-roll. */
+export function PhoneBrollFirst() {
+  return <div className={styles.first}><Button icon={<AddIcon size={18} />} {...useWatched()} data-testid="broll-first">{phoneWords.word.broll}</Button></div>;
 }

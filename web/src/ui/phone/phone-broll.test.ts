@@ -115,8 +115,11 @@ describe("one picker, from each way in", () => {
   it("Change on a row: straight to its clip; Choose another leads to the choices", async () => {
     act(() => { useUiStore.getState().selectTab("visuals"); });
     await wait();
-    await tap(all("broll-change")[0]);
+    await vi.waitFor(async () => { await wait(10); expect(all("broll-times")).toHaveLength(1); }, { timeout: 5_000 });
+    await tap(all("broll-times")[0]);
+    await tap(all("broll-edit-change")[0]);
     await opened();
+    expect(all("broll-edit")).toHaveLength(0);
     await vi.waitFor(async () => { await wait(10); expect(all("broll-add")).toHaveLength(1); }, { timeout: 5_000 });
     expect([pickers(), choices(), all("broll-timing").length]).toEqual([1, 0, 1]);
     await tap(all("broll-another")[0]);

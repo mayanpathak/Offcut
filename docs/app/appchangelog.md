@@ -924,3 +924,28 @@ The founder's yes from B4. "Stop" in the first seconds of an export took 6 to 10
 **Walked by touch** with the real scene at 360 x 740 and 412 x 915: timed, added, a second one beside it; the first one stretched over the second is refused by "Done", and one word less is taken. No scrolling to the arrows, the reason or the button; nothing under 48 px. The length is the scene's: eleven words with other visuals on them left 0.8 seconds.
 
 **Tests.** New: 28 (`retime-broll`, over the real update queue, history and undo) and 14 (`phone-broll-timing`); the picker's older tests pass. Type check and linter clean; `gate: ok`. **Real calls:** none.
+
+## Entry 58 - 2026-12-28 - P500: Changing one later, and the words
+
+**Each B-roll in the Visuals tab says "0:12 to 0:16", and one tap on it changes everything about it:** its words, how it fills the frame, its clip, or removes it. A tab without B-roll has "Add B-roll".
+
+- **The row's sheet** is the timing of P499 with "Change clip", "Remove" and "Done". The row's three small buttons are gone on a phone. The sheet is gone before the picker opens; a row that disappears takes its sheet with it (D-1248).
+- **Old files, added lines only:** `BrollRows.tsx` (two lazy files, a block in the row, one before the empty answer), `broll.module.css` (two lines of a row's words, the three buttons).
+- **Suggestions:** their row was drawn with the real styles in its place and looks right. Nothing was switched on.
+
+**Words ★ for CP B, all of B7, today's beside the phone's:**
+
+| Where | Today | On a phone |
+|---|---|---|
+| Under the video | none | "B-roll"; on the end card "Move back into the video." |
+| The picker's first step | "My clips", "Stock" | "Stock" ("Free clips to search"), "My clips" ("From your phone") |
+| The timing | none | "From", "To", "4.2 seconds"; read out: "Start one word earlier", "... later", "End one word earlier", "... later" |
+| No room | "There is B-roll here already, or the short has the 12 it can hold." | "There is B-roll here already, or this video has all it can hold." |
+| A row | "Change", "Fill the frame" / "Show the whole picture", "Remove" | "0:12 to 0:16", "Edit"; in the sheet "Change clip", the two fits, "Remove", "Done" |
+| The empty tab | nothing | "Add B-roll" |
+| A file over 4K | "This video is larger than 4K. Export it in 4K or smaller first." | "This video is larger than 4K. Use one filmed in 4K or smaller." |
+| An HDR file | "This video is HDR. Export it as SDR first." | "This video is HDR. Use one filmed without HDR." |
+
+**Walked by touch** with the real scene at both sizes: the empty tab, a row, words moved, the fit, another clip, removed, undone; the back count and the page under the sheet are right after each. Nothing under 48 px, nothing wider than the screen.
+
+**Tests.** New: 9 (`phone-broll-row`); the older tests of the rows, the suggestions, the picker and the words (the scan for banned words too) pass. Type check and linter clean; `gate: ok`. **Real calls:** none.
