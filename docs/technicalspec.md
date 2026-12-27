@@ -366,6 +366,7 @@ offcut/
 │   │   │   ├── mux.rs                 Mp4Muxer (faststart)
 │   │   │   ├── mux_boxes.rs           box writers for the muxer (v2implementation D-55); (V6.3) tkhd_with_matrix (D-512)
 │   │   │   ├── opus.rs                (V6.4) dOps (OpusConfig), and an Opus track's start with no edit list (v6.4implementation D-561, D-563, D-564)
+│   │   │   ├── picture_part.rs        (V6.11, P570) PicturePart: an MP4 of H.264 pictures only, written through a MuxSink while it is encoded, each with its own time and length in microseconds; its moov written by finish, behind the samples (D-1172)
 │   │   │   ├── remux.rs               [ONLY] (V6.3) remux_range: a source's range copied without re-encoding, moov first (§44.8, D-512, D-549); (V6.4) Opus with a dOps V6.4 decodes, copied as AAC (v6.4implementation D-566)
 │   │   │   ├── convert_part.rs        (V6.6b, QT28) a child of remux.rs: `convert_plan` (the source frames a conversion of a span decodes: those remux_range copies) and `convert_range` (the span written as an H.264 part: remux_range's range, covered times, audio copied with its stsd and edit list, and layout; the video an avc1 around the encoder's avcC at the source's coded size, its frames the encoder's, its sync samples the encoder's key frames); AV1 and VP9 shown in decode order only
 │   │   │   └── remux_boxes.rs         (V6.3) a part file's moov: the source's stsd and matrix, rebuilt tables, the edit
@@ -380,6 +381,7 @@ offcut/
 │   │       ├── decoder_config.rs      (V6.3, P233a) avcC as before; an HEVC clip's and its part file's hvcC
 │   │       ├── convert_codec.rs       (V6.6b, QT27) rej_av1.mp4 is convertible with its av1C's string; H.264 and HEVC are not; the file is still refused for its codec
 │   │       ├── demux_opus.rs          (V6.4) Opus in MP4: codec string, dOps, placement with edit list 312, 336 (yt-dlp) and none; no description; family 1 refused
+│   │       ├── picture_part.rs        (V6.11, P570) the file read back: bytes, times, lengths, keys, size, colour, upright, no sound; decode order and shown order; a stopped file does not open; refusals and a full disk
 │   │       ├── mux_reorder.rs         real B-frames through the muxer, read by ffprobe and ffmpeg (v5implementation D-212)
 │   │       ├── remux_opus.rs          (V6.4) Opus parts of ffmpeg's MP4 and yt-dlp's structure: sync start, every sample of the range and the pre-roll byte for byte, the edit list, stsd with dOps verbatim, the clip probe; family 1 refused (D-565, D-566)
 │   │       ├── convert_part.rs        (V6.6b, QT28) the AV1 fixture as an H.264 part, whole and from the key frame before a span: H.264 at the source's times, the encoder's bytes and key marks, the audio byte for byte, accepted by validate_probe; a frame short, a first frame not a key frame and an H.264 source refused
@@ -761,6 +763,7 @@ offcut/
 │   │       ├── sound_api.rs           (V6.7) mix_program (the stereo mix for the audio worker, MixConfig::default()), mix_version (D-735, D-760)
 │   │       ├── source_api.rs          (V6.1) open_demuxer_reader (a File read in place), route_probe, the StreamResampler class (v6.1implementation D-399); (V6.4) route_probe_with (D-562)
 │   │       ├── convert_api.rs         (V6.6b, QT29) a child of source_api.rs: convertible_video (an AV1 or VP9 file's WebCodecs string, configuration and coded size, or null), convert_plan, the ConvertedVideo class (the encoder's avcC and frames) and convert_range (a span written as an H.264 part through a sink)
+│   │       ├── picture_api.rs         (V6.11, P570) PictureWriter (a file of pictures only, through an object with writeAt) and avcc_full_range
 │   │       ├── text_api.rs            normalize_transcript
 │   │       ├── vision_api.rs          (V6.5) build_frame_path: face samples, joins and the clip to the path's keys (v6.5implementation §6)
 │   │       ├── audio_api.rs           run_chain, measure_prosody

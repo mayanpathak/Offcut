@@ -14967,3 +14967,27 @@ D-1181, D-1182, §6.1. A worker of its own loads the cutout tool, checks it, cut
 **Tests.** `cutter.test.ts` 22, `bake-protocol.test.ts` 11, new. Type check, linter: clean. One `pnpm build`. `gate: ok`.
 
 **Batch:** B1. Decided unattended: the three differences. Open: nothing.
+
+## Entry 545 - 2026-12-27 - V6.11 P570: Rust: a part file of pictures only; full range told
+
+D-1172, plan §1A. The page can write a video file picture by picture, each with its own time and length, without holding it in memory, and can ask whether a recording is full range. Nothing calls it yet.
+
+- **`offcut-mp4/src/picture_part.rs`:** told the size, the encoder's `avcC` and the colour (BT.709 or BT.601, limited or full range), it writes each sample as it comes and keeps only its size and times. `finish` writes the head behind the samples; before that no reader opens the file, so a stopped bake can never pass for a whole one. The clock is the microsecond, WebCodecs' own unit: nothing is rounded. The first picture shown is at 0. No sound, no rotation, no title.
+- **`offcut-wasm-core/src/picture_api.rs`:** the page's handle (`PictureWriter`: `add`, `finish`, `free`) with its own small sink, and `avcc_full_range`. `source_api.rs` is as it was.
+- **`load-core.ts`:** `newPictureWriter(sink, spec)`, `fullRange(avcc)`.
+
+**One real file, once** (d1, Chrome, the wasm of this commit, the encoder `chooseEncoder` takes: `avc1.640028`; 300 drawn pictures of 1088 × 1920 with six different lengths from 33.3 to 66.7 ms):
+
+| Read by | Pictures | Times, lengths, keys |
+|---|---|---|
+| Our own reader | 300 | all as the encoder gave them |
+| ffprobe, and decoded by ffmpeg | 300, 300 decoded | all as the encoder gave them; 12.0887 s; upright; `tv`, `bt709`; level 4.0 |
+| Chrome's `<video>` | 300, none dropped | 12.0887 s, first at 0 |
+
+**As read.** A sample's length in the file is the distance to the next one *decoded*; for pictures decoded in the order they are shown (every WebCodecs encoder of ours: 0 of 300 out of order) that is the length given. `source_info` answers `null` for this file: it wants a sound track. Who opens a baked file takes its details from the recording's part.
+
+**Differences from the plan.** None. No existing line of `offcut-mp4` changed; no `ALLOW` row.
+
+**Tests.** `tests/picture_part.rs`, 9 new, with pictures of plain bytes: 300 uneven pictures back with bytes, times, lengths and keys; size, codec, no sound, upright; the four colours; decoded out of order and back in it; a recording that began late; one picture; a stopped file, and one cut short, do not open; what is refused, and a full disk at each write. `offcut-mp4` whole: 185 pass. The four page tests that load the module: 31 pass. Clippy of both crates, type check, linter: clean. `gate: ok`.
+
+**Batch:** B1. Open: nothing.
