@@ -21,6 +21,8 @@ import type { ClipId, FailureStage } from "../gen/domain";
 import { type ClipState, reset as resetClip, useClipStore } from "../state/clip-store";
 import { type ExportState, useExportStore } from "../state/export-store";
 import { type ModelState, useModelStore } from "../state/model-store";
+// App (D-1095): on a phone an export can be stopped before its job begins.
+import { phoneState } from "../state/phone-store";
 import { pool } from "../workers/pool";
 import type { AppFailure, WorkerKind } from "../workers/protocol";
 
@@ -53,6 +55,14 @@ export function signalFor(scope: CancelScope): AbortSignal {
   return controller.signal;
 }
 
+/**
+ * App (D-1095): an export on a phone that is still getting ready, up to 13 s there. No worker holds its job yet, so only its
+ * signal is aborted: `start-export.ts` reads it after every step and ends in `idle`. On a computer such a cancel does nothing.
+ */
+function stopsEarly(scope: CancelScope): boolean {
+  return scope === "export" && phoneState().phone && useExportStore.getState().status === "gating";
+}
+
 /** The stage a cancel of `scope` stops now, or `null` when no job of the scope runs. */
 function runningStage(scope: CancelScope): FailureStage | null {
   const clip = useClipStore.getState();
@@ -67,6 +77,7 @@ function runningStage(scope: CancelScope): FailureStage | null {
     }
     case "export": {
       const { status } = useExportStore.getState();
+      if (stopsEarly(scope)) return "render_encode";
       return status === "rendering" ? "render_encode" : status === "muxing" ? "mux" : null;
     }
     default:
@@ -133,7 +144,12 @@ async function stop(scope: CancelScope): Promise<void> {
   if (stage === null) {
     return;
   }
+  const early = stopsEarly(scope);
   controllers.get(scope)?.abort();
+  if (early) {
+    if (await ended(scope)) track({ name: "job_cancelled", props: { stage } });
+    return;
+  }
   // A run waits for the model, and the model is downloaded for a run: the one is not stopped without the other.
   const clip = useClipStore.getState();
   if (scope === "model" || (scope === "pipeline" && clip.waitingModel)) {

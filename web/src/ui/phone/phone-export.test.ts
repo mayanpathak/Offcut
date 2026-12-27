@@ -124,15 +124,19 @@ it.each([["Android's back", back], ["Cancel", () => press("export-cancel")]])("%
   expect(did.cancelJob).toHaveBeenCalledExactlyOnceWith("export");
 });
 
-it("back before the job has begun asks at once, and 'Stop' stops it the moment it can be stopped", async () => {
+it("back before the job has begun asks at once, and 'Stop' stops it at once (D-1095)", async () => {
   await now({ status: "gating" });
   await wait();
   await back();
   expect(get("phone-ask")?.textContent).toContain(phoneWords.ask.stopExport.title);
+  let stopped = (): void => undefined;
+  did.cancelJob.mockReturnValueOnce(new Promise<undefined>((resolve) => { stopped = () => { resolve(undefined); }; }));
   await press("ask-yes");
-  expect([did.cancelJob.mock.calls.length, (get("export-cancel") as HTMLButtonElement).disabled, get("export-stage")?.textContent]).toEqual([0, true, words.stopping]);
-  await now({ status: "rendering", done: 0, total: 9 });
   expect(did.cancelJob).toHaveBeenCalledExactlyOnceWith("export");
+  expect([(get("export-cancel") as HTMLButtonElement).disabled, get("export-stage")?.textContent]).toEqual([true, words.stopping]);
+  await now({ status: "idle" });
+  await act(async () => { stopped(); await Promise.resolve(); });
+  expect(state()).toBeUndefined();
 });
 
 it.each([[0, "img"], [499, "img"], [500, "canvas"], [9000, "canvas"]])("the picture of a video that stands at %i ms: in the blurred opening the sharp first one (%s)", async (position, shown) => {
@@ -158,7 +162,7 @@ it("'Stop' said to an export that then fails by itself stops nothing later", asy
   await now(failed("E_ENCODE_VIDEO"));
   expect(state()).toBe("failed");
   await now({ status: "rendering", done: 1, total: 9 });
-  expect(did.cancelJob).not.toHaveBeenCalled();
+  expect(did.cancelJob).toHaveBeenCalledTimes(1);
 });
 
 it("a file that is being saved cannot be stopped: Cancel is off and back is quiet", async () => {

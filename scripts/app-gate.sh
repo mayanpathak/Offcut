@@ -137,7 +137,7 @@ ADDITIVE=(
   web/src/wasm/load-core.ts web/src/workers/vision/vision-runtime.ts web/vite.config.ts
   web/src/platform/capability.ts web/src/usecases/import-clip.ts web/src/usecases/import-source.ts
   web/src/workers/media.worker.ts web/src/workers/asset.worker.ts crates/offcut-scene/src/layers/place.rs
-  web/src/workers/render/frame-decoder.ts web/src/workers/pool.ts
+  web/src/workers/render/frame-decoder.ts web/src/workers/pool.ts web/src/usecases/cancel-job.ts
   crates/offcut-types/tests/assembly.rs
   # The icons' licence line (D-1088)
   web/LICENSES.md

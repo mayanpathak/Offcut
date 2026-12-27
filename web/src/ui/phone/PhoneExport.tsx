@@ -2,8 +2,8 @@
 // editor with three states, whose picture stands still while the words under it change. Mounted for the whole page, so that
 // a finished file always has a screen, wherever the person went meanwhile (`phone-deliver.ts`).
 //
-// Copied from `ExportProgress.tsx`, where they are private (plan §21): `useTimeLeft`, and when Cancel can be pressed. From
-// `ErrorPanel.tsx`: what "Try again" and "Done" do after an export that failed.
+// Copied from `ExportProgress.tsx`, where it is private (plan §21): `useTimeLeft`. From `ErrorPanel.tsx`: what "Try again" and
+// "Done" do after an export that failed.
 
 import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
 
@@ -161,10 +161,7 @@ function Working({ onCancel, stopping }: { onCancel: () => void; stopping: boole
   );
 }
 
-/** The job can be stopped now (TS §12.2). */
-const cancellable = (status: string): boolean => status === "rendering" || status === "muxing";
-
-/** The person may say "stop": only a file that is being saved is whole. On a phone the time before the job begins is long enough to change one's mind in, and a back that does nothing is not Android's: the answer waits for the job. */
+/** The person may say "stop": only a file that is being saved is whole. On a phone the time before the job begins is long enough to change one's mind in, and a back that does nothing is not Android's. */
 const stoppable = (status: ExportStatus): boolean => exportRunning(status) && status !== "saving";
 
 /** What could not be done stands in the website's list too; here it gets no tick. */
@@ -277,12 +274,6 @@ export function PhoneExport({ view, shown }: { view: Exclude<ExportView, null>; 
   // A question that can no longer be kept goes by itself.
   const ask = asking && stoppable(status);
   useEffect(() => { if (asking && !stoppable(status)) setAsking(false); }, [asking, status]);
-  // "Stop" said before the job began stops it the moment it can be stopped.
-  useEffect(() => {
-    if (!stopping) return;
-    if (cancellable(status)) void cancelJob("export").finally(() => { setStopping(false); });
-    else if (!stoppable(status)) setStopping(false);
-  }, [stopping, status]);
 
   useBack(shown, () => {
     if (view.state === "ready") letGoReady();
@@ -292,6 +283,8 @@ export function PhoneExport({ view, shown }: { view: Exclude<ExportView, null>; 
   const stop = (): void => {
     setAsking(false);
     setStopping(true);
+    // At once, also before the job has begun (D-1095).
+    void cancelJob("export").finally(() => { setStopping(false); });
   };
   let content: ReactNode;
   if (view.state === "working") content = <Working onCancel={() => { setAsking(true); }} stopping={stopping} />;

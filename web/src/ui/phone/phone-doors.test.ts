@@ -7,7 +7,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 const m = vi.hoisted(() => ({
-  up720: false, token: "", renders: [] as string[], fail: false, hold: null as Promise<void> | null, track: vi.fn(),
+  up720: false, token: "", renders: [] as string[], fail: false, hold: null as Promise<void> | null, reads: null as ((signal: AbortSignal) => Promise<void>) | null, track: vi.fn(),
   exportClip: (_: { exportId: string }): Promise<unknown> => Promise.resolve(_),
   file: () => new File(["film"], "stored.mp4"),
 }));
@@ -33,7 +33,7 @@ vi.mock("../../workers/pool", async () => {
   };
 });
 vi.mock("../../usecases/control-preview", () => ({ lockForExport: () => Promise.resolve(), unlockAfterExport: () => undefined, reloadPreview: () => Promise.resolve() }));
-vi.mock("../../usecases/frame-clip", () => ({ holdReadForExport: () => undefined, readWholeForExport: () => Promise.resolve() }));
+vi.mock("../../usecases/frame-clip", () => ({ holdReadForExport: () => undefined, readWholeForExport: (_: unknown, signal: AbortSignal) => m.reads?.(signal) ?? Promise.resolve() }));
 vi.mock("../../usecases/frame-unread", () => ({ unreadAsPartial: () => Promise.resolve() }));
 vi.mock("../../usecases/export-sound", () => ({ soundKeyOf: () => Promise.resolve(undefined), soundForExport: () => Promise.resolve({ fallback: false }), exportEntry: () => m.exportClip }));
 vi.mock("../../usecases/export-brolls", () => ({ brollsWhole: () => true }));
@@ -82,7 +82,7 @@ const isReady = () => { expect([state(), readyFile()?.name.endsWith(".mp4"), get
 
 beforeEach(async () => {
   (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
-  Object.assign(m, { up720: false, renders: [], fail: false, hold: null });
+  Object.assign(m, { up720: false, renders: [], fail: false, hold: null, reads: null });
   m.track.mockClear();
   vi.stubGlobal("matchMedia", () => ({ matches: true }));
   // The reason of a button that waits is a popover, which jsdom has not.
@@ -179,4 +179,19 @@ it("with no free export left it says when they come back, without a price, and s
   await press("tell-close");
   expect(useExportStore.getState().gate).toBeNull();
   expect([state(), m.renders.length]).toEqual([undefined, 0]);
+});
+
+it("'Stop' in an export's first seconds, while the clip is still being read: the editor again, and nothing was drawn (D-1095)", async () => {
+  // The read ends when it hears of the stop, as the real one does; the pool has no `cancel` here, so none may be asked for.
+  m.reads = (signal) => new Promise((resolve) => { signal.addEventListener("abort", () => { resolve(); }, { once: true }); });
+  await press("export");
+  expect([state(), useExportStore.getState().status]).toEqual(["working", "gating"]);
+  await press("export-cancel");
+  await press("ask-yes");
+  expect([state(), useExportStore.getState().status, m.renders.length]).toEqual([undefined, "idle", 0]);
+  expect(m.track).toHaveBeenCalledWith({ name: "job_cancelled", props: { stage: "render_encode" } });
+  // And the next one goes its whole way.
+  m.reads = null;
+  await press("export");
+  isReady();
 });

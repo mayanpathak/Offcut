@@ -545,3 +545,15 @@ And one seen in a picture: the scrub bar reached by a keyboard had two rings; it
 **The founder held the app on this build** (03:30): the Share arrived in a chat of their own and plays with sound and captions; exporting, sharing and saving feel like an app; the export went on with the phone locked. **The preview's stutter still bothers them:** finding its real cause is B5's first step.
 
 **Two yeses for later:** the early "Stop" may be made quick in `cancel-job.ts`, for phones only (B5); the memory of two 90-second videos in one page may reach 3,200 MB.
+
+## Entry 35 - 2026-12-27 - B5a: Stop in an export's first seconds
+
+The founder's yes from B4. "Stop" in the first seconds of an export took 6 to 10 s on the real phone: `cancelJob` could not stop an export before it draws, so the screen waited for the drawing to begin and stopped it then.
+
+**`cancel-job.ts`, for phones only (D-1095):** while the export gets ready, its signal is aborted at once and no worker is asked. The wait was the read of the whole clip before an export, which hears that signal; the export then ends in `idle` with nothing drawn and nothing of the last export touched. `PhoneExport.tsx` calls it straight from the tap; its own waiting (D-1092) is gone.
+
+**The brand kit, found in this batch's pre-flight:** the live build has it on, and the app is served by the same build, so its form would have stood in the app's Style tab unfitted. The founder: fit it to the phone in B5 (P488b).
+
+**A computer:** nothing. Held by a test: the same call there aborts nothing, asks no worker and counts nothing. `cancel-job.ts` joins the gate's additive list; no `ALLOW` row, every line is added.
+
+**Tests.** New: 6 (`cancel-job-phone` 5; one in `phone-doors` through the real `start-export.ts`). With `phone-export`, `cancel-job-vision` and `start-export` 149 pass. Type check and linter clean; `gate: ok`. **Real calls:** none. **Owed on the real phone:** how long "Stop" takes there now.
