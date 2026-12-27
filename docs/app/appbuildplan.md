@@ -107,7 +107,7 @@ A prompt marked "Milestone M<n>" ends by running that list and writing each line
 - [x] The price source test and the drawn price walk are green; the landing page at a phone's size, not inside the app, equals the base's. *Green in the app, in Chrome and in a visit without phone screens (P492). On a computer, signed in as Free: today's prices, both buttons, and Checkout asks the server.*
 - [x] No banned word on any screen that exists. *Every page and state of the walks, and the copy's own test (P493).*
 - [ ] (phone) The same table by hand. *Owed: the person's own hands, `sheets/b6.html`. Claude's walk by real taps on the phone is done (P495, Entry 52).*
-- [ ] `gate: ok`; push 4.
+- [x] `gate: ok`; push 4. *`ad61e9b`; CI run 52160285167, green (read at B7's start).*
 
 **M5 (P502)**
 

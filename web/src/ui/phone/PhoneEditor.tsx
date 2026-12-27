@@ -28,6 +28,7 @@ import { PhoneTransport } from "./PhoneTransport";
 import { PhoneVideo } from "./PhoneVideo";
 import { PhoneVisuals } from "./PhoneVisuals";
 import { nearWord, PhoneWordSheet, useWordDetent } from "./PhoneWordSheet";
+import { useStayOpen } from "./stay-open";
 import { useRest } from "./use-rest";
 
 const PANELS: Readonly<Record<Tab, () => ReactNode>> = {
@@ -58,6 +59,7 @@ export function PhoneEditor({ onBack, toList }: { onBack: () => void; /** The cl
   const video = useRef<HTMLDivElement>(null);
   const top = useRef<HTMLDivElement>(null);
   const rest = useRest();
+  useStayOpen();
   const height = useWordDetent(detent);
   // A failure that has just come must be seen.
   const news = useClipStore((s) => s.failure?.code ?? "");

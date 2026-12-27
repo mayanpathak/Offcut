@@ -1560,6 +1560,8 @@ offcut/
 │   │       │   ├── sheet-drag.ts         (App, P469) what moves a sheet: a finger, a spring, and which stop it goes to
 │   │       │   ├── sheet-drag.test.ts    (App, P469)
 │   │       │   ├── sheets.test.ts        (App, P469) focus, what lies under a sheet, the questions, the handle
+│   │       │   ├── stay-open.test.ts           (App, P496) the picker stays when the chooser is left without a file, closes on back, and is as today without a phone's screens
+│   │       │   ├── stay-open.ts                (App, P496; D-1244) a file field's own `cancel` closes no dialog on a phone
 │   │       │   ├── spring.ts             (App, P469; D-1088) a spring worked out as a curve, and a finger's speed
 │   │       │   ├── spring.test.ts        (App, P469)
 │   │       │   ├── use-back.ts           (App, P469; D-991, D-1034) one history entry for whatever is open

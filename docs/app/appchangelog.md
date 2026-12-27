@@ -865,3 +865,19 @@ The founder's yes from B4. "Stop" in the first seconds of an export took 6 to 10
 **Found on the way:** the store's package claims every address of the site, so a link in a mail would have opened the app (D-1237).
 
 **A computer:** nothing; no code changed. **Tests:** none, documents only; `gate: ok`. **Real calls:** none.
+
+## Entry 54 - 2026-12-28 - P496: The asset box, the rows, the Stock tab
+
+**The website's B-roll picker is a phone's sheet now.** As tall as the room under the bar in each of its steps, it comes up from the edge; its title is read whole and stays on top with the way out; the box has two clips side by side at 360 px, each with a 48 px cross; the search field is 48 px high with 16 px letters and stands above the keyboard; the clip's part, its start, its fit and Add stand under each other. Only appended blocks in `broll.module.css` and `editor.module.css`; no component changed.
+
+- **Found, and cured on a phone (D-1244):** coming back from Android's file chooser without a file closed the whole picker. The test was red first. On a computer the same happens today; it is reported, not changed.
+- **Words ★ for CP B, today's beside the phone's:** "This video is larger than 4K. Export it in 4K or smaller first." is "This video is larger than 4K. Use one filmed in 4K or smaller."; "This video is HDR. Export it as SDR first." is "This video is HDR. Use one filmed without HDR."
+- The dialog in Settings that asks for the sign-in uses the same head: looked at again at both sizes, in order.
+
+**Walked by touch** at 360 x 740 and 412 x 915, with a stand-in for Pixabay: two clips added; the chooser left without a file; a start chosen and Add; a clip that is in use asked about, kept, another deleted; a search with the keyboard up (the field at 275 to 323 of 440 px); a result taken. Nothing wider than the screen, nothing under 48 px, no text under 13 px (measured).
+
+**M4:** push 4's line is ticked: CI run 52160285167 was green.
+
+**A computer:** nothing. The styles stand under the phone's mark, the words are laid over by a phone's boot alone.
+
+**Tests.** New: 3 (`stay-open`); with the six older files around it 60 pass. Type check and linter clean; `gate: ok`. **Real calls:** none.

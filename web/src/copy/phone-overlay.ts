@@ -200,7 +200,15 @@ export const phoneOverlay: Overlay<typeof COPY> = {
       searches:
         "When you search for stock video, the search words go through our server to Pixabay. We do not store them. Pixabay's pictures and videos come straight from Pixabay to your phone, so Pixabay sees your internet address, as any website does.",
     },
-    box: { refused: { no_room: "Not enough space on this phone." }, notLasting: "Your phone may remove these when its storage is full." },
+    // P496 ★: nobody exports a video again on a phone; it is filmed another way.
+    box: {
+      refused: {
+        no_room: "Not enough space on this phone.",
+        too_many_pixels: "This video is larger than 4K. Use one filmed in 4K or smaller.",
+        hdr: "This video is HDR. Use one filmed without HDR.",
+      },
+      notLasting: "Your phone may remove these when its storage is full.",
+    },
   },
   brandPrivacy: {
     leaves: "Never. They stay on this phone. Your logo is part of the videos you export.",

@@ -389,3 +389,197 @@ dialog.picker {
 .ideaAsk {
   font-weight: var(--fw-500);
 }
+
+/* --- App (docs/app §8.4, §9.4; P496): on a phone ---------------------------- */
+
+/* A full sheet: from under the app bar to the edge, as tall in each of its steps. It comes up from the edge. */
+:global([data-device="phone"]) dialog.picker[open] {
+  width: 100%;
+  height: calc(100dvh - var(--ph-appbar-h) - var(--ph-safe-top));
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+  box-shadow: none;
+  transition: translate var(--ph-slide-ms) var(--ph-fx);
+
+  @starting-style {
+    opacity: 1;
+    translate: 0 100%;
+  }
+}
+
+/* The title stays while what is under it moves, and is read whole. */
+:global([data-device="phone"]) .picker .pickerTitle {
+  display: block;
+  overflow: visible;
+  overflow-wrap: anywhere;
+}
+
+:global([data-device="phone"]) .picker [role="tab"] {
+  min-height: var(--ph-tap);
+  font-size: var(--ph-fs-second);
+}
+
+:global([data-device="phone"]) .source {
+  padding-top: var(--ph-side);
+}
+
+:global([data-device="phone"]) :is(.title, .text, .problem) {
+  font-size: var(--ph-fs-body);
+  line-height: var(--ph-lh-body);
+}
+
+:global([data-device="phone"]) :is(.hint, .line, .length, .from, .why) {
+  font-size: var(--ph-fs-second);
+  line-height: var(--ph-lh-second);
+}
+
+:global([data-device="phone"]) :is(.box, .boxInPicker, .stock) {
+  gap: var(--ph-side);
+}
+
+:global([data-device="phone"]) .box {
+  padding: var(--ph-side);
+  border: 0;
+  border-radius: var(--ph-r-card);
+  background: var(--ph-card);
+}
+
+/* Two beside each other at 360 px. */
+:global([data-device="phone"]) .items {
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: var(--ph-side) var(--ph-gap);
+}
+
+:global([data-device="phone"]) .item {
+  gap: var(--ph-gap);
+}
+
+:global([data-device="phone"]) :is(.picture, .choose) {
+  border-radius: var(--ph-r-field);
+}
+
+:global([data-device="phone"]) .picture {
+  border: 0;
+  background: var(--ph-stage);
+}
+
+:global([data-device="phone"]) .itemAsked .picture {
+  outline: 2px solid var(--danger);
+  outline-offset: 2px;
+}
+
+:global([data-device="phone"]) .length {
+  right: var(--ph-gap);
+  bottom: var(--ph-gap);
+  padding: 0 6px;
+  border-radius: var(--ph-r-inner);
+}
+
+/* 48 for the finger, a round 32 for the eye: the clip's picture is seen. */
+:global([data-device="phone"]) .delete {
+  top: 0;
+  right: 0;
+  background: none;
+}
+
+:global([data-device="phone"]) .delete button::before {
+  position: absolute;
+  z-index: -1;
+  inset: 8px;
+  border-radius: 50%;
+  background: rgb(0 0 0 / 0.7);
+  content: "";
+}
+
+:global([data-device="phone"]) .delete button {
+  isolation: isolate;
+}
+
+:global([data-device="phone"]) .delete svg {
+  width: 20px;
+  height: 20px;
+}
+
+:global([data-device="phone"]) :is(.name, .searchWords) {
+  box-sizing: border-box;
+  min-height: var(--ph-tap);
+  padding: 0 12px;
+  border: 0;
+  border-radius: var(--ph-r-field);
+  background: var(--ph-pill);
+  font-size: max(16px, var(--ph-fs-body));
+}
+
+:global([data-device="phone"]) .search {
+  flex-wrap: nowrap;
+  gap: var(--ph-gap);
+  margin-top: var(--ph-gap);
+}
+
+:global([data-device="phone"]) .searchWords {
+  flex: 1 1 0;
+}
+
+/* The question's two answers, side by side under it. */
+:global([data-device="phone"]) .question {
+  gap: var(--ph-side) var(--ph-gap);
+  padding: var(--ph-side);
+  border-radius: var(--ph-r-card);
+  background: var(--ph-fill);
+}
+
+:global([data-device="phone"]) .question .text {
+  flex: 1 0 100%;
+}
+
+:global([data-device="phone"]) .question button {
+  flex: 1;
+}
+
+/* The clip in the middle, and under it what is decided. */
+:global([data-device="phone"]) .start {
+  flex-flow: column nowrap;
+  align-items: stretch;
+  gap: var(--ph-side);
+}
+
+:global([data-device="phone"]) :is(.part, .partWhole) {
+  align-self: center;
+  width: auto;
+  height: min(256px, 34dvh);
+  border-radius: var(--ph-r-card);
+}
+
+:global([data-device="phone"]) .startControls {
+  flex: none;
+  gap: var(--ph-side);
+}
+
+:global([data-device="phone"]) .startActions {
+  flex-direction: column;
+  gap: var(--ph-gap);
+}
+
+/* --- The rows of the Visuals tab --- */
+
+:global([data-device="phone"]) .rows {
+  margin-top: 0;
+  border-top: 0;
+}
+
+:global([data-device="phone"]) .row {
+  padding-bottom: 0;
+}
+
+:global([data-device="phone"]) .row + .row {
+  border-top: 0;
+}
+
+:global([data-device="phone"]) .rowPicture {
+  width: auto;
+  height: var(--ph-tap);
+  margin-right: 12px;
+  border: 0;
+  border-radius: var(--ph-r-inner);
+}
