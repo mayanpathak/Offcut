@@ -15021,3 +15021,32 @@ D-1171, D-1172, D-1184, D-1211, D-1213. Any recording that Offcut opens comes ou
 **Tests.** `read-part.test.ts` 36, `cut-frames.test.ts` 9, new. Type check, linter: clean. `gate: ok`.
 
 **Batch:** B1. Open: nothing.
+
+## Entry 547 - 2026-12-27 - V6.11 P572: The clean-up, the camera's shift, the packing
+
+D-1186, D-1187, §7.2, §6.3, and D-1218 (new, below). Three pure pieces that run frame by frame on planes of 480. Nothing in the product calls them yet.
+
+- **`repair.ts`:** the approved script's clean-up: loose patches go; the inside is solid where the cutter saw it solid and the picture has not changed. Blocks of 60 frames with a look 60 to 120 ahead; at most 120 planes held (read in the runs: 119). The black and white steps work on 32 pixels at a time.
+- **`shift.ts`:** the room's shift against the part's first picture, to a fraction, smoothed; the jump. It compares only the wall's detail: on a bare wall the first version followed the light.
+- **`runs.ts`:** the planes packed (§6.3) and read again; any damaged input is `null`.
+
+**D-1218, decided unattended (reversible): the cutter's afterglow is not taken for solid.** Clip 5's fast hand, frame by frame: a patch of the old grey wall stayed beside the arm for about five frames after the hand had left. The approved script does the same. The cause (**measured**): the cutter goes on seeing a hand that is gone, 200, 145, 110, 87 ... of 255, while the picture is the wall again; the clean-up took that for "seen solid". Now a pixel whose picture changes and whose cutout falls by 20 or more in the same frame counts as not seen, until its cutout rises by 8. The patch is gone. What stays is the cutter's own faint shadow, for a few frames. The price: a hand that the cutter itself sees faintly is not filled either (frame 50, the forearm).
+
+**TE-89, first half** (against the planes of `clean-60.py`; the difference is nearly all old wall, curtain and chair that no longer sticks to the person; looked at in the worst frames):
+
+| Clip | Worst frame | Mean | Without D-1218, worst |
+|---|---|---|---|
+| 2 (laptop: it closes) | 0.593% | 0.122% | 0.235% |
+| 4 | 0.815% | 0.169% | 0.037% |
+| 5 (the sweep: no solid trail) | 0.996% | 0.329% | 0.282% |
+| 6 | 0.336% | 0.129% | 0.117% |
+
+The line is 1%: clip 5 stands just under it, because it leaves out what the script left in. Loose patches: the same in every frame. **The time is over its line:** the clean-up 7.5 to 8.7 ms a frame (line 4), the shift and jump 6.5 to 7.4 (no line), in Node on d1. (U): what it costs beside the cutter, which waits for the graphics chip, is read in P573.
+
+**The shift** against other measurements: clip 15, the approved test, 0.19 px of 1280 in the middle frame, 0.88 at worst; clip 2 against followed points, 0.14 and 0.3 px of the small plane; clip 6, a camera that stands still, 0.02 at most.
+
+**Differences from the plan.** D-1218.
+
+**Tests.** `repair.test.ts` 28, `shift.test.ts` 14, `runs.test.ts` 14, new, with drawn figures only; the test of the afterglow fails without its step. Type check, linter: clean. `gate: ok`.
+
+**Batch:** B1. Open: nothing.

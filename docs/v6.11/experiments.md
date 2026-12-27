@@ -92,7 +92,10 @@ What it gave: the rule of plan §8 (aim 22%, never over 35%).
 
 | Step | ms a frame |
 |---|---|
-| | |
+| The clean-up (P572, d1, Node) | 7.5 to 8.7: over the line of 4 (U) |
+| The camera's shift and the jump (P572, d1, Node) | 6.5 to 7.4 |
+
+**First half, P572, 2026-12-27.** Planes against `clean-60.py`, worst frame: clip 2 0.593%, clip 4 0.815%, clip 5 0.996%, clip 6 0.336%; loose patches the same everywhere. Clip 5's sweep, frame by frame: no solid trail, once the cutter's afterglow is left out (D-1218); before it a patch of wall stayed for about five frames, as in the approved script (then 0.235, 0.037, 0.282 and 0.117%). **Passes.**
 
 ## TE-90 — Does Offcut find the person's place, and does it say the right thing about a video? (P580, P581)
 

@@ -1371,6 +1371,12 @@ offcut/
 │   │   │   ├── bake/read-part.test.ts      (V6.11, P571) every rate, even steps, holes; order, B-frames, full range, turned, HEVC, missing pictures, closing
 │   │   │   ├── bake/cut-frames.ts          (V6.11, P571; D-1184, D-1213) one part's pictures through the cutter; the flicker control set back at each cut; cancel, a lost chip, 30 s standing still
 │   │   │   ├── bake/cut-frames.test.ts     (V6.11, P571) once each and in order; where it is set back; every ending
+│   │   │   ├── bake/repair.ts              (V6.11, P572; D-1186, D-1218) the clean-up on small planes: loose patches out, the inside solid where the cutter saw it and the picture did not change, the cutter's afterglow left out; at most 120 planes held
+│   │   │   ├── bake/repair.test.ts         (V6.11, P572) no trail, a cutter that lags, the laptop, gaps, blocks, the picture's edge, black and white planes
+│   │   │   ├── bake/shift.ts               (V6.11, P572; D-1187) how far the camera has moved since the part's first picture, from the wall's detail; the jump
+│   │   │   ├── bake/shift.test.ts          (V6.11, P572) fractions, light, a bare wall, a person in the way, jumps
+│   │   │   ├── bake/runs.ts                (V6.11, P572; §6.3) grey and three-valued planes packed as runs; a damaged file is `null`
+│   │   │   ├── bake/runs.test.ts           (V6.11, P572) there and back, every damage
 │   │   │   ├── protocol.ts            [ONLY] message types for all the workers (four; with `vision` on, five: DC-25)
 │   │   │   ├── protocol-sound.ts      (V6.7, P332) the sound's worker entries, merged into protocol.ts' interfaces (new entries only; protocol.ts is at its size limit, D-724): musicLibraryIds
 │   │   │   ├── protocol-control.ts    (V6.9, P433, P436, P440) the types of the control's worker entries (Asked, AskedRequest, AskedCheck, LeftOut and the two inputs; PickInput, PickCheck, PickRefused); protocol.ts holds one method line a door and re-exports them (v6.9implementation §6.3); `sentenceRange`: two places in the master's sentences as the range a wish's part is, the one cast to `SentenceIdx` for a wish
