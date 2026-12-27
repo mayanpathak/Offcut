@@ -23,7 +23,9 @@ vi.mock("../../usecases/control-preview", async () => {
     seekDone: () => { v.said.push("let go"); if (now() === "seeking") usePreviewStore.setState({ status: after ? "playing" : "paused" }); return Promise.resolve(); },
   };
 });
-vi.mock("../components/PreviewPlayer", () => ({ PreviewPlayer: () => createElement("canvas") }));
+// The video with the phone's fingers on it (P484); under them is always the picture, never a word.
+vi.mock("../components/PreviewPlayer", async () => ({ PreviewPlayer: (await import("./PhonePreviewTouch")).PhonePreviewTouch }));
+vi.mock("../../workers/pool", () => ({ pool: { render: { hitTest: () => Promise.resolve({ kind: "video" }) } }, WorkerCallError: class extends Error {} }));
 vi.mock("../components/ToastHost", () => ({ stepHistory: vi.fn() }));
 
 import { useClipStore } from "../../state/clip-store";
@@ -110,16 +112,16 @@ it("a clip that failed, or an export, ends what was asked for", async () => {
 });
 
 it("a tap on the video plays and pauses; a drag and a second finger do not", async () => {
-  await finger("phone-video", "pointerdown", 50, 50);
-  await finger("phone-video", "pointerup", 52, 51);
+  await finger("preview-touch", "pointerdown", 50, 50);
+  await finger("preview-touch", "pointerup", 52, 51);
   await tick();
   expect(usePreviewStore.getState().status).toBe("playing");
-  await finger("phone-video", "pointerdown", 50, 50);
-  await finger("phone-video", "pointermove", 50, 80);
-  await finger("phone-video", "pointerup", 50, 80);
-  await finger("phone-video", "pointerdown", 50, 50);
-  await finger("phone-video", "pointerdown", 90, 50, { pointerId: 2, isPrimary: false });
-  await finger("phone-video", "pointerup", 50, 50);
+  await finger("preview-touch", "pointerdown", 50, 50);
+  await finger("preview-touch", "pointermove", 50, 80);
+  await finger("preview-touch", "pointerup", 50, 80);
+  await finger("preview-touch", "pointerdown", 50, 50);
+  await finger("preview-touch", "pointerdown", 90, 50, { pointerId: 2, isPrimary: false });
+  await finger("preview-touch", "pointerup", 50, 50);
   await tick();
   expect(v.said).toEqual(["play"]);
 });
@@ -157,8 +159,8 @@ it("one tap is one frame, and a playing video stands still for it", async () => 
 it("a step and a scrub right after the tap that stops it wait for the stop, and are not lost", async () => {
   await video({ status: "playing" });
   v.isSlow = true;
-  await finger("phone-video", "pointerdown", 50, 50);
-  await finger("phone-video", "pointerup", 50, 50);
+  await finger("preview-touch", "pointerdown", 50, 50);
+  await finger("preview-touch", "pointerup", 50, 50);
   await tap("step-forward");
   expect([label(), v.said]).toEqual(["Play", ["pause"]]);
   await answer();

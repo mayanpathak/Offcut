@@ -576,3 +576,17 @@ The founder's yes from B4. "Stop" in the first seconds of an export took 6 to 10
 **`phone.spec.ts`** has no exception left: the list is empty, a word in running text is named there as what it is, and the spec fixes its word on the new surface.
 
 **Tests.** New: 11 (`phone-word`), on the real editor and its real use cases. In real Chrome as an emulated phone at three sizes, with a keyboard's height taken away (`b5-shots.mjs word`): open, next, done, hide, restore, back, beside. Type check and linter clean; `gate: ok`. **Real calls:** none. **Owed on the real phone:** that the keyboard stays up from word to word.
+
+## Entry 37 - 2026-12-27 - P484: The preview by touch
+
+**The video answers the finger** (`PhonePreviewTouch.tsx`): the captions drag up and down, a wide video drags sideways, a tap on a caption word opens the word's surface (P483), and any other tap plays or pauses.
+
+- **The rules are the website's.** What lies under the finger, the three snaps within 16 px and their line, the ends of the track and the crop come from `preview-interact.ts`; the stored edit from `setCaptionPosition` and `setCropOffset`. A mouse finds out by hovering; a finger asks when it comes down. One drag is one change, stored when the finger goes up, so one Undo takes it back.
+- **A tap is less than 8 px and less than 0.4 s.** A second finger, a call that takes the finger away, or an export drops the drag and stores nothing.
+- **On a playing video** a tap stops it, on a word too. A drag that begins on the captions, or on a wide video, stops it and then moves; any other movement of the finger lets it play.
+- **Under a B-roll, and in a frame shown whole or split,** there is no picture to drag, as on the website.
+- The layer takes every finger on the video, so `PhoneVideo.tsx` lost its own tap.
+
+**A computer:** the same page as before. `PreviewGestures.tsx` returns nothing on a phone only (one line and its import); `PreviewPlayer.tsx` mounts the phone's layer on a phone only, from a chunk of its own.
+
+**Tests.** New: 13 (`phone-preview-touch`): the hit rules, 7 and 8 px, the snap at 15 px and not at 19, the ends, one stored change a drag, what drops it, and that the mouse's layer is there on a computer. The controls' tests (P480) tap through the new layer. In real Chrome as an emulated phone (`b5-shots.mjs touch`): an upright clip at 360 and 412 px and a wide one; the page does not scroll under a drag. Type check and linter clean; `gate: ok`. **Real calls:** none. **Owed on the real phone:** a drag by a real finger, and the keyboard after a tap on a word of the video.

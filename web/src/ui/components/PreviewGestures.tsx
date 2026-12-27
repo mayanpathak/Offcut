@@ -13,6 +13,7 @@ import { type KeyboardEvent, type PointerEvent, useEffect, useLayoutEffect, useR
 import { DEV_HOOKS } from "../../config/env";
 import { messages } from "../../copy/messages";
 import { useClipStore } from "../../state/clip-store";
+import { phoneState } from "../../state/phone-store"; // App (P484)
 import { usePreviewStore } from "../../state/preview-store";
 import {
   CAPTION_SNAPS,
@@ -180,6 +181,7 @@ export function PreviewGestures() {
   useEffect(() => {
     setHover(null);
   }, [edit, position]);
+  if (phoneState().phone) return null; // App (P484): a finger does not hover: `PhonePreviewTouch.tsx` stands in.
 
   const onPointerDown = (e: PointerEvent<HTMLDivElement>): void => {
     // The cursor said what a press does: the hover's hit is the press's.
