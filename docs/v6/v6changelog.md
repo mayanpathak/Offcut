@@ -14912,3 +14912,29 @@ Steps 4 and 5 of P567. No code. What "with both flags off the product is today's
 **Tests.** None: no code changed. `gate: ok`.
 
 **Batch:** B1. Decided unattended: none. Open: nothing.
+
+## Entry 543 - 2026-12-27 - V6.11 P568: The cutter's code taken in
+
+D-1180. The part of Longpipe that cuts a person out of a picture on the graphics card stands under `web/src/workers/bake/longpipe/`, from `@katana-video/web-bg-removal` at commit `89de663` (MIT), with `LICENSE` and `ORIGIN.md`. Nothing imports it yet, so no build holds it.
+
+**Made by a script, twice the same.** It starts from `longpipe_inference.ts`, makes our changes, follows the imports, and asks the TypeScript compiler which names are only types (16). **74 files, 36 of them shaders,** not "about 130": with the unused operations gone (17 of 38 stay) their shaders are not reached.
+
+**Our changes, each marked `OFFCUT:`** (a table in `ORIGIN.md`): no fallback to WebGL; the network's two sides swapped for a tall frame; only the two sizes; only the operations and the one output pass that are used; the cutout written as grey at a size we give. They are in the script, each at a text that must be found once, so the copy can be made again.
+
+**Against the code that made the approved look** (a scratch page, a normal Chrome, the speed test's weights, this computer's graphics chip): every pixel of the full-size cutout, one frame alone and ten in a row with the flicker control on.
+
+| Clip | Size | Largest difference (of 255) |
+|---|---|---|
+| 6, wide | xl; large | 0; 0 |
+| 2, tall, sides swapped | xl; large | 0; 0 |
+| 6, wide, without half precision | large | 10 on single edge pixels, 0.03 on average |
+
+The size we give works: 480 × 270 and 270 × 480. The cutouts were looked at: the person whole; in clip 2 the laptop and the table are half taken, which is known and is the clean-up's work (P572).
+
+**It builds** through Vite under `web/tsconfig.json` (120 kB, shaders in). No address of another host stands in the folder. The linter leaves the folder alone (`globalIgnores`).
+
+**`ALLOW` rows:** one, that line (D-1180).
+
+**Tests.** The comparison above; type check, linter: clean; file tree: ok (one row for the folder). `gate: ok`.
+
+**Batch:** B1. Decided unattended: none. Open: nothing.

@@ -48,6 +48,8 @@ ALLOW=(
   'web/src/usecases/carry-overrides.ts|^  return items;$'  # D-1168
   'web/src/usecases/carry-overrides.ts|^ \* title or an end card by its kind alone\. Every other switch is dropped\.$'  # D-1168
   'web/src/usecases/carry-overrides.ts|^  const pairs = switchedIn\(edit, before, kept\)$'  # D-1168
+  # P568: the linter leaves the cutter's own code alone
+  'web/eslint.config.js|^  globalIgnores\(\["dist/", "src/gen/", "src/wasm/pkg/", "playwright-report/", "test-results/"\]\),$'  # D-1180
 )
 
 # additive_only <file> <what the failure line calls it>: the file may differ

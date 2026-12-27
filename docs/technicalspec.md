@@ -1355,6 +1355,7 @@ offcut/
 │   │   │   ├── look-catalog.test.ts   (V6.6b) without the flag the same object with no new member; with it a copy naming catalog 4
 │   │   │   └── load-render.ts         [ONLY] instantiate offcut_render.wasm
 │   │   ├── workers/
+│   │   │   ├── bake/longpipe/         (V6.11, P568; D-1180) the cutter's code, taken in at a pinned commit (MIT): 74 files, only what its two sizes use on WebGPU; `ORIGIN.md` says from where and which changes are ours (`OFFCUT:`); not linted, not tidied
 │   │   │   ├── protocol.ts            [ONLY] message types for all the workers (four; with `vision` on, five: DC-25)
 │   │   │   ├── protocol-sound.ts      (V6.7, P332) the sound's worker entries, merged into protocol.ts' interfaces (new entries only; protocol.ts is at its size limit, D-724): musicLibraryIds
 │   │   │   ├── protocol-control.ts    (V6.9, P433, P436, P440) the types of the control's worker entries (Asked, AskedRequest, AskedCheck, LeftOut and the two inputs; PickInput, PickCheck, PickRefused); protocol.ts holds one method line a door and re-exports them (v6.9implementation §6.3); `sentenceRange`: two places in the master's sentences as the range a wish's part is, the one cast to `SentenceIdx` for a wish

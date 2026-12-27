@@ -1,0 +1,234 @@
+// @ts-nocheck
+import type { Backend, Dtype, DataView_, RenderTarget } from "../../backend";
+import type { WebGPUTensor, WebGPUMLBuffer } from "./base_webgpu_op";
+import { float32ArrayToHalf, halfArrayToFloat32 } from "../../../utils/fp16";
+import { Conv2DWebGPU } from "./ops/conv2d";
+import { DepthwiseConv2DWebGPU } from "./ops/depthwise_conv2d";
+import { WarpWebGPU } from "./ops/warp";
+import { StabilizeWebGPU } from "./ops/stabilize";
+import { BilinearUpsampleWebGPU } from "./ops/bilinear_upsample";
+import { CropWebGPU } from "./ops/crop";
+import { ChannelConcatWebGPU } from "./ops/channel_concat";
+import { ProjResidualWebGPU } from "./ops/proj_residual";
+import { ConcatConv2dWebGPU } from "./ops/concat_conv2d";
+import { ConvExpandWebGPU } from "./ops/conv_expand";
+import { CatConv6to2WebGPU } from "./ops/cat_conv_6to2";
+import { DownAdapterWebGPU } from "./ops/down_adapter";
+import { UpFinalWebGPU } from "./ops/up_final";
+import { UpFinalSkipWebGPU } from "./ops/up_final_skip";
+import { UpsampleConv1x1WebGPU } from "./ops/upsample_conv1x1";
+import { UpsampleSigmoidWebGPU } from "./ops/upsample_sigmoid";
+import { InputWebGPU } from "./ops/input";
+import { CompositeFullResWebGPU } from "./ops/composite_fullres";
+
+const STORAGE = navigator.gpu ? GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_SRC | GPUBufferUsage.COPY_DST : 0;
+
+export interface WebGPUBackendOptions {
+  canvas: HTMLCanvasElement | OffscreenCanvas;
+  device?: GPUDevice;
+  // Defaults to 'f32'. 'f16' requires the device to expose the `shader-f16`
+  // feature; create() throws otherwise.
+  dtype?: Dtype;
+}
+
+export class WebGPUBackend implements Backend {
+  readonly ops: Backend["ops"];
+  readonly presenters: Backend["presenters"];
+  readonly canvasContext: GPUCanvasContext;          // the 'main' target's context
+  readonly canvasFormat: GPUTextureFormat;
+  readonly bytesPerElement: 2 | 4;
+
+  // Configured GPUCanvasContexts keyed by render target. Seeded with 'main'
+  // (the create() canvas); attachCanvas() adds others (e.g. 'preview'). One
+  // device drives them all, so render passes to different canvases see the
+  // same device buffers — no cross-context sharing problem.
+  private readonly contexts = new Map<RenderTarget, GPUCanvasContext>();
+
+  private constructor(
+    readonly device: GPUDevice,
+    readonly canvas: HTMLCanvasElement | OffscreenCanvas,
+    readonly dtype: Dtype,
+  ) {
+    this.bytesPerElement = dtype === "f16" ? 2 : 4;
+
+    const ctx = canvas.getContext("webgpu");
+    if (!ctx) throw new Error("Failed to get WebGPU context from canvas");
+    this.canvasFormat = navigator.gpu.getPreferredCanvasFormat();
+    this.configureContext(ctx);
+    this.canvasContext = ctx;
+    this.contexts.set("main", ctx);
+
+    // OFFCUT: only the operations that the two sizes and the flicker control use.
+    this.ops = {
+      Conv2d:           (input, weights, params)        => new Conv2DWebGPU(this, input, weights, params),
+      DepthwiseConv2d:  (input, weights, params)        => new DepthwiseConv2DWebGPU(this, input, weights, params),
+      Warp:             (source, flow, params)          => new WarpWebGPU(this, source, flow, params),
+      Stabilize:        (flow, pred, ref, envPrev, params) => new StabilizeWebGPU(this, flow, pred, ref, envPrev, params),
+      BilinearUpsample: (input, params)                 => new BilinearUpsampleWebGPU(this, input, params),
+      Crop:             (input, params)                 => new CropWebGPU(this, input, params),
+      ChannelConcat:    (a, b)                          => new ChannelConcatWebGPU(this, a, b),
+      ProjResidual:     (input, skip, weights, params)  => new ProjResidualWebGPU(this, input, skip, weights, params),
+      ConcatConv2d:     (a, b, weights, params)         => new ConcatConv2dWebGPU(this, a, b, weights, params),
+      ConvExpand:       (input, weights)                 => new ConvExpandWebGPU(this, input, weights),
+      CatConv6to2:      (u, d, weights)                  => new CatConv6to2WebGPU(this, u, d, weights),
+      DownAdapter:      (input, downW, adaptW, params)   => new DownAdapterWebGPU(this, input, downW, adaptW, params),
+      UpFinal:          (u, rgb, weights)               => new UpFinalWebGPU(this, u, rgb, weights),
+      UpFinalSkip:      (u, dFull, rgb, weights)        => new UpFinalSkipWebGPU(this, u, dFull, rgb, weights),
+      UpsampleConv1x1:  (input, weights, params)        => new UpsampleConv1x1WebGPU(this, input, weights, params),
+      UpsampleSigmoid:  (input, params)                 => new UpsampleSigmoidWebGPU(this, input, params),
+      Input:            (h, w)                          => new InputWebGPU(this, h, w),
+    };
+
+    // OFFCUT: only the output pass that Offcut uses.
+    this.presenters = {
+      // [web-bg-removal addition] acquires its own swapchain texture per run().
+      CompositeFullRes: (alpha, input, target = "main") => new CompositeFullResWebGPU(this, alpha, input, target),
+    };
+  }
+
+  // Configure a GPUCanvasContext for this backend's device + format. Shared by
+  // the constructor (main) and attachCanvas (preview).
+  private configureContext(ctx: GPUCanvasContext): void {
+    ctx.configure({
+      device: this.device,
+      format: this.canvasFormat,
+      alphaMode: "premultiplied",
+    });
+  }
+
+  // Register a second output canvas (see Backend.attachCanvas). 'main' is
+  // reserved for the create() canvas.
+  attachCanvas(name: RenderTarget, canvas: HTMLCanvasElement | OffscreenCanvas): void {
+    if (name === "main") throw new Error("attachCanvas: 'main' is reserved for the create() canvas");
+    const ctx = canvas.getContext("webgpu");
+    if (!ctx) throw new Error(`attachCanvas: failed to get WebGPU context for target '${name}'`);
+    this.configureContext(ctx);
+    this.contexts.set(name, ctx);
+  }
+
+  static async isAvailable(): Promise<boolean> {
+    if (!navigator.gpu) return false;
+    return (await navigator.gpu.requestAdapter()) !== null;
+  }
+
+  static async hasF16Support(): Promise<boolean> {
+    if (!navigator.gpu) return false;
+    const adapter = await navigator.gpu.requestAdapter();
+    return adapter ? adapter.features.has("shader-f16") : false;
+  }
+
+  static async create(opts: WebGPUBackendOptions): Promise<WebGPUBackend> {
+    const dtype: Dtype = opts.dtype ?? "f32";
+    let device = opts.device;
+    if (!device) {
+      const adapter = await navigator.gpu.requestAdapter();
+      if (!adapter) throw new Error("WebGPU adapter not available");
+      if (dtype === "f16" && !adapter.features.has("shader-f16"))
+        throw new Error("WebGPU dtype='f16' requested but adapter lacks `shader-f16` feature");
+      device = await adapter.requestDevice({
+        requiredFeatures: dtype === "f16" ? (["shader-f16"] as GPUFeatureName[]) : [],
+      });
+    } else if (dtype === "f16" && !device.features.has("shader-f16")) {
+      throw new Error("WebGPU dtype='f16' requested but supplied device lacks `shader-f16`");
+    }
+    return new WebGPUBackend(device, opts.canvas, dtype);
+  }
+
+  // The swapchain texture for the current frame of `target`'s canvas (default
+  // 'main'). Must be called inside the same task that submits the render
+  // commands — texture is invalidated after the next browser paint.
+  getCurrentDisplayTexture(target: RenderTarget = "main"): GPUTexture {
+    const ctx = this.contexts.get(target);
+    if (!ctx) throw new Error(`getCurrentDisplayTexture: no canvas attached for target '${target}'`);
+    return ctx.getCurrentTexture();
+  }
+
+  tensor(h: number, w: number, c: number, data?: DataView_): WebGPUTensor {
+    const elements = h * w * c;
+    const bytes = elements * this.bytesPerElement;
+    const buf = this.device.createBuffer({
+      size: bytes,
+      usage: STORAGE,
+      mappedAtCreation: data !== undefined,
+    });
+    if (data !== undefined) {
+      const range = buf.getMappedRange();
+      this.writeView(range, data);
+      buf.unmap();
+    }
+    return { h, w, c, buffer: buf };
+  }
+
+  upload(data: DataView_): WebGPUMLBuffer {
+    const elements = data.length;
+    const bytes = elements * this.bytesPerElement;
+    const buf = this.device.createBuffer({
+      size: bytes,
+      usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST,
+      mappedAtCreation: true,
+    });
+    this.writeView(buf.getMappedRange(), data);
+    buf.unmap();
+    return { buffer: buf };
+  }
+
+  // Write `data` (Float32 or Uint16-fp16-bits) into the mapped buffer range,
+  // converting to match the backend's dtype if necessary.
+  private writeView(range: ArrayBuffer, data: DataView_): void {
+    const wantHalf = this.dtype === "f16";
+    const isHalf = data instanceof Uint16Array;
+    if (wantHalf === isHalf) {
+      // Storage matches source — copy bytes directly.
+      if (wantHalf) new Uint16Array(range).set(data as Uint16Array);
+      else          new Float32Array(range).set(data as Float32Array);
+      return;
+    }
+    if (wantHalf) {
+      // f32 input → f16 storage
+      new Uint16Array(range).set(float32ArrayToHalf(data as Float32Array));
+    } else {
+      // f16 input → f32 storage
+      new Float32Array(range).set(halfArrayToFloat32(data as Uint16Array));
+    }
+  }
+
+
+  async readback(tensor: WebGPUTensor): Promise<Float32Array> {
+    const staging = this.device.createBuffer({
+      size: tensor.buffer.size,
+      usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ,
+    });
+    const enc = this.device.createCommandEncoder();
+    enc.copyBufferToBuffer(tensor.buffer, 0, staging, 0, tensor.buffer.size);
+    this.device.queue.submit([enc.finish()]);
+    await staging.mapAsync(GPUMapMode.READ);
+    const mapped = staging.getMappedRange();
+    const result = this.dtype === "f16"
+      ? halfArrayToFloat32(new Uint16Array(mapped.slice(0)))
+      : new Float32Array(mapped.slice(0));
+    staging.unmap();
+    staging.destroy();
+    return result;
+  }
+
+  // GPU-resident buffer→buffer copy (no CPU round-trip). Both tensor buffers
+  // carry COPY_SRC|COPY_DST (see STORAGE usage), so this is a plain enqueued
+  // DMA on the device queue. src/dst must be the same byte size.
+  copyTensor(src: WebGPUTensor, dst: WebGPUTensor): void {
+    if (src.buffer.size !== dst.buffer.size)
+      throw new Error(`copyTensor: size mismatch (src ${src.buffer.size} vs dst ${dst.buffer.size})`);
+    const enc = this.device.createCommandEncoder();
+    enc.copyBufferToBuffer(src.buffer, 0, dst.buffer, 0, src.buffer.size);
+    this.device.queue.submit([enc.finish()]);
+  }
+
+  // Awaits all in-flight queue work. Used for benchmarking when we want
+  // a sync barrier without paying the readback bandwidth cost.
+  async sync(): Promise<void> {
+    await this.device.queue.onSubmittedWorkDone();
+  }
+
+  destroy(): void {
+    this.device.destroy();
+  }
+}
