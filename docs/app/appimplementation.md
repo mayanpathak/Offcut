@@ -69,7 +69,7 @@ The founder's goal for this release: **a proper Android app in seven days (AP-17
 | **One video longer than 5 minutes** | AP-13: 5 minutes first. Above about 7 minutes the file reader, the file's header and the music fit break (**mapped**: `sample_table.rs:14`, `mux.rs:18`, `music_fit.rs`) | 1.1 or later |
 | **B-roll placed by the AI; B-roll at a free time** | The founder switched the first off ("Keep it off", V6.8) and chose word-snapped timings (AP-15); Pixabay does not allow automatic placing without its written word | Not planned |
 | **The B-roll button, one video, HDR, sign-in rules on the website** | AP-13: nothing on the website changes | Each could follow later behind its own flag |
-| Buying inside the app (Google Play billing), and a "buy on the website" button | AP-1. Google keeps about 15% and it needs server work and a Play merchant account | 1.1, if the founder wants it |
+| Buying inside the app (Google Play billing), and a "buy on the website" button | AP-1. Google keeps about 15% and it needs server work and a Play merchant account (In version 1 a person pays on the website, in the phone's own browser: `/plans`, AP-27, §6.8c.) | 1.1, if the founder wants it; the programmes are in §11.5 O |
 | "Share to Offcut" from the gallery | Needs a web manifest, a service worker and a change to the site's security header (§2, D-1005) | 1.1 |
 | A notification when the short is ready | Needs a service worker and Android's notification permission | 1.1 |
 | Rendering while the app is in the background | Only a native app with a foreground service can promise it. Version 1 keeps the screen awake and says "Keep Offcut open" | A native shell, if demand shows |
@@ -77,9 +77,9 @@ The founder's goal for this release: **a proper Android app in seven days (AP-17
 | Continuing a single clip after Android closed the app | The clip path has no resume (`start-app.ts:120`, "V7: restoreClip()"). The long path has one and keeps it | 1.1, if TE-75 shows it happens often |
 | iPhones, tablets, landscape | One device class in one week. iPhones stay refused as today; tablets get the desktop page as today | Later |
 | HDR and short HEVC clips on computers | Not measured there; requirement 1 keeps the computer as it is | 1.1, after one measurement on D1 |
-| Prices inside the product in a phone's ordinary Chrome | Version 1 shows no price inside the product (`/app`, the account, the dialogs) on any Android phone, in the app or in Chrome: that is always safe for Google's rule. The landing page keeps its price cards in ordinary Chrome and loses them only inside the app (D-1051) | 1.1, with the billing decision |
+| Prices inside the product in a phone's ordinary Chrome | Version 1 shows no price inside the product (`/app`, the account, the dialogs) on any Android phone, in the app or in Chrome: that is always safe for Google's rule. The landing page keeps its price cards in ordinary Chrome and loses them only inside the app (D-1051) **Changed by AP-27:** one page has prices there, `/plans` (§6.8c); the rest stays without | `/plans` in B10b; anything more in 1.1 |
 | On-device transcription on a phone | The speech model is a 215 MB download and needs about 1.46 GB of memory (**mapped**: `docs/technicalspec.md` about 4405-4420) | Not planned |
-| Any server change | The app is the production site; the server sees one origin (**mapped**: `server/src/config.rs`, `auth/session.rs:66-77`). One video's plan is asked in sections of ordinary size, so the server sees ordinary requests (D-1018) | None needed |
+| Any server change | The app is the production site; the server sees one origin (**mapped**: `server/src/config.rs`, `auth/session.rs:66-77`). One video's plan is asked in sections of ordinary size, so the server sees ordinary requests (D-1018) | None in the release itself. **AP-27:** the limit email is one, after the merge, as its own batch B12 |
 | The public Play listing itself | Google's rule, not ours: a personal account made after November 2023 runs a closed test with 12 testers for 14 days first (**web**) | The Close starts the test; the listing follows it |
 
 ### 1.4 What a person sees (flag on, on an Android phone)
@@ -289,7 +289,7 @@ Audit 1 showed that the engine refuses anything over 90 seconds at five doors an
 | DC-74 | In phone mode an HDR video is accepted and shown in normal colour (AP-23; converted by us, D-1086; reverses the founder's decision of 2026-11-09, by AP-3) | D-1001, D-1039 |
 | DC-75 | In phone mode an HEVC clip of 90 seconds or less is accepted | D-1001 |
 | DC-76 | In phone mode sign-in comes before the first video and "On this device" captions are not offered | D-994 |
-| DC-77 | With the flag on, an Android phone shows no price, buy button or billing portal inside the product, in the app or in Chrome. The landing page keeps its prices in a phone's ordinary Chrome and loses them only inside the app | D-996, D-1051 |
+| DC-77 | With the flag on, an Android phone shows no price, buy button or billing portal inside the product, in the app or in Chrome. The landing page keeps its prices in a phone's ordinary Chrome and loses them only inside the app. From P525b one page of the website, `/plans`, shows them to a phone outside the app (AP-27) | D-996, D-1051 |
 | DC-78 | In phone mode an export is not downloaded by itself: the person taps Save or Share | D-999 |
 | DC-79 | The live site serves one new file, `/.well-known/assetlinks.json`, whatever the flags are. It is merged twice: with the upload key early, with Google's key at the Close | D-1004, D-1064 |
 | DC-80 | In phone mode a recording of 90 seconds to 5 minutes can become one edited video (PS §9.4 says a clip is at most 90 s) | D-1016 |
@@ -390,6 +390,15 @@ Each is short, because the full text stands where the older sentence stood.
 - **D-1232. The landing page's one difference on a phone** (P492; the founder, 2026-12-27). The line under its buttons is the browser check's answer. Phone mode lets a phone past that check, so where a phone reads today "Offcut does not work on phones and tablets yet.", one that can run Offcut reads what a computer reads: "Your browser can do this." The founder keeps it: today's sentence would be untrue beside a button that opens Offcut. Everything else of the page is today's, price cards included; a phone that cannot run Offcut reads its reason there, as `/app` says it. No word of the landing page is laid over (a test), and "Checking your browser…" is hidden in the app by a rule in `pages.module.css`. Adds to D-1051.
 - **D-1233. The anonymous event `upgrade_prompt` on a phone** (P492). The closed export files send it there too, when the month's free exports are used up and after a free export, though no offer is drawn. Settings lists every event, and on a phone it says what this one means there; `phone-overlay.ts` finds the event by its name (`phoneEvents`), since the list is made from the server's. So a phone's numbers for "shown" are not offers that were seen; whoever reads them must know it.
 - **D-1234. Words in lists are laid over piece by piece** (P493). The overlay refuses lists, and `phoneLegal` was to hold a section's whole body by its heading (§6.9). As read: a whole body would keep yesterday's sentence on a phone when the website's changes, in a text where that matters most. So `phoneLegal` finds the section by its heading and writes only the piece of text that changes, and `phoneLists` does the same for three lists without headings (`settings.rows`, `controlLegal.rows`, `broll.legal.privacy.body`). A piece that is not there is passed over; a test fails then, so a changed sentence of the website is met. Refines D-1036, D-1078.
+- **D-1235. A person with only a phone pays on the website, in the phone's own browser, on one page: `/plans`** (AP-27; changes D-996 and D-1051 for this page alone). As read on 2026-12-28, P492 left no way to pay or to cancel on any Android phone: `startCheckout` and `openBillingPortal` answer "unavailable" in ordinary Chrome too, so a person without a computer could never become Creator. The app stays what Google calls consumption-only: it sells nothing, links to nothing that sells, and opens what the account already holds. The contract is §6.8c.
+- **D-1236. `/plans` asks nothing of the phone.** It is no phone screen and does not wait for the engine's check: it opens in any browser and on a phone that cannot run Offcut. Inside the app it goes to `/account`, which has no price; on anything that is no Android phone it goes to `/account` too, which has today's offers. `payingOpen()` stands beside `pricesHidden()` in `platform/phone.ts`: true only where prices are hidden, the visit is not inside the app, and `/plans` has asked for it. The two paying functions let a call through only then.
+- **D-1237. The package claims the app's own addresses, not the whole site.** Today `android/app/src/release/AndroidManifest.xml` claims every address of the host, so a link to `/plans` in a mail would open the app, where paying is off. The filter names `/`, `/app`, `/auth`, `/account`, `/settings` and `/legal` instead. A list of what is claimed works on every Android version; a list of what is left out does not (§11.5 O). A new page of the site that the app should open needs a line there.
+- **D-1238. After paying, both ends are right.** The server sends the person to `/account?checkout=success`. Android may open that in the app or leave it in the browser: the phone's account screen takes `?checkout=` as today's page does (`confirmCheckout`), says "You are on Creator now.", and in the browser adds "Go back to the app." The app reads the account again when it comes back to the front, so Creator is there without a restart.
+- **D-1239. The app never offers the mail.** No button "Email me the link", and no sentence that a link was sent: Google forbids flows inside the app that lead to another way of paying, and the mail would then be one of them. The app says one sentence of the kind Google's FAQ gives as an example, without a link: "Go to Offcut's website to upgrade." The mail goes by itself, from the server, because the limit was reached.
+- **D-1240. The limit email** (the founder's idea, AP-27). Sent when a Free account uses the month's last free export on an Android phone, at most once a month for each account, and never to a person who pays or has stopped these mails. The phone is known from the request's own `User-Agent`, read there and not kept, so that a person on the website sees and gets nothing new (AP-13). It is treated as advertising, whatever it may count as: a stop link that works with one tap and without signing in, `List-Unsubscribe` and its one-click header, who sends it, and a postal address. It loads no picture and counts no opening. At most 100 a day, so that sign-in mails always go out: Brevo's free plan sends 300 mails a day in all.
+- **D-1241. The mail's link needs no sign-in, and can do one thing.** Many Samsung phones open links in Samsung Internet, where nobody is signed in, and the sign-in mail's link would open the app instead. So the link carries a token (32 random bytes; the server keeps its hash, as with sign-in links) that ends with the month and opens a checkout for that account, and nothing else: it reads nothing and signs nobody in. It stands after `#`, so it is in no log and no referrer, and the page takes it out of the address at once.
+- **D-1242. The email is its own batch, B12, after the merge.** The release keeps its promise that nothing under `server/` changes. B12 changes the server on its own branch, behind `LIMIT_MAIL_ENABLED` (off), after the app's Close and before Creator goes on sale. The switch is the founder's, at Render.
+- **D-1243. India.** Nothing changes in how a checkout is asked for: the merchant picks the currency and shows UPI by the buyer's country. Two things are said or checked. A UPI app shows a limit of ₹15,000 for a subscription, which cannot be lowered: where the phone's time zone is India, `/plans` says so before the checkout. And "Adaptive Currency" must be on in the merchant's dashboard if the merchant's account is not Indian, or UPI is not offered: the founder looks (§18.3).
 
 ---
 
@@ -530,7 +539,7 @@ Outside the repo: `$KIT` = `C:/Users/Mayan/app-review/kit/` (the phone stack's s
 
 ### 5.1 Batches
 
-Eleven batches in seven days (AP-17, AP-20): 77 prompts. The computer may run through the night for work that needs no phone. A prompt that runs on the real phone needs it on the cable, awake and unlocked ("Stay awake" in the phone's developer options, the founder's setting; not left on overnight). Each batch that touches the real phone has a phone sheet for the founder (D-1046); a real-phone line that waits for it is "owed" and does not hold the next batch.
+Eleven batches in seven days (AP-17, AP-20): 77 prompts; and four more by AP-27 (2026-12-28): B10b and, after the merge, B12. The computer may run through the night for work that needs no phone. A prompt that runs on the real phone needs it on the cable, awake and unlocked ("Stay awake" in the phone's developer options, the founder's setting; not left on overnight). Each batch that touches the real phone has a phone sheet for the founder (D-1046); a real-phone line that waits for it is "owed" and does not hold the next batch.
 
 | Day | Batch | Prompts | What exists at its end | The founder |
 |---|---|---|---|---|
@@ -544,8 +553,10 @@ Eleven batches in seven days (AP-17, AP-20): 77 prompts. The computer may run th
 | 4 to 5 | **B8** The long video | P503 to P510 | The wish card, the list, more, the picker, kept shorts | The phone sheet; one long video of their own |
 | 5 | **B9** One video: the engine and the path | P511 to P518 | The engine's 8 lines, proven on computers (M7); "One video or shorts"; the path from the transcript to the editor | none |
 | 6 | **B10** One video: the plan and the export | P519 to P525 | The AI's plan made in sections; five minutes measured on the phone; its export | Before: one 5-minute recording of their own on the phone. The phone sheet (30 to 45 minutes: three five-minute runs started and watched) |
+| after B10 | **B10b** Paying from a phone (AP-27) | P525b, P525c | `/plans`, the app's addresses, the words, the walks again | none |
 | 7 | **B11** The app | P526 to P533 | The signed bundle; the walk on the real phone; speed; the store kit; the audit, its fixes, then the website-unchanged proofs; CP B | The signing script; the phone sheet; after it: CP B (about 1 hour in all) |
 | then | The **Close** | | CP B's answers worked in; merged dark; after V6.9's Close the flag on; the live check in the installed `release` app; internal testers; the closed test started; the tag | CP B's answers, the merge, the variable, the Play Console sheet, the review mailbox, "tag" |
+| after the Close | **B12** The limit email (AP-27) | P533b, P533c | The server's mail, its link, its stop; one real mail | The postal address; the words; the merge; the switch at Render |
 
 **What exists on day 7:** the test app (`debug`), which works on the founder's phone while it is on the cable; the signed bundle; the store kit. **What comes at the Close:** the app that works on its own, on the live site; the testers. The Close of the app needs V6.9's Close first (D-986).
 
@@ -657,6 +668,8 @@ Until B8 gives the long path its phone frame, a video over 90 seconds on the pho
 
 **B11: The app (day 7)**
 
+- **P525b. The plans page.** `/plans` for a phone outside the app: the plan, the two offers, managing and cancelling; `payingOpen()`; the return from the checkout on the phone's account screen (D-1235, D-1236, D-1238, D-1243).
+- **P525c. The app's side of it. M8b.** The package claims named addresses (D-1237); the app's sentence (D-1239); "See plans" on the account in ordinary Chrome; the price walk and the word scan again.
 - **P526. The package, finished.** Icon (round, squared and one-colour), splash, colours, the app's name, the portrait opt-out; version 1 (code 1); the signed bundle and the signed test package built by the founder's script. If the founder is not there: built unsigned, the signed bundle owed **(U)**.
 - **P527. The real phone, end to end (TE-78, G-15).** The paths through the `debug` app on the test build; times, temperature, battery; one long-video run through the real chooser by hand. It runs alone: P528 measures this computer and P529's screenshots need this phone. P529's texts may be written meanwhile.
 - **P528. Speed and size on computers.** The page's size with and without the flag; the wasm's size; a computer's times unchanged.
@@ -665,6 +678,9 @@ Until B8 gives the long path its phone frame, a video over 90 seconds on the pho
 - **P531. The audit's fixes,** each with its test.
 - **P532. The proofs, after the fixes. M9.** The base against itself first (the noise); `phone-off.spec.ts` whole; the two `screens` projects; the named older media suites again only where their inputs changed since P514; requests and engine answers against the base. A fix a proof asks for is made here and that one proof is run again.
 - **P533. The CP B page, copy-back, the report. Push 9. M10.**
+
+- **P533b. The limit email: the server** (batch B12, after the Close). The table, the trigger, the mail, the daily cap, the stop (D-1240, D-1242).
+- **P533c. The mail's link, and one real mail. M11** (batch B12). The token's checkout, `/plans` opened from the mail, the live check (D-1241).
 
 Ticks: Setup ☑ · P457 ☑ · P458 ☑ · P459 ☑ · P460 ☑ · P461 ☑ · P462 ☑ · P463 ☑ · P464 ☑ · P465 ☑ · P466 ☑ · P467 ☑ · P468 ☑ · P469 ☑ · P470 ☑ · P471 ☑ · P472 ☑ · P473 ☑ · P474 ☑ · P475 ☑ · P475b ☑ · P476 ☑ · P477 ☑ · P478 ☑ · P479 ☑ · P480 ☑ · P481 ☑ · P482 ☑ · B5a ☑ · P483 ☑ · P484 ☑ · P485 ☑ · P486 ☑ · P487 ☑ · P488 ☑ · P488b ☑ · P489 ☑ · P490 ☑ · P491 ☑ · P492 ☑ · P493 ☑ · P494 ☑ · P495 ☑ · P496 ☐ · P497 ☐ · P498 ☐ · P499 ☐ · P500 ☐ · P501 ☐ · P502 ☐ · P503 ☐ · P504 ☐ · P505 ☐ · P506 ☐ · P507 ☐ · P508 ☐ · P509 ☐ · P510 ☐ · P511 ☐ · P512 ☐ · P513 ☐ · P514 ☐ · P515 ☐ · P516 ☐ · P517 ☐ · P518 ☐ · P519 ☐ · P520 ☐ · P521 ☐ · P522 ☐ · P523 ☐ · P524 ☐ · P525 ☐ · P526 ☐ · P527 ☐ · P528 ☐ · P529 ☐ · P530 ☐ · P531 ☐ · P532 ☐ · P533 ☐
 
@@ -681,8 +697,10 @@ Ticks: Setup ☑ · P457 ☑ · P458 ☑ · P459 ☑ · P460 ☑ · P461 ☑ · 
 | M6 | P510 | On the real phone: one real long video → the wish → a kept short exported; §9.6 and the rest of §9.8 reached by touch; the price walk and the word scan run again over the long path |
 | M7 | P514 | On computers: every "equal answers" test green; the older media suites green on their own builds; a computer's requests and its engine's answers equal the base's |
 | M8 | P525 | On the real phone: a 5-minute recording → one video with the AI's plan through all of it → exported and saved; the price walk and the word scan over its screens |
+| M8b | P525c | `/plans` sells and cancels in a phone's browser and cannot be reached inside the app; no price anywhere else |
 | M9 | P532 | After the audit's fixes: flag off = today; flag on, on a computer = today; a computer's requests and its engine's answers equal the base's |
 | M10 | P533 | The test app passes the walk; the signed bundle, the store kit and CP B exist |
+| M11 | P533c | One real mail reaches the founder, opens outside the app, and leads to the checkout; "stop" works; a computer's exports send nothing |
 
 ### 5.4 If the days run short (AP-7, AP-17, AP-20): what is hidden on the phone until 1.1, in this order
 
@@ -997,6 +1015,29 @@ The branch in `planForLook` (`request-plan-tries.ts`, after the `notAsked` retur
 8. **The rest of the answer.** `plansRemaining` is the last answered section's; `music`, `format` and `source` the first section's. If the sections' `catalog` differ, the sections of the lower one count as failed. The AI's own B-roll is off today (`ASK_BROLL`); the join names it in a comment, because each section would bring its own word numbers.
 
 No request a computer sends is built by any of these files.
+
+### 6.8c Paying from a phone (AP-27)
+
+**The way a person goes.** The app says that the month's exports are used up, and "Go to Offcut's website to upgrade." The person opens the site in the phone's browser, or taps the link in the mail that came by itself. `/plans` shows the two offers. The merchant's page takes a card, or UPI in India. The person goes back to the app: Creator is on, because it belongs to the account.
+
+| Where `/plans` is opened | What stands there |
+|---|---|
+| Android phone, any browser, signed out | The two offers and today's sign-in form; after signing in, the offers can be tapped |
+| the same, signed in, Free | "Your plan: Free", the two offers with their prices |
+| the same, Creator | "Your plan: Creator", its end or renewal, "Manage or cancel" (the merchant's portal) |
+| from the mail (`#t=…`) | The offers, to be tapped at once, for the account the mail was sent to; a dead token: the page as if opened by hand, and one line that says so |
+| from the mail's stop link (`#stop=…`), on any device | One button, "Stop these mails"; after it "You will get no more of these mails." Opening the link alone stops nothing: mail scanners open links |
+| inside the app | Goes to `/account`; no price is drawn, not for one frame |
+| a computer, an iPhone, a tablet | Goes to `/account`, today's page (except the stop link) |
+| the build with `phone` off | Today's: an unknown address, so the landing page |
+
+**What it says of Creator on a phone:** "up to 1080p, where your phone can": some phones export at 720p whatever the plan (D-1084), and nobody may pay for what their phone cannot do.
+
+**What it is made of.** `web/src/ui/pages/PlansPage.tsx` with `plans.module.css`, loaded only by its own route; `usecases/plans-page.ts`; the offers and prices from `config/pricing.ts`; `startCheckout` and `openBillingPortal` as they are. One line in `routes.tsx`, in a build with `phone` on. No new event: the checkout's own are counted as today.
+
+**Where one finds it:** in a phone's ordinary Chrome, "See plans" on the account screen and under a used-up limit, when the visit is not inside the app. In the app: the sentence, never a link.
+
+**The mail (B12).** After a receipt is stored (`usage/mod.rs`), and never before the answer has gone out: the account is Free, this was the month's last free export, the request came from an Android phone, `limit_mails` has no row for this account and month, `mail_stops` has none for the account, and fewer than 100 went out today. The row is written first and wins against a second request; then the mail goes. A mail that fails is not tried again and changes nothing for the person. Both tables go with the account when it is deleted, and are in "Download my data".
 
 ### 6.9 Words
 
@@ -1407,6 +1448,7 @@ The app always opens Chrome (D-1006). A Chrome that is too old opens the "not su
 - **J. Sign-in and browsers.** The app shares its browser's cookies. Without a pin the browser is the default one if it can host such apps, else another that can; with Chrome pinned (D-1006) that no longer applies, and a phone without Chrome gets the library's own "App Unavailable" dialog. [provider picker](https://raw.githubusercontent.com/GoogleChrome/android-browser-helper/main/androidbrowserhelper/src/main/java/com/google/androidbrowserhelper/trusted/TwaProviderPicker.java), [launcher](https://raw.githubusercontent.com/GoogleChrome/android-browser-helper/main/androidbrowserhelper/src/main/java/com/google/androidbrowserhelper/trusted/LauncherActivity.java), [its words](https://raw.githubusercontent.com/GoogleChrome/android-browser-helper/main/androidbrowserhelper/src/main/res/values/strings.xml)
 - **K. Payments.** "Google Play allows any app to be consumption-only, even if it is part of a paid service." It may say, without a link, "Go to our website to upgrade your subscription"; it may not link to a page that leads to paying, nor use buttons or flows that lead there. [policy](https://support.google.com/googleplay/android-developer/answer/9858738), [FAQ](https://support.google.com/googleplay/android-developer/answer/10281818)
 - **L. Account.** $25 once; 12 testers for 14 days in a row for personal accounts made after 2023-11-13; internal testing at once, up to 100 testers. [testing rule](https://support.google.com/googleplay/android-developer/answer/14151465), [internal testing](https://support.google.com/googleplay/android-developer/answer/9845334)
+- **O. Paying on the website, and mails about it (read on Google's own pages, 2026-12-28).** "Outside of your app, you are free to communicate with your users about alternative purchase options. You can use email marketing and other channels outside of the app to provide subscription offers and even special pricing." Inside a consumption-only app, words without a direct link are allowed, among them "Go to our website to upgrade your subscription to Premium". Not allowed inside: "buttons, links, messaging" and "user interface flows, including account creation or sign-up flows, that lead users from an app to a payment method other than Google Play's billing system". [FAQ](https://support.google.com/googleplay/android-developer/answer/10281818), [policy](https://support.google.com/googleplay/android-developer/answer/9858738). **How others do it:** Spotify's app says it cannot upgrade there and sends people to the website; Amazon took buying out of the Kindle and Music apps on Android ([Engadget](https://www.engadget.com/amazon-removes-direct-purchasing-android-161708963.html)). **Google's newer programme, "billing choice":** a link from the app to one's own website, beside Google's billing, which must then be built in as well; 10% on subscriptions bought within 24 hours of the link; every sale reported within 24 hours; UK and EEA since 2026-06-30, Australia and Japan since 2026-09-30, South Africa, South Korea and Turkey from 2026-12-31. India is not on that list: there one's own billing inside the app is allowed beside Google's, for 4 points less. [programme](https://support.google.com/googleplay/android-developer/answer/17161464), [India](https://support.google.com/googleplay/android-developer/answer/13306652). Not for version 1: it needs Google's billing built in. **Links:** a filter that names only the host takes every address on Android 14 and below ([app links](https://developer.android.com/training/app-links/troubleshoot)). **The merchant:** UPI and Indian cards take subscriptions; a UPI app shows a limit of ₹15,000, which cannot be lowered; a renewal takes 48 hours; an account outside India needs Adaptive Currency on ([Dodo](https://docs.dodopayments.com/features/payment-methods/india)). **Mails:** 300 a day on Brevo's free plan ([Brevo](https://help.brevo.com/hc/en-us/articles/208580669)). A mail that asks for an upgrade most likely counts as advertising in the USA; the EU may allow it to people with a free account, with a way out in each mail ([FTC](https://www.ftc.gov/business-guidance/resources/can-spam-act-compliance-guide-business), [Bird & Bird](https://cm.twobirds.com/en/insights/2025/understanding-soft-opt-in-when-free-deals-count-as-consent-under-eprivacy-rules)); read in summaries, no legal advice.
 - **M. Play's forms.** An app behind a sign-in must give reviewers access details that work at any time and need no one-time code or emailed link. Data safety: "collect" means sending off the device, so the sound sent for captions, the transcript sent for planning, the email address, the user id and the usage counts are declared. Account deletion needs a path in the app and a web address that works without installing the app. The account must be verified before an app can be submitted. [access](https://support.google.com/googleplay/android-developer/answer/10281818), [data safety](https://support.google.com/googleplay/android-developer/answer/10787469), [account deletion](https://support.google.com/googleplay/android-developer/answer/13327111), [verification](https://support.google.com/googleplay/android-developer/answer/10841920)
 - **N. Driving the phone.** A script on the computer attaches to the phone's running Chrome over the cable; it cannot open a new page by itself (the tab is opened from the browser target), cannot work a file chooser or the camera, and must be detached while "leave the app" is measured. Chrome reads the link file straight from the site and accepts plain `http` on `localhost`. Samsung's Auto Blocker blocks commands over USB until it is switched off (second-hand). Chrome's memory is the sum of all its processes. [remote debugging](https://developer.chrome.com/docs/devtools/remote-debugging), [Playwright issue 44903](https://github.com/microsoft/playwright/issues/44903), [link check](https://raw.githubusercontent.com/chromium/chromium/main/components/content_relationship_verification/android/java/src/org/chromium/components/content_relationship_verification/OriginVerifier.java), [Auto Blocker](https://adbkit.com/blog/samsung-auto-blocker-usb-debugging)
 
@@ -1494,6 +1536,13 @@ The app always opens Chrome (D-1006). A Chrome that is too old opens the "not su
 |---|---|
 | Account, the plan | "Your plan: Free" · "Your plan: Creator" |
 | Account, one sentence | "Plans are managed on Offcut's website." *(no link; of the kind Google's FAQ allows)* |
+| The same, from P525c, in the app | "Plans are managed on Offcut's website. Go there to upgrade or cancel." *(no link)* |
+| Under a used-up limit, from P525c, in the app | "To go on now, go to Offcut's website to upgrade." *(no link; Google's own example is "Go to our website to upgrade your subscription to Premium")* |
+| The same two places in a phone's ordinary Chrome | "See plans" |
+| `/plans`, in India | "Paying by UPI? Your UPI app may show a limit of ₹15,000. You pay only the price shown here." |
+| After paying, in the browser | "You are on Creator now. Go back to the app." |
+| The mail's subject | "You have used your 3 free exports for this month" |
+| The mail | "They come back on 1 January, and nothing you made is lost. To go on now, Creator exports without the watermark, in up to 1080p where your phone can. See the plans: {link}" · "You get this mail at most once a month. Stop these mails: {link}" · "Offcut, {postal address}" |
 | A used-up limit | "You have used this month's 3 free exports. They come back on 1 January." · the same shape for requests and stylings |
 | The watermark | "Free exports carry a small watermark." |
 
@@ -1531,6 +1580,8 @@ The app always opens Chrome (D-1006). A Chrome that is too old opens the "not su
 - **The drawn price walk (P492), in phone mode:** the 7 paths of `routes.tsx:15-23` and one unknown path; the three native dialogs and the two `GateDialog`s; the export gate at `sign_in`, `confirm_last` and `upgrade` with an offer set; the source's allowance at `none`; the batch done with skipped shorts; the return page with no token and with a dead link; the account signed out, Free, Creator and past due. It fails on "$", "/month", "/year", "Upgrade", "Buy", "Subscribe" or a plan's price. And one picture: the landing page at a phone's size, flag on, not inside the app, equals the base's, price cards included.
 - **`phone-off.spec.ts`:** its first part in P514: the same clips through a build of the base and through this build, on a computer: the `/plan` and `/transcribe` bodies are equal, and so are the plan the engine accepts, the time map and the scene it builds. Whole in P532: flag off, a phone is refused as today and no phone file is fetched (§6.3's list); flag on, a computer's size and no mobile hint: the page is today's (the `screens` pictures compared with those of `dist-control`), and no phone file is fetched.
 - **The real phone (scripts in `$KIT`, over Chrome's remote debugging, and the founder's phone sheets):** TE-73 to TE-80, the milestone walks. Their numbers and pictures go to `$KIT` and the changelog, not into the repo.
+
+- **Paying from a phone (AP-27):** `plans-page.test.ts` (each row of §6.8c's table), `payingOpen()` false inside the app and before `/plans` asks, `phone-no-paying.test.ts` kept as it is for every other page; in the spec: `/plans` in Chrome with its prices and one checkout asked of the fake server, `/plans` inside the app without them, the return from the checkout. B12, in Rust: sent once in a month, not to a payer, not after a stop, not for a computer, not above the day's cap; a second request at the same moment; the token opens a checkout and nothing else, and dies with the month; both tables in the account's export and gone with its deletion.
 
 ### 14.2 Not written
 
@@ -1633,6 +1684,9 @@ And one more picture, because the founder's rule is about the website a visitor 
 | `web/src/ui/styles/editor.module.css` (295) | an appended block at the end, under `[data-device="phone"]` | the website's own dialog at the bottom edge (P491) | 313 |
 | `docs/technicalspec.md` | §5 | the new files' rows. Not under a closed root: free | |
 
+| `web/src/routes.tsx` (AP-27, P525b) | before the `*` row | one row for `/plans`, only where `phone` is on | +3 |
+| `web/src/usecases/start-checkout.ts`, `open-billing-portal.ts` (AP-27, P525b) | this release's own guard | `pricesHidden() && !payingOpen()` | the same |
+
 #### Table B: lines that change (each an `ALLOW` row; each file also in `ADDITIVE`)
 
 | Path:line | Now | Proposed | Decision |
@@ -1667,7 +1721,7 @@ And one more picture, because the founder's rule is about the website a visitor 
 
 **Not in table B:** `CaptionEditor.tsx` (D-1033: no line at all); `media.worker.ts:293`, `:670-673`; `workers/render/export-loop.ts` (D-1011: not changed in version 1); `crates/offcut-mp4/src/mux.rs` (the index holds); `continue-source.ts`, `choose-plan.ts`, `export-shorts.ts`, `ui/layout/SidePanel.tsx` (none needs a line).
 
-**Not touched at all:** the server (every file under `server/`, every migration, `offcut-api-types`); every Rust crate except `offcut-types`, `offcut-plan`, `offcut-scene` and `offcut-wasm-render`, and in those only the lines named above; `limits.rs`, `shorts_pick.rs`, `catalog.rs`, `mux.rs`; `web/index.html`; `web/vercel.json`; `messages.ts`; `routes.tsx`; `start-app.ts`; `eslint.config.js`; the editor's closed files (`review-update.ts`, `clip-store.ts`, `scene_api.rs`, `cuts_api.rs`, `look_api.rs`, `pipeline-steps.ts`, the time map); every golden, snapshot, fixture and existing spec. A prompt that finds it must change one of these stops (§18.4).
+**Not touched at all:** the server (every file under `server/`, every migration, `offcut-api-types`); every Rust crate except `offcut-types`, `offcut-plan`, `offcut-scene` and `offcut-wasm-render`, and in those only the lines named above; `limits.rs`, `shorts_pick.rs`, `catalog.rs`, `mux.rs`; `web/index.html`; `web/vercel.json`; `messages.ts`; `routes.tsx` (but for `/plans`, AP-27); `start-app.ts`; `eslint.config.js`; the editor's closed files (`review-update.ts`, `clip-store.ts`, `scene_api.rs`, `cuts_api.rs`, `look_api.rs`, `pipeline-steps.ts`, the time map); every golden, snapshot, fixture and existing spec. A prompt that finds it must change one of these stops (§18.4).
 
 ### 15.3 Stored data
 
@@ -1745,6 +1799,8 @@ Every reading is written with the phone's model and Chrome's version beside it: 
 | The default browser is not Chrome (Samsung phones) | High in the field | Chrome is pinned (D-1006), tried in P466. A phone without Chrome gets the library's dialog |
 | Reusing desktop panels in a sheet looks "ported", not made for a phone; about 400 copied lines of desktop logic drift later | Medium | §7's rules, CP A on day 1, the 48 px pass, phone components where touch needs them; §21 names the copies for later releases |
 | A price or pay path stays reachable inside the app and Google rejects it | Low | D-1029's guard inside each component, read from `pricesHidden()`, which is never withdrawn; the two paying functions switched off; the source test and the drawn walk (P492) |
+| `/plans` is taken for a pay path of the app (AP-27) | Low | The app has no link to it and does not claim its address (D-1237); opened inside the app it goes to the account; the price walk holds both |
+| The limit email is felt as spam, or uses up the day's sign-in mails (AP-27) | Low | Once a month at most, one tap to stop, 100 a day at most, a switch at Render (D-1240, D-1242) |
 | Google's reviewers cannot get into the app | Certain without a way in | The founder's choice at the Close: one sign-in made for the reviewer (a small server change), or the review mailbox, which may be refused because Google asks for reusable details without a one-time link; a note naming a supported phone |
 | The seven days do not hold everything (77 prompts) | Medium to high | §5.4's order, agreed in advance; one video is the first to move (AP-20); the computer runs at night; the founder's hands are counted (§5.1) |
 | A 5-minute export does not finish on the phone, or takes too long to be used | **Medium to high on this phone** | TE-79a on day 1, before anything is built on it; TE-79b on day 6, before the five-minute screens; the limit follows the phone; AP-20 |
@@ -1794,6 +1850,7 @@ Every reading is written with the phone's model and Chrome's version beside it: 
 | **AP-24** | 2026-12-26, before B3: **"I don't want the users to feel like they're using a web app disguised as a mobile application. I want the look and feel to be like a native app that has been built like a Jetpack Compose using Java and Kotlin. … If we don't get that right, then the first impression would not be as good."** It binds every prompt from P469 on |
 | **AP-25** | 2026-12-26, after the research and the drawing: (1) the look is **"After"**: solid grey cards in place of thin outlined boxes, fully round buttons, filled icons; the rest of look A stays; (2) the main button is the **deeper violet `#7C3AED`**, and violet stands almost nowhere else; (3) **sign-in after the video is chosen**, with its picture showing, before any work starts; (4) **Home shows a large card with the last short, or for a new person one finished sample**, and no wall of past shorts. Worked in as D-1088 and D-1089 |
 | **AP-26** | 2026-12-27, B4's pre-flight (question tool): **back from an edited video keeps the edits.** Back goes to Home, and Home shows "Continue" with the edited video. Only choosing or recording another video asks "Start over?", because that is what removes them; a yes opens the chooser, and the old video goes only when a new one was really chosen. It changes D-1034, §8.4, §9.1 and P475 |
+| **AP-27** | 2026-12-28, after B6: "what if someone wants to pay from the app … will we email him the link … what if someone does not have an laptop then?" Then, after hearing that no Android phone could pay: **"research internet first and read about how we can do this and how other projects have done this and how can a user pay use the email idea that I gave you. If applicable, go ahead, search internet first and then add everything to the plan."** It gives `/plans` and the limit email: D-1235 to D-1243, §6.8c, P525b, P525c, P533b, P533c. It changes AP-1 only in this: a phone's browser may sell, the app may not |
 
 ### 18.2 The checkpoints
 
@@ -1821,6 +1878,8 @@ Every reading is written with the phone's model and Chrome's version beside it: 
 3a. Each day with a phone sheet: 10 to 20 minutes with the phone in hand, more on days 1, 6 and 7 (§5.1).
 4. At CP A and CP B: their questions (§18.2).
 5. Before the Close: the site's final address (D-1013); **the way in for Google's reviewers** (D-1067): one small server change after this release's merge, as its own prompt, a fixed sign-in for one review account (recommended: Google's written rule asks for exactly that), or the review mailbox (no change; the review may refuse it and cost days); and one yes: that a revert commit and a deploy is an acceptable roll-back for the engine's 8 lines, the one part a switch cannot undo (§15.6).
+
+**Added by AP-27, wanted before B12, none holds anything before it:** the postal address that stands in the mail (a rented post box is enough; it is seen by everyone who gets the mail); which Brevo plan is in use; whether "Adaptive Currency" is on in Dodo's dashboard; the mail's words (★, §12.4).
 
 ### 18.4 Stops agreed in advance
 
@@ -1852,6 +1911,8 @@ Every reading is written with the phone's model and Chrome's version beside it: 
 | A prompt for one of §5.4's five items is not green at the end of its day | §5.4's order: hidden on the phone, named in the report | U |
 | A prompt for anything on §5.4's "never cut" list cannot be made green | Stop | **S** |
 | A file outside §15.2's two tables must change; a file of the "not touched" list must change; any file under `server/` must change | Stop | **S** |
+| B12 changes files under `server/` (AP-27) | Allowed in B12 alone, on its own branch after the merge, for D-1240 to D-1242 and nothing else; in every other batch the line above holds | U |
+| Google turns the app down because of the sentence about the website | The sentence goes back to "Plans are managed on Offcut's website."; the mail and `/plans` stay | U |
 | P491: one of the three plain pages needs a line after all | One early-return line after its hooks; the file is already in table A | U |
 | A ninth or tenth engine line is needed | Stop and ask: the bound is 10, and the founder's word is needed for each beyond the 8 named | **S** |
 | P511, P512: a changed engine line cannot be written so that its "equal answers" test passes | Stop, with the line | **S** |
@@ -1888,6 +1949,7 @@ Every reading is written with the phone's model and Chrome's version beside it: 
 - [ ] On the founder's phone, from the test app (the `debug` variant on the test build): Record → a short → Share; a long video → the wish → a kept short saved; a 5-minute recording → one video → saved (or one video hidden by AP-20, said plainly); a B-roll added from the button, its timing changed, in the exported file. The `release` app on the live site is walked at the Close.
 - [ ] §9: every row reached by touch at 360 px, or named as hidden with its reason.
 - [ ] No price and no pay path on any phone screen; no banned word on any phone screen; the landing page in a phone's ordinary Chrome equal to today's.
+- [ ] `/plans` in a phone's browser sells, and lets a person cancel; inside the app it shows no price; a link to it does not open the app (AP-27; the last part at the Close, with the `release` app).
 - [ ] Flag off = today; flag on, on a computer = today; a computer's requests and engine answers equal the base's (P514, and again after the fixes in P532).
 - [ ] Nothing under `server/` changed; in the engine only D-1017's 8 lines and 2 test lines changed, each with its "equal answers" test green.
 - [ ] The audit's findings fixed with tests, and the proofs run after the fixes.

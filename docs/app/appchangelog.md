@@ -853,3 +853,15 @@ The founder's yes from B4. "Stop" in the first seconds of an export took 6 to 10
 **A computer, once on the last build** (`/`, `/app`, `/app/long`, the editor, one export, `/account` and `/settings` signed in as Free): as today, both prices and both buttons there, Checkout asks the server, no phone screen and no boot fetched. It does load the entry's own switch, `start-phone` and `phone-store` (880 bytes together): they decide that this is no phone, and stand in every entry of this build since P459.
 
 **Tests.** No code changed, so none run again. `cargo deny check` passes; `gate: ok`. **Real calls:** one recording, captions and a plan, $0.004 (measured).
+
+## Entry 53 - 2026-12-28 - The plan: paying from a phone, and the limit email (AP-27)
+
+**Asked by the founder after B6:** how does somebody pay who has only a phone? As the plan stood, nobody could: P492 closes the checkout and the merchant's portal on every Android phone, in ordinary Chrome too. Creator is not on sale, so nobody has met it.
+
+**Read on the web first** (§11.5 O, with the pages): an app may sell nothing and still say, without a link, that one upgrades on the website; outside the app one is free to write to people about it, by mail too; a button in the app that sends the link would be a forbidden way out of the app; Google's new programme for links to one's own site needs Google's billing built in, takes 10% of subscriptions, and does not cover India.
+
+**Added, not built:** `/plans`, a page of the website for a phone's own browser, to pay and to cancel (P525b, P525c, batch B10b, before the package is finished); the limit email, once a month at most, with a link that needs no sign-in and a stop (P533b, P533c, batch B12, after the merge, the only one that may change the server). D-1235 to D-1243, §6.8c, §12.4, §14.1, §15.2, §17, §18, §19, M8b, M11.
+
+**Found on the way:** the store's package claims every address of the site, so a link in a mail would have opened the app (D-1237).
+
+**A computer:** nothing; no code changed. **Tests:** none, documents only; `gate: ok`. **Real calls:** none.

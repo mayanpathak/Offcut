@@ -1,8 +1,8 @@
-# Offcut "App": coding-promptsapp.md (Setup, Prompts 457 to 533, Close)
+# Offcut "App": coding-promptsapp.md (Setup, Prompts 457 to 533, with P525b, P525c, P533b and P533c of AP-27, Close)
 
-Source documents: `docs/app/appimplementation.md` (the plan, draft 5, the final draft: **§n**; decisions **D-980 to D-1083**, D-1084 to D-1089 taken while building, D-1090 to D-1099 free; the founder's answers **AP-1 to AP-25**; declared changes **DC-73 to DC-85**), `docs/app/appbuildplan.md` (the build plan, **BPn**: batches **B1 to B11**, milestones **M0 to M10**, the stops) and `docs/app/experiments.md` (**TE-73 to TE-80**, G-15). `TS`, `PS`, `BP` are the specs; **App CL** is `docs/app/appchangelog.md` (Entry 1 is Setup's). Written 2026-12-25 against the code at `29a8993`. Every file and line the prompts name was opened by the three audit rounds (`reports/app-audit-1.md` to `-3.md`, outside the repo).
+Source documents: `docs/app/appimplementation.md` (the plan, draft 5, the final draft: **§n**; decisions **D-980 to D-1083**, D-1084 to D-1089 taken while building, D-1090 to D-1099 and D-1230 to D-1243 taken since, D-1244 on free; the founder's answers **AP-1 to AP-27**; declared changes **DC-73 to DC-85**), `docs/app/appbuildplan.md` (the build plan, **BPn**: batches **B1 to B11**, milestones **M0 to M10**, the stops) and `docs/app/experiments.md` (**TE-73 to TE-80**, G-15). `TS`, `PS`, `BP` are the specs; **App CL** is `docs/app/appchangelog.md` (Entry 1 is Setup's). Written 2026-12-25 against the code at `29a8993`. Every file and line the prompts name was opened by the three audit rounds (`reports/app-audit-1.md` to `-3.md`, outside the repo).
 
-**How to use.** The founder types `Run app B1` to `Run app B11`, then `Run app Close`; `continue` after a pause or a crash. `sh2clips/app-runner.md` (outside the repo, never staged) runs each batch:
+**How to use.** The founder types `Run app B1` to `Run app B11`, with `Run app B10b` after B10, then `Run app Close`, then `Run app B12`; `continue` after a pause or a crash. `sh2clips/app-runner.md` (outside the repo, never staged) runs each batch:
 
 1. **Pre-flight, once per batch, in its first ten minutes:** read only the SAB and the batch's prompt blocks; list every point where the founder could be needed; ask them **all at once, as clickable options** (the recommended one first, each option's consequence in one line); write the answers to `$KIT/session-answers.md`; then run the prompts in order **without stopping**.
 2. **Per prompt:** three lines (the prompt, the files, the one thing most likely to break); read exactly its "Read first", narrowly; implement the full scope; test; the gate; the entry; tick plan §5.2; one commit; three lines (done, tests, next); five lines appended to `$KIT/handoff.md`.
@@ -1175,6 +1175,47 @@ This folder has no `.env`. A command that needs the local database reads its one
 
 ---
 
+# Batch B10b: Paying from a phone (AP-27; after B10, also when one video was hidden)
+
+## P525b: The plans page
+
+**Effort: High.** **Depends on:** P492, P493. Not on B9 or B10: it may run earlier if they slip.
+
+**Objective.** A person who owns only a phone can become Creator, and can cancel, on the website in the phone's browser.
+
+**Read first.** Plan §6.8c, D-1235, D-1236, D-1238, D-1243; `platform/phone.ts`; `start-checkout.ts`, `open-billing-portal.ts`, `confirm-checkout.ts`; `AccountPage.tsx`'s return from the checkout; `PhoneAccount.tsx`.
+
+**Do.**
+
+1. `payingOpen()` beside `pricesHidden()`; the two paying functions' own guard asks it. Nothing else may.
+2. `PlansPage.tsx`, its styles and its use case, one lazy row in `routes.tsx` where `phone` is on. Every row of §6.8c's table but the two of the mail. The page runs in a browser that cannot run the engine.
+3. The phone's account screen takes `?checkout=` as today's page does, in the app and in the browser; the app reads the account again when it comes to the front.
+4. The gate's list: `routes.tsx` moves from closed to additive. The source test on prices: `PlansPage.tsx` is the sixth reader, named with its reason.
+
+**Most likely to break.** A price drawn for one frame inside the app before the page goes to the account.
+
+**Stop and ask.** `/plans` inside the app cannot be held without a price **(S)**. A computer sees anything new **(S)**.
+
+**Acceptance.** §14.1's page tests, red first where they guard; in the spec: `/plans` in Chrome with one checkout and one portal asked of the fake server, inside the app without a price, the return from the checkout; `phone-no-paying.test.ts` unchanged and green; the build with the flag off sends `/plans` to the landing page; `gate: ok`.
+
+---
+
+## P525c: The app's side of paying; push. **Milestone M8b**
+
+**Effort: Medium.** **Depends on:** P525b.
+
+**Objective.** The app says where to go, and the phone goes there.
+
+**Read first.** D-1237, D-1239; §12.4; `android/app/src/release/AndroidManifest.xml`; `helpers/phone-states.ts`.
+
+**Do.** The `release` filter names its addresses, and the merged manifest is read again. The app's two sentences, without a link. "See plans" in a phone's ordinary Chrome. The Refund Policy's and the account's words agree with where one really cancels. The price walk and the word scan over every page again, `/plans` among them. On the phone, if it is there: `/plans` in Chrome and in the test app.
+
+**Stop and ask.** A link or a button in the app would lead to `/plans` **(S)**.
+
+**Acceptance.** M8b's lines; `gate: ok`.
+
+---
+
 # Batch B11: The app (day 7)
 
 ## P526: The package, finished
@@ -1299,9 +1340,47 @@ This folder has no `.env`. A command that needs the local database reads its one
 2. **Founder:** merges the pull request, with `phone` off. Render deploys the server, Vercel the site.
 3. **Agent:** the live site read from outside: the version, `/`, `/app` on a computer's Chrome as before, `assetlinks.json` by its body.
 4. **Founder:** adds `phone` to the GitHub variable `OFFCUT_FEATURES_ON` and runs `deploy-web` (the exact text from `close.md`). **Roll-back:** the same variable without it.
-5. **Founder, with the phone:** the test app taken off, the `release` app installed by USB; signed in from the mail link, which must open the app; one recording to a shared short; one long video; one video, if it is in; Home, Account, Settings: no price anywhere. In the phone's ordinary Chrome the landing page still shows its prices. On the computer: one clip and one long video, as always.
+5. **Founder, with the phone:** the test app taken off, the `release` app installed by USB; signed in from the mail link, which must open the app; one recording to a shared short; one long video; one video, if it is in; Home, Account, Settings: no price anywhere. In the phone's ordinary Chrome the landing page still shows its prices. On the computer: one clip and one long video, as always. **Paying (AP-27):** in the phone's Chrome `/plans` shows the offers, and a link to it, sent to oneself, opens the browser and not the app; the merchant's page opens from it (nothing is bought); after coming back the app still works.
 6. **Founder:** the Play Console sheet: the app made, the device exclusions, internal testing. Gives the agent Google's fingerprint.
 7. **Agent:** the fingerprint added to the link file, a small pull request. **Founder:** merges it. The Play install opens full screen.
 8. **The reviewers' way in,** as the founder chose: the mailbox tried from a second phone; or its own prompt for the server, with its own plan, tests and yes.
 9. **Founder:** the closed test started with twelve testers. The 14 days begin.
 10. **Agent, at the founder's word "tag":** the tag `app`, the closing entry, the memory notes, the runner to `sh2clips/archive/`, the two worktrees listed for removal with the founder's yes.
+
+---
+
+# Batch B12: The limit email (AP-27; after the Close, before Creator goes on sale)
+
+On its own branch, `limit-mail`, from `main` after the app's merge. The only batch that may change `server/`, and only for D-1240 to D-1242. **Pre-flight, all at once:** the postal address; the mail's words (★); which Brevo plan; may one real mail be sent to the founder's own address. Without the address: everything is built, the switch stays off, "owed".
+
+## P533b: The limit email: the server
+
+**Effort: High.** **Depends on:** the app's merge, P525b.
+
+**Objective.** The founder's idea: who runs out on the phone gets one mail that says when the exports come back, and where the plans are.
+
+**Read first.** Plan §6.8c "The mail", D-1240, D-1242; `usage/mod.rs`, `entitlement/issue.rs`, `mail/`, `db/magic_links.rs`, `account/export.rs`, `account/delete.rs`, the last migration.
+
+**Do.** A new migration with `limit_mails` and `mail_stops`; the trigger after a receipt, off the request's own way; the template in two parts, text and HTML, nothing in it that loads or counts; the cap of the day; `POST /mail/stop`, with the one-click header; `LIMIT_MAIL_ENABLED`, off. The Privacy Policy gains one sentence, on the website and on a phone: when this mail is sent, and that it can be stopped (★).
+
+**Most likely to break.** Two receipts at the same moment send two mails; a slow mail server holds up the export's answer.
+
+**Stop and ask.** A sign-in mail could be held up by this one **(S)**. A change to any other route is needed **(S)**.
+
+**Acceptance.** §14.1's Rust tests on the local database with a mailer that writes down instead of sending; with the switch off no row is written and nothing is sent; `cargo clippy`; the gate of that branch.
+
+---
+
+## P533c: The mail's link, and one real mail; push. **Milestone M11**
+
+**Effort: High.** **Depends on:** P533b.
+
+**Objective.** From the mail to the checkout in two taps, with no sign-in.
+
+**Read first.** D-1241; `billing/mod.rs`; `PlansPage.tsx`; `rate_limit.rs`.
+
+**Do.** The token's checkout: one new route, limited like sign-in, which opens a checkout for that account and nothing else. `/plans#t=` and `/plans#stop=`, taken out of the address at once. One real mail to the founder's own address, from the local server.
+
+**Stop and ask.** The token could read or change anything of the account **(S)**.
+
+**Acceptance.** M11's lines. The founder merges, sets the postal address and the switch at Render, and does the live check: the month's last free export on the phone, the mail, the tap, the merchant's page **without paying**, "Stop these mails". Roll-back: the switch.

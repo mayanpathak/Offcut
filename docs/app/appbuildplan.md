@@ -18,10 +18,12 @@ How `docs/app/appimplementation.md` (the plan, draft 5, the final draft) is buil
 | 4 to 5 | **B8** The long video | P503 to P510 | **M6**; push 6 | One long video of their own; the phone sheet |
 | 5 | **B9** One video: the engine and the path | P511 to P518 | **M7** (P514); push 7 | Nothing |
 | 6 | **B10** One video: the plan and the export | P519 to P525 | **M8**; push 8 | One 5-minute recording of their own; the phone sheet (30 to 45 minutes) |
+| after B10 | **B10b** Paying from a phone (AP-27) | P525b, P525c | **M8b**; a push | Nothing |
 | 7 | **B11** The app | P526 to P533 | **M9** (P532), **M10**; push 9, **the CP B page** | The signing script; the phone sheet; then **CP B** |
 | then | **Close** | | Live, tagged | CP B's answers, the merge, the variable, the Play Console sheet, the reviewers' way in, "tag" |
+| after the Close | **B12** The limit email (AP-27) | P533b, P533c | **M11**; a push on its own branch | The postal address, the words, the merge, the switch at Render |
 
-77 prompts; Setup is counted apart. Since AP-22 nothing is filmed on the test phone: the files in `$KIT/clips/` stand in for every clip, long video and 5-minute recording named above. The next batch starts when the last one ends, also at night; a real-phone line that waits for the founder is "owed" and holds nothing.
+77 prompts, and four by AP-27; Setup is counted apart. Since AP-22 nothing is filmed on the test phone: the files in `$KIT/clips/` stand in for every clip, long video and 5-minute recording named above. The next batch starts when the last one ends, also at night; a real-phone line that waits for the founder is "owed" and holds nothing.
 
 **What exists if the release stopped after a batch.** B1 to B3: nothing a person could use; the flag is off and the website is as it was. **B4: a useful product** in the phone's Chrome: a recording to a shared short. B6: every control. B7: B-roll in front. B8: long videos too. B9 holds the engine's 8 lines, proven in the same batch or taken out. B10: one video. B11: the package.
 
@@ -138,6 +140,14 @@ A prompt marked "Milestone M<n>" ends by running that list and writing each line
 - [ ] The price walk and the word scan over its screens.
 - [ ] `gate: ok`; push 8. **Not green at the end of day 6: one video is hidden (AP-20).**
 
+**M8b (P525c)**
+
+- [ ] `/plans` in a phone's Chrome: the offers with their prices, one checkout asked, "Manage or cancel" for a Creator; the same page without the engine's check.
+- [ ] Inside the app: no price at `/plans`, not for one frame; no link to it anywhere; the price walk and the word scan whole and green.
+- [ ] The merged manifest of the `release` package claims the named addresses only.
+- [ ] A computer sees nothing new; with the flag off `/plans` is an unknown address, as today.
+- [ ] `gate: ok`; the push.
+
 **M9 (P532)**
 
 - [ ] After the audit's fixes: flag off = today (no phone file fetched; the pictures within the noise).
@@ -150,6 +160,16 @@ A prompt marked "Milestone M<n>" ends by running that list and writing each line
 - [ ] The signed bundle (or unsigned, the signing owed), the store kit, the founder's Console sheet and the CP B page exist.
 - [ ] The plan's §19, line by line; the copy-back done; real spend at or under $0.50 and every "real call owed" listed.
 - [ ] CI green on the last push; `gate: ok`; push 9.
+
+---
+
+**M11 (P533c, after the Close)**
+
+- [ ] The mail's rules, each with its test: once a month, never to a payer, never after a stop, never for a computer, at most 100 a day; with the switch off nothing at all.
+- [ ] The token opens a checkout for its account and nothing else; it ends with the month.
+- [ ] One real mail reached the founder; its links open the browser, not the app; the stop works without signing in.
+- [ ] Sign-in mails go out as before; the export's answer is not slower.
+- [ ] The branch's gate; the push.
 
 ---
 
