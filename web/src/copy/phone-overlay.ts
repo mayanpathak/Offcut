@@ -6,34 +6,46 @@
 // "Start over", the question after an export, the style cards, and `longStorageLowTitle`. `phone-overlay.test.ts`
 // holds that no key here is one of them.
 
+import { brandExport, brandForm, brandPrivacy, brandSwitch } from "./brand";
 import { broll } from "./broll";
-import { listNote, meterCopy, moreCard, pickerCopy, wishCard } from "./control";
+import { controlLegal, listNote, meterCopy, moreCard, pickerCopy, wishCard } from "./control";
 import { cutsCopy } from "./cuts";
 import { longCopy, longErrors, longPageDuration, longRejections } from "./long";
 import { convertCopy, fasterCopy, latePlanCopy, lookCopy } from "./look";
 import { type LegalDoc, messages } from "./messages";
 import { audioQuotaCard } from "./meter";
+import { phoneWords } from "./phone-words";
 import { planCopy, planFoundLines, planKindNames } from "./plan";
 import { shortsCopy } from "./shorts";
 import { soundCopy } from "./sound";
 import { transcriptionCopy } from "./transcription";
 import { ANALYTICS_EVENT_DOCS } from "../gen/api";
 
+const MS_PER_SECOND = 1_000;
+
 type Overlay<T> = {
   readonly [K in keyof T]?: T[K] extends string
     ? string
     : T[K] extends (...a: infer A) => string
       ? (...a: A) => string
-      : // Never by place in a list: the legal sections move when a flag changes, so they have `phoneLegal`.
-        T[K] extends readonly unknown[]
-        ? never
-        : Overlay<T[K]>;
+      : // A function that answers a whole card.
+        T[K] extends (...a: infer A) => infer R
+        ? (...a: A) => { readonly [P in keyof R]: string }
+        : // Never by place in a list: the legal sections move when a flag changes, so lists have `phoneLegal` and `phoneLists`.
+          T[K] extends readonly unknown[]
+          ? never
+          : Overlay<T[K]>;
 };
 
 /** Every copy object a person can meet in the product; the landing page's and the link's are a computer's. */
 const COPY = {
   messages,
+  brandExport,
+  brandForm,
+  brandPrivacy,
+  brandSwitch,
   broll,
+  controlLegal,
   wishCard,
   listNote,
   moreCard,
@@ -79,6 +91,9 @@ export const phoneOverlay: Overlay<typeof COPY> = {
       E_ENCODE_VIDEO: { body: "The phone stopped while it was turning your edit into a video.", action: "Close other apps, then try again." },
       E_ENCODE_AUDIO: { body: "The phone stopped while it was writing the sound of your video.", action: "If it happens again, close Offcut and open it again." },
       E_MUX: { action: "If it happens again, close Offcut and open it again." },
+      E_ASR_RUNTIME: { action: "If it happens again, close Offcut and open it again." },
+      E_ASR_OOM: { title: "Your phone ran out of memory", body: "Writing the captions needed more memory than this phone could give.", action: "Close other apps, then try again." },
+      E_MODEL_STORAGE: { body: "There is no space left on this phone for the model's files.", action: "Free some space and try again." },
     },
     // As E_GPU_LOST's action above: the card leaves out a line that only repeats its button (P490).
     recovery: { reloadPreview: "Show the video again" },
@@ -91,7 +106,16 @@ export const phoneOverlay: Overlay<typeof COPY> = {
     },
     editor: { saved: "Saved" },
     // P492 (D-1029): a phone offers no plan, but the event is still sent there; what it says is what it means there.
-    settings: { events: { upgrade_prompt: "Free exports" } },
+    settings: { events: { upgrade_prompt: "Free exports", capability_check: "Phone check" } },
+    // P493. The month's end alone: what a paid plan has is not said on a phone (AP-1).
+    export: { renderingLocally: "Everything is rendering on your phone.", lastFree: { body: "They come back on the 1st." } },
+    dropZone: { prompt: (limits) => `Choose a video (up to ${String(limits.MAX_CLIP_DURATION / MS_PER_SECOND)} seconds, in English)` },
+    // A phone's captions are always the cloud's (D-1031): that everything runs here would be untrue.
+    processing: { reassure: "This usually takes a couple of minutes." },
+    account: {
+      deleteDialog: { body: phoneWords.account.ask.body },
+      deleted: phoneWords.account.deleted,
+    },
     captions: { hint: "Tap any word to fix it." },
     blockers: {
       B_UNSUPPORTED: "This phone cannot run Offcut, so it cannot take a video.",
@@ -139,7 +163,49 @@ export const phoneOverlay: Overlay<typeof COPY> = {
       },
     },
   },
-  convertCopy: { converting: (percent) => `Preparing your video… ${String(percent)}%` },
+  convertCopy: {
+    converting: (percent) => `Preparing your video… ${String(percent)}%`,
+    unconvertible: (codec) => ({
+      title: `This video is ${codec}`,
+      body: `This video is ${codec}, common in YouTube downloads. This phone can't convert it.`,
+      action: "Choose a video filmed with your phone's camera.",
+    }),
+  },
+  transcriptionCopy: { processingCloud: "Your captions are being written in the cloud. Your video stays on your phone." },
+  // P493 (§12.1): today's words of the long path; its screens are B8's.
+  longCopy: {
+    dropTitle: "Choose a video (up to 45 minutes, English, one speaker).",
+    dropHint: "The video stays on your phone. Its sound is sent to write the transcript.",
+    gate: { sends: "Its sound is sent to be transcribed and is not kept. The video stays on your phone." },
+    keepOpen: phoneWords.work.keepOpen,
+    paused: { wake_lost: "Paused while your phone slept." },
+    awaitingFile: "Choose the same video to continue. It was read where it is on your phone, so Offcut needs it again.",
+    differentFile: "This is a different file. Choose the video you started with.",
+  },
+  wishCard: { waiting: "The transcript is ready. Tell us what you want, or tap Make shorts." },
+  moreCard: { cut: "Offcut was closed while new shorts were being chosen. Tap Make shorts to go on." },
+  pickerCopy: { help: "Tap a sentence to open it, then tap the first word. Do the same for the last word." },
+  // What this person has is on the counter; the gate says where a request goes and when it comes back, on either plan.
+  meterCopy: { gate: () => "Shorts from a long video use your requests for the month. They come back on the 1st." },
+  broll: {
+    stay: "Your clips stay on this phone.",
+    stock: {
+      where: "Your search goes through our server to Pixabay. The clip comes from Pixabay to this phone, so Pixabay sees your internet address, as any website does.",
+      unavailable: "The search got no answer. Tap Search again. Your own clips work.",
+    },
+    leaves: {
+      searches: { leavesAsk: "The search words, to our server and Pixabay, when you search or tap a suggestion. They may start as words from your video. Not stored." },
+    },
+    legal: {
+      searches:
+        "When you search for stock video, the search words go through our server to Pixabay. We do not store them. Pixabay's pictures and videos come straight from Pixabay to your phone, so Pixabay sees your internet address, as any website does.",
+    },
+    box: { refused: { no_room: "Not enough space on this phone." }, notLasting: "Your phone may remove these when its storage is full." },
+  },
+  brandPrivacy: {
+    leaves: "Never. They stay on this phone. Your logo is part of the videos you export.",
+    page: "Your logo, colours and font are kept on this phone only. They are never uploaded. When you export a video on Creator, your logo and colours are part of that video.",
+  },
   // P490: what stops a long video before it is taken; nothing is dropped on a phone.
   longErrors: {
     E_SOURCE_READ: { action: "Choose it again to continue." },
@@ -159,11 +225,59 @@ export const phoneOverlay: Overlay<typeof COPY> = {
   },
 };
 
-/** The body of a legal page's section, found by its heading: a section that is not in this build is passed over. */
-export const phoneLegal: Partial<Record<LegalDoc, Readonly<Record<string, readonly string[]>>>> = {};
+/** A piece of today's text, and what stands in its place on a phone. A piece that is not there is passed over; a test holds that each is. */
+type Piece = readonly [today: string, phone: string];
+
+/**
+ * D-1234: a legal page's sections, found by their heading, and in each only the words that change. The rest of a section
+ * is always the website's own, so a sentence that changes there changes here. The founder approves them at CP B.
+ */
+export const phoneLegal: Partial<Record<LegalDoc, Readonly<Record<string, readonly Piece[]>>>> = {
+  terms: {
+    "Your videos": [
+      ["on your computer; when cloud captions are on, the sound of a clip is transcribed by our provider.", "on your phone; to make the captions, the sound of a video is transcribed by our provider."],
+    ],
+    "Plans and payment": [["The plans and prices are on the home page.", "The plans and their prices are on Offcut's website."]],
+  },
+  privacy: {
+    "Your video": [
+      ["in your browser, on your computer, and keeps", "on your phone, and keeps"],
+      ["in that browser's storage. You can remove them by clearing this site's data in your browser.", "in Chrome's storage on your phone. You can remove them by clearing this site's data in Chrome."],
+    ],
+    "Cloud captions": [
+      [
+        'When you are signed in and "Cloud" captions are on, which is the default for an account, the sound of each clip you drop is compressed in your browser and sent',
+        "On a phone, captions are written in the cloud, and you sign in for them. The sound of each video you choose is compressed on your phone and sent",
+      ],
+      // A phone has no such choice (D-1031).
+      [
+        'Choose "On device" before you drop a clip, and nothing of that clip leaves your computer. Without an account, everything runs on your computer.',
+        "On a phone, captions cannot be written without sending the sound.",
+      ],
+    ],
+    "What we collect today": [["kept in your browser.", "kept on your phone."]],
+    Changes: [["leaves your computer.", "leaves your phone."]],
+  },
+  refunds: {
+    // The phone's account page has no way to cancel, and says where plans are managed (§12.4).
+    Cancelling: [["from your account page.", "from your account page on Offcut's website."]],
+  },
+};
+
+/** The rows and paragraphs of three other lists, each found by its own words. */
+export const phoneLists: readonly Piece[] = [
+  ['The sound of a clip, compressed, when "Cloud" captions are on (signed in only)', "The sound of a video, compressed, to write its captions (signed in only)"],
+  [' Choose "On device" and nothing of the clip leaves', ""],
+  ['when you press "Make shorts". Not stored', 'when you tap "Make shorts". Not stored'],
+  ['before you press "Make shorts"', 'before you tap "Make shorts"'],
+  ["Stays in this browser.", "Stays on this phone."],
+  ["stay in this browser.", "stay on this phone."],
+];
 
 /** What Settings says about an anonymous event, found by the event's own name: the list is made from the server's (P492). */
 export const phoneEvents: Partial<Record<(typeof ANALYTICS_EVENT_DOCS)[number]["name"], string>> = {
+  capability_check: "Whether this phone can run Offcut and, if not, why, with the maker of the graphics chip, a rough memory size and the operating system family.",
+  local_data_cleared: "That you cleared the data Offcut keeps on this phone.",
   upgrade_prompt: "That the month's free exports were used up, or that a free export was made, and whether you closed what was said about it.",
 };
 
@@ -192,6 +306,20 @@ export function layOver(copy: object, words: object): void {
   }
 }
 
+const inPlace = (text: string, pieces: readonly Piece[]): string => pieces.reduce((now, [today, phone]) => now.replace(today, () => phone), text);
+
+/** Every string of a list, wherever it stands in it. */
+function layPieces(list: object, pieces: readonly Piece[]): void {
+  const target = list as Record<string, unknown>;
+  for (const [name, value] of Object.entries(target)) {
+    if (typeof value === "string") {
+      target[name] = inPlace(value, pieces);
+    } else if (typeof value === "object" && value !== null) {
+      layPieces(value, pieces);
+    }
+  }
+}
+
 /** Lays the phone's words over the copy. Called once, by the phone's boot. */
 export function layPhoneWords(): void {
   layOver(COPY, phoneOverlay);
@@ -203,9 +331,12 @@ export function layPhoneWords(): void {
   for (const doc of ANALYTICS_EVENT_DOCS as readonly { name: keyof typeof phoneEvents; description: string }[]) {
     doc.description = phoneEvents[doc.name] ?? doc.description;
   }
-  for (const [doc, bodies] of Object.entries(phoneLegal) as [LegalDoc, Readonly<Record<string, readonly string[]>>][]) {
-    for (const section of messages.legal.docs[doc].sections as { heading: string; body: readonly string[] }[]) {
-      section.body = bodies[section.heading] ?? section.body;
+  for (const [doc, sections] of Object.entries(phoneLegal) as [LegalDoc, Readonly<Record<string, readonly Piece[]>>][]) {
+    for (const { heading, body } of messages.legal.docs[doc].sections) {
+      layPieces(body, sections[heading] ?? []);
     }
+  }
+  for (const list of [messages.settings.rows, controlLegal.rows, broll.legal.privacy.body]) {
+    layPieces(list, phoneLists);
   }
 }

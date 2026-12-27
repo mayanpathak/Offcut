@@ -116,3 +116,9 @@ html[data-device="phone"] [data-press="flat"] {
     clip-path: circle(calc(0.3 * var(--press-r)) at var(--press-x) var(--press-y));
   }
 }
+
+/* §8.9, AP-6: a phone has no box for a pasted link, which needs a program on a computer (P493). The long page is the
+   website's own until the phone's stands in its place (P503). */
+[data-device="phone"] [data-testid="link-box"] {
+  display: none;
+}

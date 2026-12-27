@@ -983,6 +983,8 @@ offcut/
 │   │   │   ├── privacy-link.ts  (Link release, docs/link DC-43) the privacy page's section on YouTube links, shown only with link_source; held by messages.ts
 │   │   │   ├── phone-overlay.ts            (App, P459; docs/app §6.9, D-1036, D-1053) the words that are wrong on a phone, with their phone wording, and `layPhoneWords`, which the boot calls
 │   │   │   ├── phone-overlay.test.ts       (App, P459) the words laid over a copy of the copy: a string, a function, every entry, the three spread copies, no entry that would not be reached
+│   │   │   ├── phone-banned.ts             (App, P493; docs/app §12.5) the words that never stand on a phone screen; read by the copy's test and the drawn scan, loaded by no page
+│   │   │   ├── phone-banned.test.ts        (App, P493) no such word in any string or function a phone can draw; the texts in lists land under their own heading and keep who receives what
 │   │   │   ├── phone-words.ts              (App, P469; docs/app §12) the words of the phone's own screens
 │   │   │   ├── privacy-link.test.ts
 │   │   │   ├── broll.ts               (V6.8, P396) the B-roll's words: one sentence per refusal of a clip, and the note where a browser may clear what is kept

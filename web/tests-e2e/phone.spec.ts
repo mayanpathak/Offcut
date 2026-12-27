@@ -210,12 +210,16 @@ test("each of the four checks sees what it is for", async ({ page }) => {
 const EVENTS = '[data-testid="analytics-events"]';
 const toPay = (api: FakeApi) => api.requests.filter(({ path: at }) => at.startsWith("/billing/"));
 
-/** P492: no price and no way to pay, on every page and in every state of it. M6 and M8 run it again. */
+/**
+ * P492 and P493: no price, no way to pay and no word of a computer, on every page and in every state of it. M6 and M8 run it
+ * again. A visit without phone screens has today's words.
+ */
 for (const visit of ["app", "chrome", "denied"] as const satisfies readonly Visit[]) {
-  test(`no price on any page: ${visit}`, async ({ browser }) => {
+  test(`no price and no computer's word on any page: ${visit}`, async ({ browser }) => {
     test.setTimeout(patient(180_000));
     const reached = await walkPages(browser, visit, async ({ page, api, name }) => {
-      expect.soft((await faultsOf(page, visit === "denied" ? EVENTS : undefined)).prices, name).toEqual([]);
+      const { prices, words } = await faultsOf(page, visit === "denied" ? EVENTS : undefined);
+      expect.soft({ prices, words: visit === "denied" ? [] : words }, name).toEqual({ prices: [], words: [] });
       expect.soft(toPay(api), name).toEqual([]);
     });
     expect(reached).toBeGreaterThan(15);
@@ -224,12 +228,13 @@ for (const visit of ["app", "chrome", "denied"] as const satisfies readonly Visi
 
 /** A visit without phone screens takes no video at all on a phone, so there is no clip to walk around. */
 for (const visit of ["app", "chrome"] as const) {
-  test(`no price around a finished clip: ${visit}`, async ({ page }) => {
+  test(`no price and no computer's word around a finished clip: ${visit}`, async ({ page }) => {
     test.setTimeout(patient(120_000));
     const names: string[] = [];
     await walkClip(page, visit, ANSWER, async ({ api, name }) => {
       names.push(name);
-      expect.soft((await faultsOf(page)).prices, name).toEqual([]);
+      const { prices, words } = await faultsOf(page);
+      expect.soft({ prices, words }, name).toEqual({ prices: [], words: [] });
       expect.soft(toPay(api), name).toEqual([]);
     });
     expect(names.length).toBe(6);

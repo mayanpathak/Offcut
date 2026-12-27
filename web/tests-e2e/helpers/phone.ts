@@ -4,6 +4,8 @@
 
 import type { Page } from "@playwright/test";
 
+import { KEEPS_ITS_WORDS, PHONE_BANNED } from "../../src/copy/phone-banned";
+
 /**
  * Known to be smaller, each with the prompt that ends it. One that is never met again fails the spec: it must go. None since
  * P483. A caption's word is not one of them: it stands in running text, as wide as it is and as tall as its line, and a tap
@@ -11,11 +13,6 @@ import type { Page } from "@playwright/test";
  */
 export const SMALL_FOR_NOW: readonly { what: string; selector: string; until: string }[] = [];
 
-const WORDS = [
-  "drop", "drops", "dropped", "drag and drop", "click", "clicks", "clicked", "clicking", "your computer", "this computer", "this tab", "tabs",
-  "this browser", "in your browser", "your browser", "keyboard", "shortcut", "shortcuts", "press", "pressed", "pressing", "editor window",
-  "windows", "macos", "chrome or edge",
-];
 /** A price, or a way to pay (D-1029). An underscore is a letter here: `upgrade_prompt` is a name in the list of events. */
 const PAYING = String.raw`[$€£₹]\s?\d|\d\s?(USD|EUR|INR)\b|\/\s?(month|year)\b|(^|[^a-z_])(upgrade|buy|subscribe)([^a-z_]|$)`;
 const OWN = '[data-word], [data-testid="caption-editor"], [data-testid="home-card"]';
@@ -25,7 +22,7 @@ export type Faults = { wide: string[]; small: string[]; words: string[]; prices:
 /** `left`: a selector of what is not read, for a screen that says why (P492). */
 export function faultsOf(page: Page, left?: string): Promise<Faults> {
   return page.evaluate(
-    ({ words, own, excuses, paying }) => {
+    ({ words, own, excuses, paying, keeps }) => {
       const seen = (e: Element): boolean => {
         const r = e.getBoundingClientRect();
         return r.width > 0 && r.height > 0 && r.right > 0 && r.left < innerWidth && r.bottom > 0 && r.top < innerHeight && e.closest("[inert]") === null && getComputedStyle(e).visibility !== "hidden";
@@ -57,6 +54,7 @@ export function faultsOf(page: Page, left?: string): Promise<Faults> {
       }
 
       const said: string[] = [];
+      const kept = new Set<string>();
       // A price can stand in two pieces, "$" and "15": the element's text as one, too.
       const whole = new Set<string>();
       const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
@@ -64,6 +62,8 @@ export function faultsOf(page: Page, left?: string): Promise<Faults> {
         const at = n.parentElement;
         if (at === null || at.closest(`script, style, [inert], ${own}`) !== null || at.getClientRects().length === 0) continue;
         said.push(n.textContent ?? "");
+        // The section about the program on a computer keeps its words (docs/app §6.9); a price is not one of them.
+        if (at.closest("section")?.querySelector("h2")?.textContent === keeps) kept.add(n.textContent ?? "");
         const around = at.parentElement;
         for (const e of around === null || around === document.body ? [at] : [at, around]) {
           if (e.childNodes.length > 1 && e.textContent.length < 80 && e.querySelector(own) === null) whole.add(e.textContent);
@@ -76,9 +76,9 @@ export function faultsOf(page: Page, left?: string): Promise<Faults> {
       const money = new RegExp(paying, "i");
       const inOne = text.filter((s) => money.test(s));
       const prices = [...inOne, ...[...whole].filter((s) => money.test(s) && !inOne.some((one) => s.includes(one)))];
-      const found = text.flatMap((s) => words.filter((w) => new RegExp(`(^|[^a-z])${w}([^a-z]|$)`, "i").test(s)).map((w) => `"${w}" in "${s.trim().slice(0, 60)}"`));
+      const found = text.filter((s) => !kept.has(s)).flatMap((s) => words.filter((w) => new RegExp(`(^|[^a-z])${w}([^a-z]|$)`, "i").test(s)).map((w) => `"${w}" in "${s.trim().slice(0, 60)}"`));
       return { wide, small: [...new Set(small)], words: found, prices: prices.map((s) => s.trim()), excused: [...excused] };
     },
-    { words: WORDS, own: left === undefined ? OWN : `${OWN}, ${left}`, paying: PAYING, excuses: SMALL_FOR_NOW.map(({ what, selector }) => ({ what, selector })) },
+    { words: PHONE_BANNED, keeps: KEEPS_ITS_WORDS, own: left === undefined ? OWN : `${OWN}, ${left}`, paying: PAYING, excuses: SMALL_FOR_NOW.map(({ what, selector }) => ({ what, selector })) },
   );
 }

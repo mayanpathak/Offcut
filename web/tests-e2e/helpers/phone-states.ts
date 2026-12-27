@@ -23,6 +23,17 @@ type State = {
 };
 
 const SEEN_MS = 20_000;
+/** What slides in has arrived. */
+const SLID_MS = 450;
+/** What is fetched late (the brand's rows, a box on the long page) is there: its words are the same three times in a row. */
+async function stands(page: Page): Promise<void> {
+  await page.waitForLoadState("networkidle");
+  const read: string[] = [];
+  await expect(async () => {
+    read.push(await page.locator("body").innerText());
+    expect(new Set(read.slice(-3)).size === 1 && read.length > 2).toBe(true);
+  }).toPass({ timeout: SEEN_MS, intervals: [SLID_MS] });
+}
 const seen = (id: string) => async (page: Page): Promise<void> => { await expect(page.getByTestId(id).first()).toBeVisible({ timeout: SEEN_MS }); };
 const PERIOD_END = Math.floor(Date.UTC(2030, 0, 3, 12) / 1000);
 const pays = (over: object = {}): FakeSession => ({ plan: "creator", subscription: { interval: "monthly", status: "active", cancel_at_period_end: false, current_period_end: PERIOD_END, ...over } });
@@ -53,7 +64,9 @@ export const PAGES: readonly State[] = [
   { name: "Home, signed out", path: "/app", go: seen("phone-home"), only: PHONE },
   { name: "Home, Free", path: "/app", options: { session: FREE, meter: METER }, go: async (page) => { await seen("phone-home")(page); await seen("meter-line")(page); }, only: PHONE },
   { name: "the editor's address", path: "/app", go: async (page) => { await expect(page.getByRole("heading", { level: 1 })).toBeVisible({ timeout: SEEN_MS }); }, only: ["denied"] },
-  { name: "the long page", path: "/app/long", options: { session: FREE, meter: METER }, go: async (page) => { await expect(page.locator("main, [data-testid='long-page']").first()).toBeVisible({ timeout: SEEN_MS }); } },
+  // §8.9: a phone has no box for a link.
+  { name: "the long page", path: "/app/long", options: { session: FREE, meter: METER }, go: async (page) => { await seen("drop-zone")(page); await expect(page.getByTestId("link-box")).toBeAttached({ timeout: SEEN_MS }); await expect(page.getByTestId("link-box")).toBeHidden(); }, only: PHONE },
+  { name: "the long page without phone screens", path: "/app/long", options: { session: FREE, meter: METER }, go: async (page) => { await expect(page.locator("main").first()).toBeVisible({ timeout: SEEN_MS }); }, only: ["denied"] },
   { name: "the long page, the month used up", path: "/app", options: { healthz: { cloudTranscribe: true }, session: FREE, shorts: { response: {}, allowance: { long_videos_remaining: 0, this_source_granted: false } } }, go: toTheGate, only: PHONE },
   { name: "the sign-in's return without a token", path: "/auth/callback", go: seen("callback-failed") },
   { name: "the sign-in's return with a dead link", path: `/auth/callback?token=${FAKE_EXPIRED_LINK}`, go: async (page) => { await seen("callback-failed")(page); await seen("sign-in-email")(page); } },
@@ -93,6 +106,7 @@ export async function walkPages(browser: Browser, visit: Visit, check: (at: Reac
         await routeAssets(page);
         await page.goto(state.path, { waitUntil: "domcontentloaded" });
         await expect(state.go(page), `${state.name} (${visit}) is reached`).resolves.toBeUndefined();
+        await stands(page);
         await check({ page, api, visit, name: state.name });
       } finally {
         await context.close();
@@ -113,7 +127,10 @@ export async function walkClip(page: Page, visit: "app" | "chrome", answer: unkn
   const api = await installFakeApi(page, { healthz: { cloudTranscribe: true }, transcribe: { response: answer }, session: { plan: "free", freeExportsRemaining: 1 } });
   await routeAssets(page);
   await page.goto("/app", { waitUntil: "domcontentloaded" });
-  const at = (name: string): Promise<void> => check({ page, api, visit, name });
+  const at = async (name: string): Promise<void> => {
+    await page.waitForTimeout(SLID_MS);
+    await check({ page, api, visit, name });
+  };
   await page.getByTestId("choose-input").setInputFiles(genFixture("speech/speech_20s_noevents.mp4"));
   await expect(page.getByTestId("export")).toBeEnabled({ timeout: 60_000 });
   await at("the editor");

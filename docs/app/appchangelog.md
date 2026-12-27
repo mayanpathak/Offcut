@@ -766,3 +766,39 @@ The founder's yes from B4. "Stop" in the first seconds of an export took 6 to 10
 **A computer:** nothing. The tests hold that both paying functions still ask the server there, and that the batch's offer is drawn.
 
 **Tests.** New: 14 (`pricing-readers`), 4 (`phone-no-paying`), 2 (`phone-batch-prices`), 2 in `phone-overlay`, 6 in `phone.spec.ts`; the spec's other tests green on the same build. Type check and linter clean; `gate: ok`. **Real calls:** none.
+
+## Entry 50 - 2026-12-27 - P493: Phone words everywhere
+
+**No screen a phone can draw speaks of a computer any more:** no drop, click, press, browser, computer, tabs, keyboard. `phone-overlay.ts` has the last 30 or so entries, functions among them, for the screens of B7 and B8 too. The banned list is one file now (`phone-banned.ts`), read by both checks, and a little stricter than §12.5: "browser", "computer" and "reload" are out altogether.
+
+- **The copy's test** (`phone-banned.test.ts`) reads every string and the source of every function in every copy file, with a link's flag on and off; a new copy file is met by itself. What a phone never draws is a list of seven, each with its reason; one that is no longer needed fails. Seen red first: 92 places in the two runs.
+- **The drawn scan** goes with the price walk: every page and state inside the app and in a phone's Chrome, and six states around a finished clip. Red on the build before this prompt, green on this one.
+- **Texts in lists (D-1234):** the legal sections are found by their heading and only the words that change are written; the rest is always the website's own. The section "YouTube links" keeps its words.
+- **Found on the way, and cured:** the Privacy Policy and Settings told a phone to choose "On device" captions, which a phone does not have; the Refund Policy said that one cancels from the account page, which on a phone has no such button.
+- **The box for a YouTube link** still stood on the long page of a phone, greyed out, with "Links work on Windows for now."; §8.9 says a phone never sees it. A rule in `phone-shell.css` leaves it out until P503 brings the phone's own page. The scan had read the page before the box arrived: it now waits until the words stand still, and that page's state asks for the box to be hidden (seen red).
+- **Words copied when their file is imported:** looked for again over all of `web/src`, V6.10's files included: no new one is met before the boot.
+
+**For CP B, the legal sentences** (today's · the phone's):
+
+| Where | Today | On a phone |
+|---|---|---|
+| Terms, Your videos | "on your computer; when cloud captions are on, the sound of a clip is transcribed by our provider" | "on your phone; to make the captions, the sound of a video is transcribed by our provider" |
+| Terms, Plans and payment | "The plans and prices are on the home page." | "The plans and their prices are on Offcut's website." |
+| Privacy, Your video | "in your browser, on your computer, and keeps … in that browser's storage. You can remove them by clearing this site's data in your browser." | "on your phone, and keeps … in Chrome's storage on your phone. You can remove them by clearing this site's data in Chrome." |
+| Privacy, Cloud captions | "When you are signed in and "Cloud" captions are on, which is the default for an account, the sound of each clip you drop is compressed in your browser and sent" | "On a phone, captions are written in the cloud, and you sign in for them. The sound of each video you choose is compressed on your phone and sent" |
+| the same, the second paragraph | "Choose "On device" before you drop a clip, and nothing of that clip leaves your computer. Without an account, everything runs on your computer." | "On a phone, captions cannot be written without sending the sound." |
+| Privacy, What we collect today | "a random id kept in your browser" | "a random id kept on your phone" |
+| Privacy, Changes | "leaves your computer" | "leaves your phone" |
+| Privacy, clips and stock video | "stay in this browser" · "from Pixabay to your browser" | "stay on this phone" · "from Pixabay to your phone" |
+| Privacy, specific shorts | "when you press "Make shorts"" · "Stays in this browser." | "when you tap "Make shorts"" · "Stays on this phone." |
+| Privacy, the brand | "kept in this browser only" | "kept on this phone only" |
+| Refunds, Cancelling | "from your account page" | "from your account page on Offcut's website" |
+| Settings, the sound's row | "The sound of a clip, compressed, when "Cloud" captions are on" · "Choose "On device" and nothing of the clip leaves" | "The sound of a video, compressed, to write its captions" · left out |
+
+**For CP B, the ★ words beside today's:** "Free: 3 requests for shorts a month. Creator: 100." is "Shorts from a long video use your requests for the month. They come back on the 1st."; "After this one, exporting needs Creator or the start of next month." is "They come back on the 1st."; "Browser check" is "Phone check"; "The page was reloaded while new shorts were being chosen." is "Offcut was closed while new shorts were being chosen." And all of `phoneWords.account`, `usedUp`, `ask`, `signIn.captions` and `home.noCaptions`.
+
+**Decided unattended (reversible):** every sentence of the two lists above; none changes who receives what (a test counts the names).
+
+**A computer:** nothing. `phone-overlay.ts` is fetched by a phone's boot alone, and no old file changed.
+
+**Tests.** New: 7 (`phone-banned`); the 253 of `copy/` and `ui/phone/` pass; `phone.spec.ts`: its seven walks and checks green on the last build; the path from Home to a short, at both sizes, on the build before the link box's rule (whole again in P494). Type check and linter clean; `gate: ok`. **Real calls:** none.
