@@ -344,3 +344,9 @@
   color: var(--ph-on-main);
   font-weight: var(--ph-fw-button);
 }
+
+/* An app that starts shows its colour, not a line on what it checks (D-1088). A rule, not a word laid over: the landing page
+   shows the same words, and keeps them on a phone (P492, D-1232). */
+:global([data-device="phone"]) .page > .text[role="status"]:only-child:not([data-testid]) {
+  display: none;
+}

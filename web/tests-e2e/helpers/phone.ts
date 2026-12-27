@@ -16,13 +16,16 @@ const WORDS = [
   "this browser", "in your browser", "your browser", "keyboard", "shortcut", "shortcuts", "press", "pressed", "pressing", "editor window",
   "windows", "macos", "chrome or edge",
 ];
+/** A price, or a way to pay (D-1029). An underscore is a letter here: `upgrade_prompt` is a name in the list of events. */
+const PAYING = String.raw`[$€£₹]\s?\d|\d\s?(USD|EUR|INR)\b|\/\s?(month|year)\b|(^|[^a-z_])(upgrade|buy|subscribe)([^a-z_]|$)`;
 const OWN = '[data-word], [data-testid="caption-editor"], [data-testid="home-card"]';
 
 export type Faults = { wide: string[]; small: string[]; words: string[]; prices: string[]; excused: string[] };
 
-export function faultsOf(page: Page): Promise<Faults> {
+/** `left`: a selector of what is not read, for a screen that says why (P492). */
+export function faultsOf(page: Page, left?: string): Promise<Faults> {
   return page.evaluate(
-    ({ words, own, excuses }) => {
+    ({ words, own, excuses, paying }) => {
       const seen = (e: Element): boolean => {
         const r = e.getBoundingClientRect();
         return r.width > 0 && r.height > 0 && r.right > 0 && r.left < innerWidth && r.bottom > 0 && r.top < innerHeight && e.closest("[inert]") === null && getComputedStyle(e).visibility !== "hidden";
@@ -54,18 +57,28 @@ export function faultsOf(page: Page): Promise<Faults> {
       }
 
       const said: string[] = [];
+      // A price can stand in two pieces, "$" and "15": the element's text as one, too.
+      const whole = new Set<string>();
       const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
       for (let n = walk.nextNode(); n !== null; n = walk.nextNode()) {
         const at = n.parentElement;
-        if (at !== null && at.closest(`script, style, [inert], ${own}`) === null && at.getClientRects().length > 0) said.push(n.textContent ?? "");
+        if (at === null || at.closest(`script, style, [inert], ${own}`) !== null || at.getClientRects().length === 0) continue;
+        said.push(n.textContent ?? "");
+        const around = at.parentElement;
+        for (const e of around === null || around === document.body ? [at] : [at, around]) {
+          if (e.childNodes.length > 1 && e.textContent.length < 80 && e.querySelector(own) === null) whole.add(e.textContent);
+        }
       }
       for (const e of document.querySelectorAll("[aria-label], [placeholder], [title]")) {
         if (e.closest(`[inert], ${own}`) === null) said.push(e.getAttribute("aria-label") ?? "", e.getAttribute("placeholder") ?? "", e.getAttribute("title") ?? "");
       }
       const text = said.filter((s) => s.trim() !== "");
+      const money = new RegExp(paying, "i");
+      const inOne = text.filter((s) => money.test(s));
+      const prices = [...inOne, ...[...whole].filter((s) => money.test(s) && !inOne.some((one) => s.includes(one)))];
       const found = text.flatMap((s) => words.filter((w) => new RegExp(`(^|[^a-z])${w}([^a-z]|$)`, "i").test(s)).map((w) => `"${w}" in "${s.trim().slice(0, 60)}"`));
-      return { wide, small: [...new Set(small)], words: found, prices: text.filter((s) => /[$€£₹]\s?\d|\d\s?(USD|EUR|INR)\b/.test(s)), excused: [...excused] };
+      return { wide, small: [...new Set(small)], words: found, prices: prices.map((s) => s.trim()), excused: [...excused] };
     },
-    { words: WORDS, own: OWN, excuses: SMALL_FOR_NOW.map(({ what, selector }) => ({ what, selector })) },
+    { words: WORDS, own: left === undefined ? OWN : `${OWN}, ${left}`, paying: PAYING, excuses: SMALL_FOR_NOW.map(({ what, selector }) => ({ what, selector })) },
   );
 }

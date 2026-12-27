@@ -960,6 +960,7 @@ offcut/
 │   │   │   ├── features.ts            [ONLY] FeatureFlags from a Vite define (§41.3): five flags, each with a default (V6.2 adds `ai_plan` and `motion`, off: v6.2implementation D-443); `featureFlags(on, off)` for vite.config.ts (v6.1implementation D-393)
 │   │   │   ├── helper-hosts.ts        (Link release, docs/link D-784 to D-786) the Offcut Helper's three addresses on the person's own computer, its start link, the oldest version the page works with; the CSP (DC-41) and check-hosts.mjs name the same three (helper-hosts.test.ts)
 │   │   │   ├── helper-hosts.test.ts
+│   │   │   ├── pricing-readers.test.ts     (App, P492; D-1029) the five files that read a price, each with its guard; a sixth fails
 │   │   │   ├── features.test.ts       (V6.1) the defaults, OFFCUT_FEATURES_ON and _OFF, an unknown name and a name in both lists
 │   │   │   ├── sound/library-v1.json  (V6.7, P332) library version 1: each track's file (path, bytes, sha256), timing, body loudness and origin; the pack of 8 sounds and each sound's place in it; the licence note (F-10) (v6.7implementation D-732, D-733)
 │   │   │   └── entitlement-public-key.ts
@@ -1086,6 +1087,7 @@ offcut/
 │   │   │   ├── start-app.ts
 │   │   │   ├── start-phone.ts              (App, P458; docs/app Â§6.2, D-1027, D-1052) `decidePhone` before the first render, `denyPhone`, the marks of the visit, the phone's root
 │   │   │   ├── start-phone.test.ts         (App, P458) every mix of hint, platform, display mode and mark
+│   │   │   ├── phone-no-paying.test.ts     (App, P492; D-996) on a phone the two paying functions ask, count and open nothing
 │   │   │   ├── phone-video.ts              App (D-1039, D-1087): `hdrOk`; whether this phone's video hardware can play the file, asked before anything is paid for; `soundFirst` makes the sound engine first on a 32-bit phone (D-1085)
 │   │   │   ├── phone-video.test.ts         (App, P476)
 │   │   │   ├── phone-intake.ts         (App, P471; §6.5, D-992, D-1075, D-1089) the way in on a phone: held until signed in, a short one handed on, a hidden list brought back, the lost recording
@@ -1596,6 +1598,7 @@ offcut/
 │   │       │   ├── phone-brand.test.ts         (App, P488b) the row, its ways out, the bar's line on Free
 │   │       │   ├── phone-account.test.ts       (App, P491) every state of the account, one read, and the visit without phone screens
 │   │       │   ├── phone-chrome.test.ts        (App, P491) the page's name; back by the bar and by Android, also from a page opened directly
+│   │       │   ├── phone-batch-prices.test.ts  (App, P492) a finished batch with shorts left out for the month's limit: no offer on a phone
 │   │       │   ├── phone-preview-touch.test.ts  (App, P484) hit rules, snaps, one change a drag, what drops it
 │   │       │   ├── phone-export.test.ts        (App, P478) every state, the wake lock, back, Share and Save from the tap
 │   │       │   ├── phone-doors.test.ts         (App, P479) the five starts of an export, each ends on the ready screen; the used-up limit
@@ -1783,6 +1786,7 @@ offcut/
 │       ├── helpers/ssim.ts            (V6.2) the golden frames' SSIM, a copy of offcut-render/tests/common/ssim.rs (D-474)
 │       ├── helpers/plan-fixtures.ts   (V6.2) the AI plan's fixtures: the cloud answer with marker words planted, the recorded plan, the regenerated one (D-468)
 │       ├── helpers/phone.ts            (App, P481) the four checks every phone screen is held to
+│       ├── helpers/phone-states.ts     (App, P492; docs/app §14.1) every state a phone's pages can be in, for the walks of `phone.spec.ts`
 │       ├── helpers/cuts.ts            (V6.3) the cut and stitched specs' helpers: the map and cuts through the dev hooks, an export saved, frames counted, white frames found, the ffmpeg reference for check 8 (P238)
 │       ├── helpers/shorts.ts          (V6.4) the fake Director's six shorts of long_12min.mp4 (two stitched across loops), the stored rows, a short's source spans, the prepared and opened snapshots, the picker stub, the posters (P268)
 │       ├── helpers/vision.ts          (V6.5) the vision specs' helpers: the hooks, a clip framed by the product's own pass, the crop at a time of the recording, each fixture's recipe, the face's own place read by the detector alone, the identity run and the long run on a build; (P287) the stored rows and paths of a list, a file of the browser's storage, a long job started, every short framed, the posters settled, the poster run

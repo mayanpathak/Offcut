@@ -42,6 +42,29 @@ describe("layPhoneWords", () => {
   });
 });
 
+describe("the anonymous events Settings names (P492)", () => {
+  it("each lands on the event of its name, and the others keep their words", async () => {
+    const { layPhoneWords, phoneEvents, messages } = await fresh();
+    const { ANALYTICS_EVENT_DOCS } = await import("../gen/api");
+    const before = ANALYTICS_EVENT_DOCS.map((doc) => ({ ...doc }));
+    layPhoneWords();
+    expect(ANALYTICS_EVENT_DOCS).toEqual(before.map((doc) => ({ ...doc, description: phoneEvents[doc.name] ?? doc.description })));
+    const drawn = ANALYTICS_EVENT_DOCS.map((doc) => `${messages.settings.events[doc.name]} ${doc.description}`).join(" ");
+    expect(drawn).not.toMatch(/upgrade|\bplan is\b|\$/iu);
+  });
+});
+
+describe("the landing page (P492, D-1232)", () => {
+  it("a phone's ordinary Chrome keeps its words, and the two of the browser check", async () => {
+    const { layPhoneWords, messages } = await fresh();
+    const landing = await import("./landing");
+    const said = () => JSON.stringify([messages.landing, messages.capability, landing], (_name, value: unknown) => (typeof value === "function" ? (value as () => unknown).toString() : value));
+    const before = said();
+    layPhoneWords();
+    expect(said()).toBe(before);
+  });
+});
+
 describe("layOver", () => {
   it("refuses a name the copy does not have, and a word of another kind", async () => {
     const { layOver } = await fresh();

@@ -16,6 +16,7 @@ import { X } from "../icons";
 import { IconButton } from "../primitives/IconButton";
 import styles from "../styles/components.module.css";
 import editor from "../styles/editor.module.css";
+import { pricesHidden } from "../../usecases/start-phone"; // App (P492, D-1029)
 
 type Failure = Extract<LinkOutcome, { ok: false }>;
 
@@ -114,9 +115,11 @@ function EmailEntry() {
         void send(email);
       }}
     >
+      {pricesHidden() ? null : (
       <p className={styles.notice} data-testid="sign-in-limits">
         {messages.signIn.limits(LIMITS.FREE_EXPORTS_PER_MONTH, PRICES_USD.creatorMonthly)}
       </p>
+      )}
       <label className={styles.label} htmlFor={emailId}>
         {messages.signIn.emailLabel}
       </label>

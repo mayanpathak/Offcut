@@ -12,12 +12,14 @@ import { Check } from "../icons";
 import landing from "../styles/landing.module.css";
 import styles from "../styles/landing-sections.module.css";
 import { Chip, CtaLink, Eyebrow, useRise } from "./parts";
+import { landingPricesHidden } from "../../usecases/start-phone"; // App (P492, D-1051)
 
 const CHECK_SIZE = 16;
 
 export function Pricing({ appPath }: { appPath: string }) {
   const pricing = messages.pricing;
   const rise = useRise();
+  if (landingPricesHidden()) return null; // App (D-1051): inside the app only
   return (
     <section className={landing.section} id="pricing" aria-labelledby="pricing-heading" data-testid="pricing">
       <div className={landing.container}>

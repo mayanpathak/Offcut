@@ -16,6 +16,7 @@ import { startCheckout } from "../../usecases/start-checkout";
 import { dismissUpgrade } from "../../usecases/start-export";
 import { Button } from "../primitives/Button";
 import styles from "../styles/components.module.css";
+import { pricesHidden } from "../../usecases/start-phone"; // App (P492, D-1029)
 
 type Status = { kind: "idle" } | { kind: "opening"; offer: Offer } | { kind: "failed"; code: ErrorCode };
 
@@ -103,6 +104,7 @@ export function UpgradePrompt() {
   const atLimit = useExportStore((state) => state.gate === "upgrade");
   const offered = useExportStore((state) => state.upgradeOffer);
   const exportId = useExportStore((state) => state.exportId);
+  if (pricesHidden()) return null; // App (D-1029)
   if (!atLimit && !offered) {
     return null;
   }

@@ -747,3 +747,22 @@ The founder's yes from B4. "Stop" in the first seconds of an export took 6 to 10
 **Decided unattended (reversible):** past due says only "Your last payment did not go through."; after the download "Your file is ready. Your phone may ask where to save it.", true whatever is answered; the deletion's words speak of this phone. All words of `phoneWords.account` are on the ★ list.
 
 **Tests.** New: 11 (`phone-account`) and 14 (`phone-chrome`); the phone's 210 pass; `phone.spec.ts` green at 360 and 412 px, with a new step: Home, account, the question, Terms, back twice, and the fixed word is still there. Pictures at both sizes. Type check and linter clean; `gate: ok`. **Real calls:** none. **Owed on the real phone:** the pages' slide, the download's question (P495).
+
+## Entry 49 - 2026-12-27 - P492: No price anywhere
+
+**On a phone no price can be reached,** in the app or in Chrome, but for the landing page in ordinary Chrome, which keeps its price cards. The guards stand where §15.2 has them: `UpgradePrompt`, `AllowanceOffers`, the price line of the sign-in form, and `Pricing` (inside the app only). `startCheckout` and `openBillingPortal` answer before anything is counted, asked or opened.
+
+- **A source test** finds the files that read a price, however they write it, and holds them to the five that are guarded. Tried with a sixth file: red.
+- **The walk** (`helpers/phone-states.ts`, three tests in `phone.spec.ts`): every page and its states inside the app, in ordinary Chrome, and in a visit whose phone screens failed to load; and six states around a finished clip. The price check now sees "/month", "/year", "Upgrade", "Buy", "Subscribe", and a price in two pieces.
+- **Seen red** without the guards: the account and the sign-in in one build; the month used up on the long page, and the landing page inside the app, in another.
+- **Found by it:** Settings names an anonymous event "Upgrade prompt". On a phone it says what the event means there (D-1233).
+- **The landing page** in a phone's Chrome against `b328309`'s build, screen by screen at 360 and 412 px: its 464 elements have the same places, colours and words, but for one line, "Your browser can do this." The founder keeps it (D-1232). The rest is the same to the pixel, as far as Chrome is the same twice: either build against itself now and then differs on one screen too, unseen by the eye.
+- **Cured on the way:** the phone's word list blanked "Checking your browser…" on the landing page too, and the page moved when the answer came. The app's own start hides that line by a rule now, and a test holds that no word of the landing page is laid over.
+
+**Not reached in a browser, tested by itself:** the finished batch with shorts left out (`phone-batch-prices`); it takes minutes of real exports, and B8 walks it. A visit without phone screens takes no video on a phone, so it has no clip to walk around.
+
+**To know:** the closed export files still count an "upgrade prompt shown" from a phone, where none is drawn.
+
+**A computer:** nothing. The tests hold that both paying functions still ask the server there, and that the batch's offer is drawn.
+
+**Tests.** New: 14 (`pricing-readers`), 4 (`phone-no-paying`), 2 (`phone-batch-prices`), 2 in `phone-overlay`, 6 in `phone.spec.ts`; the spec's other tests green on the same build. Type check and linter clean; `gate: ok`. **Real calls:** none.

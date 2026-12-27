@@ -15,6 +15,7 @@ import type { TranscribeResponse } from "../src/gen/api";
 import { type FakeApi, installFakeApi } from "./helpers/fake-api";
 import { genFixture, patient, routeAssets } from "./helpers/fixtures";
 import { faultsOf, SMALL_FOR_NOW } from "./helpers/phone";
+import { type Visit, walkClip, walkPages } from "./helpers/phone-states";
 import { LOOK_PLAN_ANSWER, PLAN_ANSWER } from "./helpers/plan-fixtures";
 
 const CLIP = genFixture("speech/speech_60s_portrait.mp4");
@@ -195,4 +196,51 @@ test("each of the four checks sees what it is for", async ({ page }) => {
   expect((await faultsOf(page)).words).toHaveLength(2);
   await wrong("<p>Only $15 a month</p>");
   expect((await faultsOf(page)).prices).toEqual(["Only $15 a month"]);
+  for (const paying of ["Creator, 15/month", "or 144 / year", "Upgrade", "Buy it now", "Subscribe"]) {
+    await wrong(`<p>${paying}</p>`);
+    expect((await faultsOf(page)).prices, paying).toEqual([paying]);
+  }
+  await wrong("<p><b>$</b><span>15</span></p>");
+  expect((await faultsOf(page)).prices).toEqual(["$15"]);
+  await wrong("<p>Any subscription is cancelled. 3 exports a month. <code>upgrade_prompt</code></p>");
+  expect((await faultsOf(page)).prices).toEqual([]);
+});
+
+/** In a visit without phone screens the words are a computer's, and its list of the anonymous events names one "Upgrade prompt". */
+const EVENTS = '[data-testid="analytics-events"]';
+const toPay = (api: FakeApi) => api.requests.filter(({ path: at }) => at.startsWith("/billing/"));
+
+/** P492: no price and no way to pay, on every page and in every state of it. M6 and M8 run it again. */
+for (const visit of ["app", "chrome", "denied"] as const satisfies readonly Visit[]) {
+  test(`no price on any page: ${visit}`, async ({ browser }) => {
+    test.setTimeout(patient(180_000));
+    const reached = await walkPages(browser, visit, async ({ page, api, name }) => {
+      expect.soft((await faultsOf(page, visit === "denied" ? EVENTS : undefined)).prices, name).toEqual([]);
+      expect.soft(toPay(api), name).toEqual([]);
+    });
+    expect(reached).toBeGreaterThan(15);
+  });
+}
+
+/** A visit without phone screens takes no video at all on a phone, so there is no clip to walk around. */
+for (const visit of ["app", "chrome"] as const) {
+  test(`no price around a finished clip: ${visit}`, async ({ page }) => {
+    test.setTimeout(patient(120_000));
+    const names: string[] = [];
+    await walkClip(page, visit, ANSWER, async ({ api, name }) => {
+      names.push(name);
+      expect.soft((await faultsOf(page)).prices, name).toEqual([]);
+      expect.soft(toPay(api), name).toEqual([]);
+    });
+    expect(names.length).toBe(6);
+  });
+}
+
+test("a phone's ordinary Chrome keeps the landing page's prices", async ({ page }) => {
+  await installFakeApi(page);
+  for (const address of ["/", "/no/such/page"]) {
+    await page.goto(address, { waitUntil: "domcontentloaded" });
+    await expect(page.getByTestId("pricing")).toContainText("$15/month");
+    await expect(page.getByTestId("capability-line")).toHaveText("Your browser can do this.");
+  }
 });

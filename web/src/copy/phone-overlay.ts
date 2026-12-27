@@ -17,6 +17,7 @@ import { planCopy, planFoundLines, planKindNames } from "./plan";
 import { shortsCopy } from "./shorts";
 import { soundCopy } from "./sound";
 import { transcriptionCopy } from "./transcription";
+import { ANALYTICS_EVENT_DOCS } from "../gen/api";
 
 type Overlay<T> = {
   readonly [K in keyof T]?: T[K] extends string
@@ -58,8 +59,6 @@ const COPY = {
 
 export const phoneOverlay: Overlay<typeof COPY> = {
   messages: {
-    // An app that starts shows its colour, not a line on what it checks (§5a of B3; D-1088).
-    capability: { checking: "" },
     // D-1031: only the captions' failure has this code on a phone, which never downloads the model.
     errors: {
       E_MODEL_DOWNLOAD: {
@@ -91,6 +90,8 @@ export const phoneOverlay: Overlay<typeof COPY> = {
       sentBody: (email) => `We sent a sign-in link to ${email}. Open the link on this phone.`,
     },
     editor: { saved: "Saved" },
+    // P492 (D-1029): a phone offers no plan, but the event is still sent there; what it says is what it means there.
+    settings: { events: { upgrade_prompt: "Free exports" } },
     captions: { hint: "Tap any word to fix it." },
     blockers: {
       B_UNSUPPORTED: "This phone cannot run Offcut, so it cannot take a video.",
@@ -161,6 +162,11 @@ export const phoneOverlay: Overlay<typeof COPY> = {
 /** The body of a legal page's section, found by its heading: a section that is not in this build is passed over. */
 export const phoneLegal: Partial<Record<LegalDoc, Readonly<Record<string, readonly string[]>>>> = {};
 
+/** What Settings says about an anonymous event, found by the event's own name: the list is made from the server's (P492). */
+export const phoneEvents: Partial<Record<(typeof ANALYTICS_EVENT_DOCS)[number]["name"], string>> = {
+  upgrade_prompt: "That the month's free exports were used up, or that a free export was made, and whether you closed what was said about it.",
+};
+
 /** Three copies are spread into `messages` when that file is imported, so what is laid over them is laid there too. */
 const SPREAD: readonly (readonly [from: object | undefined, into: object])[] = [
   [phoneOverlay.planFoundLines, messages.feed.eventFound],
@@ -193,6 +199,9 @@ export function layPhoneWords(): void {
     if (from !== undefined) {
       layOver(into, from);
     }
+  }
+  for (const doc of ANALYTICS_EVENT_DOCS as readonly { name: keyof typeof phoneEvents; description: string }[]) {
+    doc.description = phoneEvents[doc.name] ?? doc.description;
   }
   for (const [doc, bodies] of Object.entries(phoneLegal) as [LegalDoc, Readonly<Record<string, readonly string[]>>][]) {
     for (const section of messages.legal.docs[doc].sections as { heading: string; body: readonly string[] }[]) {

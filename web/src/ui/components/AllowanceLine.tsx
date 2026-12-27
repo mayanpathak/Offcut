@@ -14,6 +14,7 @@ import type { AllowanceLine } from "../../state/source-store";
 import { startCheckout } from "../../usecases/start-checkout";
 import { Button } from "../primitives/Button";
 import styles from "../styles/components.module.css";
+import { pricesHidden } from "../../usecases/start-phone"; // App (P492, D-1029)
 
 /** The line's words, or `null` when there is none (Creator, not read yet, or unreadable). */
 export function allowanceText(line: AllowanceLine | null): string | null {
@@ -58,6 +59,7 @@ function statusText(status: Status): string {
 /** F-12 A's "Upgrade": V6's two offers, each to the merchant's checkout, counted as at the limit. */
 export function AllowanceOffers() {
   const [status, setStatus] = useState<Status>({ kind: "idle" });
+  if (pricesHidden()) return null; // App (D-1029)
   const { monthly, annual } = messages.upgrade;
   const choose = (offer: Offer) => {
     if (status.kind === "opening") {
