@@ -14838,3 +14838,19 @@ The two are `look-identity.spec.ts`' cases that compare `dist-look` with `dist-v
 **Found on the way.** The first run of the gate's proof used the name `probe.rs`, which `offcut-mp4` has: it was emptied, and restored from git before anything else (unchanged against the base). The script now stops if a name exists. V6.10's kit used the test address `n1-creator@offcut.test`, which the Android session uses too: it was Free for under a second and is Creator again; this kit has its own, `v611@offcut.test`.
 
 **Tests.** `gate: ok`. No code changed. `ALLOW` rows: none. Batch: B1; pre-answers used: the five room photos, "yes, during this batch". Decided unattended: none.
+
+## Entry 539 - 2026-12-27 - V6.11 P565: The two flags, the test build, the words' file
+
+**What changed.** `new_background` and `words_behind` exist, off (D-1160). A build that turns either on without `finished_look` stops, with the flag's name in the message; neither needs the other. `pnpm build:e2e:room` makes `web/dist-room/` (the brand build's flags and both new ones). Two test projects: `media-room` (`background.spec.ts`, `behind.spec.ts`, not written yet; port 4186, `dist-room`) and `media-room-off` (`background-off.spec.ts`; port 4185, `dist-brand`, the flags that are live today). `copy/background.ts` holds every sentence of plan §9.1, §10.1 to §10.6 and §14, as drafts until CP 2; nothing imports it. `eslint.background.js` stands empty, handed on by `eslint.layers.js`. Nothing reads the flags yet.
+
+**Never on a server that was already there.** 4186's server is never reused. 4185 is shared with the brand's project, whose server may be: before a run that names `media-room-off` the config compares what answers there with `dist-brand/index.html`, byte for byte. Tried: another page on 4185, and the run stops before a test; nobody there, and it goes on; the brand's own project is as before.
+
+**The built flags, read in the bundle of `web/dist-room/`:** all 18 on: `cloud_transcribe`, `long_video`, `high_res`, `ai_plan`, `motion`, `cuts`, `opus_audio`, `director`, `vision`, `finished_look`, `music`, `link_source`, `layers`, `stock_broll`, `shorts_control`, `brand_kit`, `new_background`, `words_behind`. The defaults beside them have both new ones off.
+
+**Differences from the plan.** None. The privacy page's own sentence (§14) is P593's.
+
+**DC lines.** DC-94 (the flag list of `features.test.ts`). **`ALLOW` rows:** 1, the one literal that lists every flag (D-1160).
+
+**Tests.** `features.test.ts`: 17 passed, 3 of them new. The type checks of the page and of the browser tests, `eslint`: clean. The build: exit 0, its key unset afterwards. `gate: ok`.
+
+**Batch:** B1. Decided unattended: none. Open: nothing. Found, not fixed: nothing.

@@ -932,6 +932,7 @@ offcut/
 │   ├── eslint.layers.js               (V6.8, P396; V6.9, P440) the lint edges of the B-roll's files, added to eslint.sound.js' and eslint.link.js' lists and given out again, so that eslint.config.js (at the line limit) changes in one line; from V6.9 it also hands on eslint.control.js' edges
 │   ├── eslint.control.js              (V6.9, P440, P442; v6.9implementation §4) the lint edges of the control's files (`controlPolicies`): `ask-shorts.ts` to the three helpers of `request-shorts.ts`, to `reasonNotToAsk`, `meterOn`, `readMeter`, `wishRest` and `sentenceRange`; `direct-source.ts` to `ask-shorts.ts`. Handed on by eslint.layers.js, so eslint.config.js does not change
 │   ├── eslint.brand.js                (V6.10, P544 on; v6.10implementation §15.2) the lint edges of the brand's files (`brandPolicies`), spread into the layer policies by eslint.layers.js, each added by its prompt
+│   ├── eslint.background.js           (V6.11, P565 on; v6.11implementation §15.2) the lint edges of the background's files (`backgroundPolicies`), spread into the layer policies by eslint.layers.js, each added by its prompt
 │   ├── vercel.json                    [ONLY] response headers and /api rewrite
 │   ├── LICENSES.md                    licences of shipped assets: Inter (OFL-1.1), Lucide icons (ISC) (v4implementation D-180)
 │   ├── public/
@@ -970,6 +971,7 @@ offcut/
 │   │   │   ├── meter.ts               (V6.9, P429) the meter's words, loaded with the flag off too: the hours of video's failure card (D-917)
 │   │   │   ├── control.ts             (V6.9, P438; v6.9implementation §12) the words of the control over which shorts a long video gives; loaded only with `shorts_control` on
 │   │   │   ├── brand.ts               (V6.10, P547; v6.10implementation §10.1 to §10.3, §14) the words of the person's brand; loaded only with `brand_kit` on
+│   │   │   ├── background.ts          (V6.11, P565; v6.11implementation §9.1, §10.1 to §10.6, §14) the words of the new background and of the title behind the head: drafts until CP 2; loaded only with `new_background` or `words_behind` on
 │   │   │   ├── plan.ts                (V6.2) the AI plan's, the extras' and Enhance's words, imported by messages.ts (v6.2implementation §12, D-491)
 │   │   │   ├── plan.test.ts           (V6.2) which line each fallback and each failed regeneration shows; the settings line names DeepSeek and promises no keeping
 │   │   │   ├── plan-look.test.ts      (V6.6b) the eleven kinds' names in the visuals list; a row's first label, or none
