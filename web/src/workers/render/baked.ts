@@ -1,9 +1,16 @@
-// V6.11 (P577; §6.5): the facts and the files of a short with a new background, as today's code reads a short's. Pure.
+// V6.11 (P577, P578; §6.5): the facts, the files, the frame keys and the edit of a short with a new background, as
+// today's code reads a short's. Pure.
 // They stand here because only `workers/` and `gen/` may make a value of a unit type.
 
-import type { ClipInfo, DurMs, Px, SourceMs } from "../../gen/domain";
+import type { ClipInfo, DurMs, EditState, FaceZone, FrameKey, Px, SourceMs } from "../../gen/domain";
+import type { Place } from "../bake/bake-protocol";
 import { BAKED } from "../bake/look-numbers";
 import type { ShortMedia } from "../protocol";
+
+/** What a session of a short with a new background opens in place of its recording. `source`: the recording as it is shown, in pixels. */
+export type Baked = { clipInfo: ClipInfo; media: ShortMedia; place: Place; source: { w: number; h: number } };
+/** Why the own room is drawn although a background is on: no Creator plan now, or its files cannot be opened. */
+export type Owed = "plan" | "gone";
 
 /** The finished files' facts: upright, their own size and codec; the sound and the length stay the recording's. */
 export function bakedClipInfo(original: ClipInfo, codec: string): ClipInfo {
@@ -22,4 +29,26 @@ export function bakedParts({ assembly, partFiles }: ShortMedia, paths: readonly 
 export function wholePart({ duration }: ClipInfo, path: string): ShortMedia {
   const [start, end] = [0 as SourceMs, Number(duration) as SourceMs];
   return { assembly: { source_duration: Number(duration) as DurMs, parts: [{ src: { start, end }, role: "whole" }] }, partFiles: [{ covers: { start, end }, starts_at: start, path }] };
+}
+
+/** The face of `zone` where the place puts it: shares of the finished picture's height, held inside it, as one share outside would throw away the whole path. A face above or below the picture is none. */
+function bakedZone({ eyes_y, mouth_y, height }: FaceZone, { place: { s, foot }, source: { h } }: Baked): FaceZone | null {
+  const row = (share: number): number => 1 - ((foot - share * h) * s) / BAKED.h;
+  const isOutside = (share: number): boolean => share < 0 || share > 1;
+  const [eyes, mouth] = [row(eyes_y), row(mouth_y)];
+  if (isOutside(eyes) && isOutside(mouth)) {
+    return null;
+  }
+  const held = (share: number): number => Math.min(1, Math.max(0, share));
+  return { eyes_y: held(eyes), mouth_y: held(mouth), height: held((height * h * s) / BAKED.h) };
+}
+
+/** The recording's keys as the finished picture's: always the whole of it, with the face where it now is (D-1174, D-1175). */
+export function bakedKeys(keys: readonly FrameKey[], baked: Baked): FrameKey[] {
+  return keys.map(({ at, cut, zone }) => ({ at, cx: 0.5, cut, layout: { kind: "single" }, zone: zone === null ? null : bakedZone(zone, baked) }));
+}
+
+/** `edit` as a session draws it: a finished picture has nothing beside it to move to. The same object when nothing is baked. */
+export function drawnIn({ baked }: { baked?: Baked }, edit: EditState): EditState {
+  return baked === undefined ? edit : { ...edit, crop_offset: 0 };
 }

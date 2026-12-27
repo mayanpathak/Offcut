@@ -1082,6 +1082,10 @@ offcut/
 │   │   │   ├── run-pipeline.ts
 │   │   │   ├── run-pipeline.test.ts
 │   │   │   ├── pipeline-steps.ts      (V6.3) steps 11 to 14 as `processPrepared`, moved from run-pipeline.ts (v6.3implementation D-550); V6.7 P359: withShortHook before setPlan; V6.7 P358/P362b: openAtSpeech, and P359's short hook (`withShortHook`), for a short whose edit has the look (`effectiveLook`)
+│   │   │   ├── opened-as.ts           (V6.11, P578; §6.5) the doors' only way to a new background: what fails or does not load opens the clip as today; the second try without a damaged file
+│   │   │   ├── opened-as.test.ts      (V6.11, P578) a file that does not load; damaged, held by another tab, busy
+│   │   │   ├── drawn-media.ts         (V6.11, P578; D-1170, D-1212) what a session opens: the original, or the finished files of the new background
+│   │   │   ├── drawn-media.test.ts    (V6.11, P578) on, off, gone, cut short, failed once; a dropped clip as one part
 │   │   │   ├── pipeline-cuts.test.ts  (V6.3) cuts in the pipeline: the flag on, the whole path off (F-10), F-11's merged plan, Regenerate; V6.7 P358/P362b: a short opens on its first word, and its rules plan takes its title as the hook, with the look only, not when its edit has none
 │   │   │   ├── transcribe-cloud.ts    (cloud transcription) the only use-case that sends audio (D-372)
 │   │   │   ├── transcribe-cloud.test.ts
@@ -1463,6 +1467,7 @@ offcut/
 │   │   │   ├── render/source-position.ts  (V6.3) recording time → source time, through the Assembly (INV-27)
 │   │   │   ├── render/source-position.test.ts  (V6.3) the session's position asked; cuts and stitches as recording joins
 │   │   │   ├── render/baked.ts              (V6.11, P577; §6.5) the facts and the files of a short with a new background, in the form of today's short; a dropped clip as one part
+│   │   │   ├── render/baked.test.ts         (V6.11, P578) keys, facts, files; on the real render module: captions and a number card off the face at the strongest zoom; the originals held; damaged and gone files
 │   │   │   ├── render/preview-job.ts        play, pause, seek, clock, the resize rule (D-148, D-149, D-150); (V6.4) `drawPoster` (D-586)
 │   │   │   ├── render/sound-cues.ts       (V6.7, P339) `soundCues` (D-745): the kept sound cues of the open session's scene (`RenderSession::sound_cues`), numbers and ids only; none with no session or scene
 │   │   │   ├── render/text-top.ts         (V6.7, P361, F3) `readTop`: the clip's text.json read at every `setScene` under the look, as `textTop` in the scene kept; another version, not a number or out of range is no cut

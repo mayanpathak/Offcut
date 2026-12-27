@@ -43,6 +43,8 @@ import { withShortHook } from "../state/short-hook";
 import { choosePlan, startPlan, storedPlanOnly } from "./choose-plan";
 // V6.5 (D-641): the clip's vision pass, beside its plan.
 import { type Framing, startFraming } from "./frame-clip";
+// V6.11 (P578): what the session opens.
+import { type OpenedAs, openDrawn } from "./opened-as";
 import { holdVoice, programOn, voiceOf } from "./voice-program";
 // V6.6b (D-673): the edit as this build draws it.
 import { drawnEdit, effectiveLook } from "./look-defaults";
@@ -308,7 +310,9 @@ async function prepared(
   const sceneStartedAt = performance.now();
   run.sessionOpened = true;
   // V6.3 (§12.5, P233): a short's session reads its part files.
-  answered(await pool.render.openSession({ clipId, clipInfo, ...(p.short !== undefined && { short: p.short }) }), run.stage, signal);
+  // V6.11 (P578, D-1174): a new background's finished files, when the clip has one. With both flags off, the call of before.
+  const open = (as: OpenedAs) => pool.render.openSession({ clipId, clipInfo, ...(p.short !== undefined && { short: p.short }), ...as });
+  answered(await (FEATURES.new_background || FEATURES.words_behind ? openDrawn(clipId, clipInfo, open) : open({})), run.stage, signal);
   const events = answered(await pool.render.detect({ transcript, prosody }), run.stage, signal);
   for (const event of events) {
     const displayTo = displayToOf(event);

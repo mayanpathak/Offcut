@@ -15189,3 +15189,34 @@ A job cancelled on the long page removes its shorts by the same function as anot
 **Tests.** `room-files.test.ts` 40, new. There is no test file of `clips-repo` alone; the persistence tests that go through it, again. Type check, linter: clean. `gate: ok`.
 
 **Batch:** B1. Open: nothing.
+
+## Entry 553 - 2026-12-28 - V6.11 P578: A baked short opens
+
+D-1170 (its last part), D-1174, D-1175, D-1212, plan §6.5. A short whose new background is made opens with it, in the preview, the style cards and the list's picture. Everything else keeps the recording's values.
+
+- **`usecases/drawn-media.ts`** decides what a session opens: the finished files when a background is on and every file is there with its size, else the original, with `owed: "gone"`. It says so to `state/background-store.ts` at every opening.
+- **`usecases/opened-as.ts`** is the two doors' only way to it (`pipeline-steps.ts` step 12, "Reload preview"). It is loaded when it is needed; if it does not load or fails, the short opens as today. A finished file that does not open is opened once more without it; **never** when another tab holds the short, nor when the worker was not free.
+- **The render worker** opens the finished files in place of the recording's and holds the recording's files beside them until the session is closed. The frame keys become the finished picture's (`bakedKeys`): the whole picture, the eyes and the mouth where the place puts them. No cut above subtitles, no moved crop.
+- A picture that cannot be decoded marks its background: "Reload preview" then opens the original.
+- The hook `bakeRoom` opens the clip after the record is written, and marks the list's picture as old. New: `roomShown`.
+
+**With both flags off** the two doors make the call of before, with the same members.
+
+**In the browser** (test build, Chrome):
+
+| Step | Result |
+|---|---|
+| **A dropped clip opens as one part** (plan §1A said "not run") | yes: 14.4 s, the real "Faster" cutter, 37.5 to 37.8 s from the call to the end |
+| Shorts of one and of two part files | open, play, pause; opened again after a reload |
+| Captions in three places, person at 1.72 | on the chest, under the chin, each time. At 1.25 the mouth lies low and they go above the eyes, as today's rule says |
+| The four style cards; the list's picture | with the new background |
+| A second tab opens the same short | refused as today; the first is not disturbed |
+| A file damaged at its start | the original, at once, no failure shown |
+| A file damaged in its pictures | today's sentence; "Reload preview" opens the original |
+| Nothing baked: three shorts of the base, both flags on | 578 drawing lists, 0 differ |
+
+**As read.** `text-top.test.ts` and `background-store.test.ts` of plan §12: what they were to hold is in `baked.test.ts` (no cut above subtitles, on the real worker) and `drawn-media.test.ts`. `behind` in the store comes with its prompt (P601).
+
+**Tests.** `baked.test.ts` 17, `drawn-media.test.ts` 12, `opened-as.test.ts` 7, new. `baked.test.ts` gives the real render module what `bakedKeys` makes: with a fault put in on purpose 3 fail; without keys the number card is on the face, and the check sees it. Without the `catch`, 2 of `opened-as.test.ts` fail. The existing tests of the changed files: 255 with those. Type check, linter: clean. `gate: ok`.
+
+**Batch:** B1. Open: a soft dark edge round dark hair cut from a dark wall with "Faster", for CP 1.

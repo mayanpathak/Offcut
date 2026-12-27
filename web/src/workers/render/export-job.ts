@@ -30,6 +30,8 @@ import type { ExportStageTimes } from "../protocol";
 import type { PartDemuxer } from "../../wasm/load-render";
 import type { Join } from "./source-position";
 import type { SourceMediaReader } from "./video-source";
+// V6.11 (P578).
+import type { Baked, Owed } from "./baked";
 import { CANCELLED, type JobContext, WorkerFailure } from "../rpc-worker";
 import { runExport } from "./export-loop";
 import { OpfsSink } from "./opfs-sink";
@@ -70,6 +72,9 @@ export type Session = {
   joins: Join[];
   /** V6.3 (P230): a short's other part files, open, by path; their handles are closed with the session. */
   parts: Map<string, { demuxer: PartDemuxer; handle: FileSystemSyncAccessHandle }>;
+  /** V6.11 (P578, D-1174): the new background that is open in place of the recording; or why the own room is, although one is on. */
+  baked?: Baked;
+  owed?: Owed;
 };
 
 /** What the scene was last built from, without its profile: the export switches to it and back. */

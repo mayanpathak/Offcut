@@ -53,6 +53,14 @@ ALLOW=(
   # P569: the one file of the bake that fetches, the tool from our own address
   'web/eslint.layers.js|^/\*\* P402 \(D-864, DC-49\): the one file that asks Pixabay.s file host\. \*/$'  # D-1181
   'web/eslint.layers.js|^export const LINK_FETCH_FILES = \[\.\.\.FETCH_FILES_BEFORE, "src/net/stock\.ts"\];$'  # D-1181
+  # P578: what a session opens (plan 15.2, "Lines that change"); with the flags off each does what the old line did
+  'web/src/workers/protocol.ts|^  openSession\(p: \{ clipId: ClipId; clipInfo: ClipInfo; short\?: ShortMedia \}\): Promise<void>;$'  # D-1174
+  'web/src/workers/render.worker.ts|^async function openSession\(p: \{ clipId: ClipId; clipInfo: ClipInfo; short\?: ShortMedia \}\): Promise<void> \{$'  # D-1174
+  'web/src/workers/render.worker.ts|^    const framed = p\.frame === undefined \|\| p\.frame\.length === 0 \? \{\} : \{ frame: p\.frame \};$'  # D-1174
+  'web/src/workers/render.worker.ts|^    const textTop = LOOK_ON && openClip !== undefined \? await readTop\(openClip\) : undefined;$'  # D-1174
+  'web/src/workers/render.worker.ts|^    const kept = atCatalog\(\{ transcript: p\.transcript, plan: p\.plan, edit: p\.edit, timeMap: p\.timeMap, \.\.\.applied, \.\.\.framed, \.\.\.text \}\);$'  # D-1174
+  'web/src/usecases/pipeline-steps.ts|^  answered\(await pool\.render\.openSession\(\{ clipId, clipInfo, \.\.\.\(p\.short !== undefined && \{ short: p\.short \}\) \}\), run\.stage, signal\);$'  # D-1174
+  'web/src/usecases/control-preview.ts|^    answered\(await whenReleased\(\(\) => pool\.render\.openSession\(\{ clipId, clipInfo, \.\.\.media \}\)\)\);$'  # D-1174
 )
 
 # additive_only <file> <what the failure line calls it>: the file may differ

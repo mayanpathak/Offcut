@@ -49,6 +49,7 @@ import type { FaceBox, FrameKey } from "../gen/domain";
 import type { StyleId } from "../gen/domain";
 // V6.6b (QT30): the codec an unconvertible file is named by.
 import type { VideoCodec } from "../gen/domain";
+import type { Baked, Owed } from "./render/baked";
 
 export type { FailureStage } from "../gen/domain";
 export type { Asked, AskedCheck, AskedRequest, AskedRequestInput, AskedValidateInput, LeftOut } from "./protocol-control";
@@ -369,7 +370,8 @@ export interface RenderWorkerApi {
    * `SourceMedia` (files that do not hold every part fail `E_INTERNAL`
    * `PartFiles`); without it, the clip's own file, as before.
    */
-  openSession(p: { clipId: ClipId; clipInfo: ClipInfo; short?: ShortMedia }): Promise<void>;
+  // V6.11 (D-1174): with `baked`, its media in place of the recording's; `owed`: why the own room is drawn instead.
+  openSession(p: { clipId: ClipId; clipInfo: ClipInfo; short?: ShortMedia; baked?: Baked; owed?: Owed }): Promise<void>;
   /** With `wordEdits`, the events of the transcript as edited (a replace-all, D-175). */
   detect(p: { transcript: Transcript; prosody: Prosody; wordEdits?: Record<number, string> }): Promise<DetectedEvent[]>;
   redetectSentence(p: { sentence: SentenceIdx; wordEdits: Record<number, string> }): Promise<DetectedEvent[]>;

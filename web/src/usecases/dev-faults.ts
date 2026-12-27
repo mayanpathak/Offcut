@@ -483,6 +483,9 @@ import cutout from "../config/models/cutout.json";
 import { reloadPreview } from "./control-preview";
 // V6.11 (P577): the record of a new background, and the finished files' facts.
 import * as roomFiles from "../persistence/room-files";
+import * as shortsRepo from "../persistence/shorts-repo";
+import { useBackgroundStore } from "../state/background-store";
+import { useShortsStore } from "../state/shorts-store";
 import type { WallRef } from "../persistence/room-files";
 import { bakedClipInfo, bakedParts, wholePart } from "../workers/render/baked";
 import { type BakeAnswer, type BakeFailure, type BakePart, type BakeProgress, type BakeResult, type CutFiles, type Cutter, type Light, makeBakeWorker, type Place, runBake, type Tool, type WallAsk } from "../workers/bake/bake-protocol";
@@ -540,35 +543,33 @@ async function bakeParts(clipId: ClipId): Promise<BakePart[]> {
 
 type RoomRun = { result: BakeResult | { failed: BakeFailure }; ms: number; last: BakeProgress | undefined };
 
-/** One job on a clip's own files, the preview closed for it and opened again. `cancelAt`: a cancel once so many pictures of `stage` are done. */
+/** One job on a clip's own files, the preview closed for it; its caller opens it again. `cancelAt`: a cancel once so many pictures of `stage` are done. */
 async function roomJob(ask: Parameters<typeof runBake>[0], o: { stage: BakeProgress["stage"]; cancelAt?: number; onCut?: (cut: CutFiles) => Promise<boolean> }): Promise<RoomRun> {
   // A preview that was just opened still draws, and would refuse the close: the original would stay locked.
-  await whenFree(() => pool.render.closeSession());
+  const close = () => whenFree(() => pool.render.closeSession());
+  // V6.11 (P578): on a busy computer its first drawings take longer than `whenFree` waits.
+  await close().catch(close).catch(close);
   const stop = new AbortController();
   const began = performance.now();
   let last: BakeProgress | undefined;
-  try {
-    const result = await runBake(ask, {
-      signal: stop.signal,
-      ...(o.onCut === undefined ? {} : { onCut: o.onCut }),
-      onProgress: (progress) => {
-        last = progress;
-        if (progress.stage === o.stage && progress.done >= (o.cancelAt ?? Infinity)) {
-          stop.abort();
-        }
-      },
-    });
-    return { result, ms: performance.now() - began, last };
-  } finally {
-    await reloadPreview();
-  }
+  const result = await runBake(ask, {
+    signal: stop.signal,
+    ...(o.onCut === undefined ? {} : { onCut: o.onCut }),
+    onProgress: (progress) => {
+      last = progress;
+      if (progress.stage === o.stage && progress.done >= (o.cancelAt ?? Infinity)) {
+        stop.abort();
+      }
+    },
+  });
+  return { result, ms: performance.now() - began, last };
 }
 
 /** V6.11 (P573): the cut of a clip or a short, alone: its files under `room/`, which no record names, so the next sweep may take them. */
 export async function cutRoom(o: { clipId: ClipId; cutter: Cutter; fake?: boolean; cancelAt?: number }): Promise<RoomRun> {
   const { clipId, cutter } = o;
   const parts = await bakeParts(clipId);
-  return roomJob({ job: "cut", tool: toolOf(cutter, o.fake), parts, cuts: parts.map(() => []), cutter, intoCut: opfs.paths.roomCut(clipId, cutter) }, { stage: "cut", ...o });
+  return roomJob({ job: "cut", tool: toolOf(cutter, o.fake), parts, cuts: parts.map(() => []), cutter, intoCut: opfs.paths.roomCut(clipId, cutter) }, { stage: "cut", ...o }).finally(reloadPreview);
 }
 
 type BakeRoom = { clipId: ClipId; wall: Blob; area: WallAsk["area"]; place: Place; cutter: Cutter; ref?: WallRef; light?: Light; fake?: boolean; cancelAt?: number };
@@ -588,7 +589,8 @@ export function bakeRoom(o: BakeRoom): Promise<RoomRun | "taken"> {
       await roomFiles.sweepHeld(o.clipId);
       await roomFiles.unmarkRunning(o.clipId);
     }
-  });
+    // P578: opened last, once the record names what was made: a preview opened before it shows the own room.
+  }).finally(reloadPreview);
 }
 
 async function bakeHeld({ clipId, cutter, place, light, ...o }: BakeRoom): Promise<RoomRun> {
@@ -627,9 +629,16 @@ async function bakeHeld({ clipId, cutter, place, light, ...o }: BakeRoom): Promi
     if (!isKept) {
       await opfs.remove(opfs.paths.roomBake(clipId, id));
     }
+    const row = useShortsStore.getState().rows.find((short) => short.clipId === clipId);
+    if (row !== undefined) {
+      await shortsRepo.markPosterStale(row.sourceId, row.shortId);
+    }
   }
   return run;
 }
+
+/** V6.11 (P578): what the open clip shows, and the backgrounds that could not be opened. */
+export const roomShown = () => ({ shown: useBackgroundStore.getState().shown, broken: [...useBackgroundStore.getState().broken] });
 
 /** V6.11 (P577): what the record says of a clip's new background, and the sweep as an opening runs it. */
 export const roomNow = (clipId: ClipId): ReturnType<typeof roomFiles.readRoom> => roomFiles.readRoom(clipId);
