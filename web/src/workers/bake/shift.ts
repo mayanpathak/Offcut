@@ -169,6 +169,9 @@ export function shiftBetween(from: Seen, now: Seen, reach = REACH): Shift | null
   return { x: dx + between(at(-1, 0), middle, at(1, 0)), y: dy + between(at(0, -1), middle, at(0, 1)) };
 }
 
+/** How badly the two rooms fit when `now` lies `moved` from `from`: nothing is a perfect fit, no limit when too little is seen. */
+export const misfit = (from: Seen, now: Seen, moved: Shift = { x: 0, y: 0 }): number => differs(from.whole, now.whole, Math.round(moved.x), Math.round(moved.y), 2);
+
 /** The share of the room that changed by more than `JUMP_BY` in any colour. `room`: where the person is not. */
 export function changedShare(before: Room, picture: Uint32Array, moved: Shift = { x: 0, y: 0 }): number {
   const { w, h, near } = before;

@@ -173,9 +173,25 @@ The places set by hand in TE-85 (pixels of the short per pixel of the recording)
 
 **If it fails.** A number of plan §7.1 or §7.5 is moved once, and all clips run again. Still failing: the clip is named at CP 2, where the sliders are judged too.
 
-| Clip | Size, hand | Size, found | Mouth row | Captions clear | Facts |
+| Clip | Size, hand | Size, found | Lowest mouth, row | Captions clear | Facts |
 |---|---|---|---|---|---|
-| | | | | | |
+| 1 | 1.0 | 1.00 (× 1.00) | 1,025 | yes | none |
+| 2 | 1.3 | 1.25 (× 0.96) | 840 | yes | table |
+| 3 | 1.0 | 1.00 (× 1.00) | 712 | yes | none (the hand-held camera moves by over 6%: not told, see below) |
+| 4 | 1.12 | 1.11 (× 0.99) | 1,103 | yes | none |
+| 5 | 1.9 | 2.00 (× 1.05) | 1,395 | above the eyes | far, table |
+| 6 | 1.25 | 1.71 (× 1.37) | 1,119 | the deepest nod's lips end at 1,178, the stack's first row | none |
+| 7 | 1.25 | 1.60 (× 1.28) | 1,075 | yes | moving camera (true: up to 12%) |
+| 8 | 1.2 | 1.41 (× 1.17) | 1,091 | yes | moving camera (true: about 4%) |
+| 9, the approved | 2.2 | 2.22 (× 1.01) | 1,419 | on the hair, as today: CP 1's question 1 (D-1223) | none |
+| 11, the founder's second | 2.2 | 2.31 (× 1.05) | 1,627 | on the hair, the same | none |
+| head cut off (6, cropped) | | | | | refused |
+| two people (5 beside a smaller 5) | | | | | refused |
+| two people whose shoulders touch (6 twice) | | | | | **not found** |
+| moving camera (4 and 8, sliding) | | | | | warned, both |
+| 6 and 8 joined | | | | | warned: another camera |
+
+**Result (P580, measured with this repo's code on six samples of each clip): passed, except that clip 9's captions stand on the hair, which the founder chose at CP 1.** One number was moved (825 px for a close face, D-1223) and one condition added (a movement counts when it is sure): before it, clips 1 and 6 were told of a movement that a bare or a blurred wall only seemed to make. The wide clips' hair is at row 196 or lower. **Not found:** clip 3's true movement, and two people who touch in the cutout. The turned and the HEVC recording, and the samples from the product's own cutter: P581.
 
 ## TE-91 — Light and tint by rule (P575)
 

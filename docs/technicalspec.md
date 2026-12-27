@@ -1383,10 +1383,14 @@ offcut/
 │   │   │   ├── bake/compose-short.ts       (V6.11, P576; D-1169, D-1171, D-1188) the drawing of a whole short, no model: a picture and its cutout found by the time, never by counting; the part written at the times of `framesTaken`; the old wall's light over six pictures unless it is handed in
 │   │   │   ├── bake/compose-short.test.ts  (V6.11, P576) on the real core and real files: the times at 60, 50, 25 and uneven, parts as long as their recordings, a second wall without a model, the codec's text of the file, what every ending leaves
 │   │   │   ├── bake/apply-job.ts           (V6.11, P576; D-1170, D-1209) "Apply": the cut when there is none, told to the page and waited for, then the drawing; the recordings held from the first step to the last
+│   │   │   ├── bake/facts.ts                (V6.11, P580; D-1190, §7.5) what six samples say of a video: two people, a cut-off head, nobody, far, a desk, a moving camera, another one; pure
+│   │   │   ├── bake/facts.test.ts           (V6.11, P580) each limit from both sides; someone at a desk is one person; a bare wall does not move
 │   │   │   ├── bake/look-numbers.ts        (V6.11, P574; D-1185, D-1214, §7.1, §7.3) the approved look in numbers; pure: where a pixel of the short lies in the recording and in the wall, the old wall's light, the new one's, the wall's gain and tint
 │   │   │   ├── bake/look-numbers.test.ts   (V6.11, P574) the places at both sizes of the baked picture; the lights; the gain's limits; the tint by the old wall's chroma
 │   │   │   ├── bake/look.wgsl.ts           (V6.11, P574, P575) the shaders: the wall filled, blurred and lit, the person cut out with a clean edge, the shadow, the join, in linear light
 │   │   │   ├── bake/compositor.ts          (V6.11, P574; D-1185) the drawing on a graphics device of its own: a wall prepared once, a person at a place; compared with the approved script from the kit
+│   │   │   ├── bake/place.ts                (V6.11, P580; D-1175, D-1223, §7.1) the automatic place: how big, where the middle is, the last row shown; pure
+│   │   │   ├── bake/place.test.ts           (V6.11, P580) the size's rules and their order; own captions and a desk cut off; the middle
 │   │   │   ├── bake/repair.ts              (V6.11, P572; D-1186, D-1218) the clean-up on small planes: loose patches out, the inside solid where the cutter saw it and the picture did not change, the cutter's afterglow left out; at most 120 planes held
 │   │   │   ├── bake/repair.test.ts         (V6.11, P572) no trail, a cutter that lags, the laptop, gaps, blocks, the picture's edge, black and white planes
 │   │   │   ├── bake/shift.ts               (V6.11, P572; D-1187) how far the camera has moved since the part's first picture, from the wall's detail; the jump

@@ -15318,3 +15318,22 @@ What the longer start adds where the cutter saw little: at most 0.23% of the pic
 **Tests.** `look-numbers.test.ts`, `repair.test.ts`: 59 pass; two numbers of ours moved with their decisions, two cases added. The shader has no unit test (there is no chip in CI); it was compared by script on eight clips, outside the repo. Type check, linter clean. `gate: ok`.
 
 **Batch:** B2. Pre-answers used: CP 1. Decided unattended: reading question 1 by its note; where D-1220 does not act.
+
+## Entry 557 - 2026-12-28 - V6.11 P580: The facts and the automatic place, from cutouts
+
+Two pure files. Nothing in the product calls them yet (P581 does). D-1175, D-1190, new D-1223.
+
+- **`place.ts`**: how big the person stands, where the middle is, the last row that is shown (plan §7.1, row by row). The lips of every face high enough for the captions; one deep nod does not make the whole short bigger; the recording's own captions and a desk cut off; without a face, today's framing.
+- **D-1223: a close face is not enlarged past 825 pixels for the captions.** CP 1's question 1: the founder chose the smaller size. Without it the rule gave 1,123. On such a recording the captions stand on the hair, as today.
+- **`facts.ts`**: two people, a cut-off head, nobody; far, a desk, a moving camera, another camera (§7.5). "Very blurry" is the page's to add: a worker imports no use case.
+- **`shift.ts`** gained `misfit`: how badly two rooms fit. A movement counts only when it is sure. **Found while measuring:** clips 1 and 6, a still camera before a bare or blurred wall, were told that the camera moves.
+
+**TE-90, measured on six samples of ten clips.** The sizes are 0.96 to 1.37 of those set by hand (6, 7 and 8 grow on purpose); the facts are as expected; the derived clips are refused or warned as they must be. The table is in `experiments.md`.
+
+**Found, not fixed.** Two people whose shoulders touch in the cutout are one patch: not refused. Clip 3's hand-held camera is not told of. The person sees the still picture before anything is made.
+
+**Tests.** New: `facts.test.ts` (25), `place.test.ts` (14): each limit from both sides on drawn planes. With `shift.test.ts` and `look-numbers.test.ts`: 84 pass. Type check, linter clean. `gate: ok`.
+
+**Differs from the plan's list of tests:** "keys of two parts at the right place in each file" belongs to who reads the parts: P581.
+
+**Batch:** B2. Pre-answers used: CP 1. Decided unattended: one row of BP4 (a number moved once).

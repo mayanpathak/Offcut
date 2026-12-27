@@ -27,6 +27,11 @@ export const PLACE = {
   lipsBelow: 0.07,
   /** For the lips, never more than this much over what the middle face needs. */
   lipsMost: 1.15,
+  /**
+   * Nor so far that the middle face is higher than this, hair to chin (CP 1, D-1223): the founder sits close to a low camera, and
+   * chose the smaller of two sizes, 824 of these pixels against 1,123. The captions may then stand on the hair, as today.
+   */
+  faceMost: 825,
   /** With a desk cut off: not under this much of what fills the width. */
   deskCover: 1.25,
   /** A wide recording is never smaller, and none is ever larger, than this much of 1080 over its height, or its short side. */
