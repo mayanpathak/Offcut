@@ -828,3 +828,28 @@ The founder's yes from B4. "Stop" in the first seconds of an export took 6 to 10
 **A computer:** nothing; no file of the product changed.
 
 **Tests.** The whole `phone.spec.ts` twice in a row on the emulated phone, 12 of 12 each time (5.4 minutes a run), the machine otherwise quiet. With another build running beside it the same steps took 5 to 10 times as long and some ran out of time: it is to be run alone. Type check and linter clean; `gate: ok`. **Real calls:** none.
+
+## Entry 52 - 2026-12-28 - P495: On the real phone. M4
+
+**B6's screens hold on the Galaxy M13 5G, by the system's own taps; no file of the product changed.** The person's own hands (`sheets/b6.html`, outside the repo, 23 rows, about 15 minutes) are **owed**; they hold nothing up.
+
+| On the phone | Result |
+|---|---|
+| Home, the account, the question before a deletion, Terms, Privacy, Settings: width, 48 px, words, prices | nothing found, the spec's own four checks asked of the real page |
+| Android's back over the question | closes the question only; the account stays |
+| "Download my data" | Chrome asks "Choose where to download"; our line below it says the phone may ask; closed by back |
+| The slide between pages | measured by frame: Home to the account about 0.4 s, longest frame 43 ms; back the other way, 29 ms |
+| Every address of the price walk inside the test app (`com.offcut.app.debug`), top and end | no price, no way to pay, no word of a computer; `/` and an unknown address lead to Home |
+| The landing page in the phone's ordinary Chrome | as today: $15 a month, $144 a year, "Your browser can do this." |
+| One 30-second clip with real captions and a real plan, in the test app | Home to the editor 13 s after the choice; Stop asks and stops; the short ready 53 s after "Getting ready"; Android's sheet opened and closed; saved |
+| The same clip played for 7 s while the screen was recorded | about 30 pictures a second, longest gap 83 ms, none over 100 |
+
+"Delete my account" was not pressed to its end on the phone; that is held on the fake API (P491).
+
+**Seen, not changed:** the provider wrote "$12 ,000" as two words with a gap, and the captions show it so. The same words reach a computer; it is not of this release.
+
+**M4:** its lines are in the build plan. Three hold; the person's hands are owed; push 4 follows this entry.
+
+**A computer, once on the last build** (`/`, `/app`, `/app/long`, the editor, one export, `/account` and `/settings` signed in as Free): as today, both prices and both buttons there, Checkout asks the server, no phone screen and no boot fetched. It does load the entry's own switch, `start-phone` and `phone-store` (880 bytes together): they decide that this is no phone, and stand in every entry of this build since P459.
+
+**Tests.** No code changed, so none run again. `cargo deny check` passes; `gate: ok`. **Real calls:** one recording, captions and a plan, $0.004 (measured).

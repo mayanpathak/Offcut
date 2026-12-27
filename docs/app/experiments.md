@@ -110,7 +110,7 @@ The local ledger is read before and after each. Estimates are the planner's, fro
 |---|---|---|
 | TE-73 | captions of one 90-second and one 30-second clip | 30 s: $0.0038 with its plan; 90 s: $0.0050 with its plan |
 | TE-74 | captions and a plan of two short clips, once each, then replayed | $0.0077 |
-| M3's, M4's, M5's walks | one recording each: captions and a plan | |
+| M3's, M4's, M5's walks | one recording each: captions and a plan | M4: 1 recording, $0.004 (P495, 2026-12-28) |
 | P510 | one long video: captions, the request for shorts, plans for its shorts | |
 | TE-79b | the captions and about four plan sections, three times | |
 | P525 | the founder's 5-minute recording, once | |

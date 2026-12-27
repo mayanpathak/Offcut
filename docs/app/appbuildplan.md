@@ -101,10 +101,10 @@ A prompt marked "Milestone M<n>" ends by running that list and writing each line
 
 **M4 (P495)**
 
-- [ ] §9.1 to §9.3, §9.5, §9.7, the rows of §9.4 that are not B-roll, and the rows of §9.8 whose prompt is at or before P495: reached by touch at 360 px, or on §5.4's list with the reason.
-- [ ] The price source test and the drawn price walk are green; the landing page at a phone's size, not inside the app, equals the base's.
-- [ ] No banned word on any screen that exists.
-- [ ] (phone) The same table by hand.
+- [x] §9.1 to §9.3, §9.5, §9.7, the rows of §9.4 that are not B-roll, and the rows of §9.8 whose prompt is at or before P495: reached by touch at 360 px, or on §5.4's list with the reason. *`phone.spec.ts` at 360 px, 12 of 12 twice in a row on a quiet machine (P494). The opening title's own row and the parts of a short need a short cut from a long video: B8.*
+- [x] The price source test and the drawn price walk are green; the landing page at a phone's size, not inside the app, equals the base's. *Green in the app, in Chrome and in a visit without phone screens (P492). On a computer, signed in as Free: today's prices, both buttons, and Checkout asks the server.*
+- [x] No banned word on any screen that exists. *Every page and state of the walks, and the copy's own test (P493).*
+- [ ] (phone) The same table by hand. *Owed: the person's own hands, `sheets/b6.html`. Claude's walk by real taps on the phone is done (P495, Entry 52).*
 - [ ] `gate: ok`; push 4.
 
 **M5 (P502)**
