@@ -26,6 +26,9 @@ import { startCheckout } from "../../usecases/start-checkout";
 import { SignInForm } from "../components/SignInDialog";
 import components from "../styles/components.module.css";
 import styles from "../styles/pages.module.css";
+import { phoneState } from "../../state/phone-store"; // App (P491)
+import { pricesHidden } from "../../usecases/start-phone"; // App (P491, D-1230)
+import { PhoneBoundary } from "../phone/PhoneBoundary"; // App (P491)
 
 // V6.8 (P399, v6.8implementation D-862): signing out leaves the person's clips here.
 const ClipsStayLine = FEATURES.layers ? lazy(() => import("../components/BrollNotes").then((file) => ({ default: file.ClipsStayLine }))) : null;
@@ -33,6 +36,9 @@ const ClipsStayLine = FEATURES.layers ? lazy(() => import("../components/BrollNo
 /** An error's title and what to do, on one line. */
 // V6.9 (P442, D-935): the month's requests and stylings; a chunk of its own, which no build without the flag asks for.
 const AccountMeterLines = FEATURES.shorts_control ? lazy(() => import("../components/MeterLine").then((file) => ({ default: file.AccountMeterLines }))) : null;
+
+// App (docs/app §8.7): a phone's own account page, a chunk no build without the flag asks for and no computer fetches.
+const PhoneAccount = FEATURES.phone ? lazy(() => import("../phone/PhoneAccount").then((file) => ({ default: file.PhoneAccount }))) : null;
 
 function errorText(code: ErrorCode): string {
   const copy: Partial<Record<ErrorCode, { title: string; action: string }>> = messages.errors;
@@ -168,6 +174,8 @@ function SubscriptionLine({ subscription }: { subscription: SubscriptionSummary 
   } else {
     when = renews(date);
   }
+  // App (D-1230): it asks for payment details, and there is no place for them on a phone.
+  if (pricesHidden() && subscription.status === "past_due") return null;
   return (
     <p className={styles.text} data-testid="account-subscription">
       {term(interval[subscription.interval], when)}
@@ -207,6 +215,8 @@ function Plan({ me }: { me: MeResponse | null }) {
         </Suspense>
       )}
       {subscription === null ? null : <SubscriptionLine subscription={subscription} />}
+      {/* App (D-1230): a phone's visit whose own screens failed to load draws this page: no price and no way to pay on it. */}
+      {pricesHidden() ? null : (<>
       {now?.plan === "free" && !isLive(subscription) ? (
         <>
           <p className={styles.text}>{messages.upgrade.afterExport(PRICES_USD.creatorMonthly)}</p>
@@ -251,6 +261,7 @@ function Plan({ me }: { me: MeResponse | null }) {
           </button>
         </div>
       )}
+      </>)}
       <StatusLine text={lineText(billing.line)} failed={billing.line.kind === "failed"} testId="billing-status" />
     </section>
   );
@@ -413,6 +424,9 @@ export function AccountPage({ homePath }: { homePath: string }) {
     });
   }, [signedIn]);
 
+  if (PhoneAccount !== null && phoneState().phone) {
+    return <PhoneBoundary><Suspense fallback={null}><PhoneAccount me={me} read={read} /></Suspense></PhoneBoundary>;
+  }
   return (
     <main className={styles.page} data-theme="dark">
       <section className={styles.section}>

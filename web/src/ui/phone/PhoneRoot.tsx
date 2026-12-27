@@ -12,6 +12,7 @@ import { useAuthStore } from "../../state/auth-store";
 import { phoneState } from "../../state/phone-store";
 import { leaveCallback } from "../../usecases/phone-signin-return";
 import { PhoneBoundary } from "./PhoneBoundary";
+import { PhoneChrome } from "./PhoneChrome";
 import { answerPresses } from "./press";
 import { tidyBack } from "./use-back";
 
@@ -65,5 +66,5 @@ export function PhoneRoot({ router }: { router: DataRouter }) {
     }
   }, [away, router]);
 
-  return <PhoneBoundary>{away ? null : <RouterProvider router={router} />}</PhoneBoundary>;
+  return <PhoneBoundary>{away ? null : <><PhoneChrome router={router} /><RouterProvider router={router} /></>}</PhoneBoundary>;
 }

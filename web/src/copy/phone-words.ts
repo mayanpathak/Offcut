@@ -112,6 +112,29 @@ export const phoneWords = {
     larger: "Show more of this panel",
     smaller: "Show more of the video",
   },
+  /** §12.4 and §8.7: the account. ★, all of it. */
+  account: {
+    signIn: "Sign in",
+    free: "Your plan: Free",
+    creator: "Your plan: Creator",
+    exportsLeft: (left: number, total: number): string => `${String(left)} of ${String(total)} exports left this month`,
+    watermark: "Free exports carry a small watermark.",
+    /** The one sentence on plans, without a link. */
+    managed: "Plans are managed on Offcut's website.",
+    /** The fact alone: a phone has no place to mend it, and points nowhere. */
+    pastDue: "Your last payment did not go through.",
+    download: "Download my data",
+    /** Chrome may ask where to save the file, and does not tell the page what was answered. */
+    dataReady: "Your file is ready. Your phone may ask where to save it.",
+    remove: "Delete my account",
+    ask: {
+      title: "Delete your account?",
+      body: "Any subscription is cancelled at once, you are signed out everywhere, and your email, plan and export counts are removed from our servers. The videos on this phone stay as they are. This cannot be undone.",
+      yes: "Delete my account",
+      no: "Keep my account",
+    },
+    deleted: "Your account is deleted. The videos on this phone stay as they are.",
+  },
   /** §12.4: a limit that is used up, without a price or a pointer to a plan. */
   usedUp: {
     exports: (total: number): string => `You have used this month's ${String(total)} free exports`,

@@ -55,7 +55,8 @@ function useSend(): { busy: boolean; line: Line; send: (email: string) => Promis
   return { busy, line, send, quiet: () => { setLine(NOTHING); } };
 }
 
-function Form() {
+/** The account has it on its own page (§8.7), under another title. */
+export function PhoneSignInForm({ title = words.title }: { title?: string }) {
   const sentTo = useAuthStore((s) => (s.status === "link_sent" ? s.email : null));
   const [email, setEmail] = useState("");
   const { busy, line, send, quiet } = useSend();
@@ -68,7 +69,7 @@ function Form() {
       <div className={styles.signHead}>
         {picture === undefined ? null : <img className={styles.signPicture} src={picture} alt="" />}
         <div>
-          <h2 className={styles.askTitle}>{sentTo === null ? words.title : words.sentTitle}</h2>
+          <h2 className={styles.askTitle}>{sentTo === null ? title : words.sentTitle}</h2>
           <p className={styles.askBody}>{sentTo === null ? words.noPassword : words.sent(sentTo)}</p>
         </div>
       </div>
@@ -102,7 +103,7 @@ function Form() {
 export function PhoneSignIn({ open, onClose }: { open: boolean; onClose: () => void }) {
   return (
     <ModalSheet open={open} onClose={() => { stopWaitingForLink(); onClose(); }} label={words.title} data-testid="phone-sign-in">
-      <Form />
+      <PhoneSignInForm />
     </ModalSheet>
   );
 }

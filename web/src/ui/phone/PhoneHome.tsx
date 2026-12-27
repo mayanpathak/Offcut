@@ -26,6 +26,7 @@ import { SampleVideo } from "./SampleVideo";
 const words = phoneWords.home;
 /** After this long a wait is the server's, and Home says so. */
 const SLOW_MS = 4_000;
+const AHEAD_MS = 2_000;
 
 /** Drawn again when any of what `canTake` asks about changes. */
 function useBusy(): boolean {
@@ -207,6 +208,11 @@ export function PhoneHome({ onAccount, onContinue }: { onAccount: () => void; on
   useEffect(() => {
     if (clip === "idle") void homeShown();
   }, [clip]);
+  // The account's screen is a file of its own: fetched when Home has settled, so that the first tap finds it there.
+  useEffect(() => {
+    const timer = window.setTimeout(() => { void import("./PhoneAccount").catch(() => undefined); }, AHEAD_MS);
+    return () => { window.clearTimeout(timer); };
+  }, []);
   return (
     <main className={styles.home} data-testid="phone-home">
       <header className={styles.bar}>

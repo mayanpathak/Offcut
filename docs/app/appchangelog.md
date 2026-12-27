@@ -732,3 +732,18 @@ The founder's yes from B4. "Stop" in the first seconds of an export took 6 to 10
 **A computer:** nothing.
 
 **Tests.** `phone-copy` (8) now also checks that the encoder is given back and that no picture is lost over a pause; the workers' 442 pass; `phone.spec.ts` passes; `gate: ok`. **Real calls in B5:** none.
+
+## Entry 48 - 2026-12-27 - P491: The account, and the bar over the plain pages
+
+**The account is a screen of the app** (`PhoneAccount.tsx`): the email, "Your plan: Free" or "Creator", the month's exports, requests and stylings, when the period renews or ends, "Plans are managed on Offcut's website." without a link, Settings, Privacy, Terms, "Download my data", "Sign out", "Delete my account" with its question as a sheet, the safe answer first. Signed out it is the phone's own sign-in. No price, no way to pay.
+
+- **A hole closed that no document named (D-1230):** after a phone screen failed to load, today's account page came back with both price buttons. They are left out there too. The test for it was seen red without the lines.
+- **The bar** (`PhoneChrome.tsx`, D-1231) stands over the account, Settings, the legal pages and the sign-in's return. Back leads to where the person came from; from a page opened directly, to Home. Android's back does the same, but on the sign-in's return, where it leads to where the link was opened.
+- **The pages slide** as the screens of `/app` do, begin at their top, and find their place on the way back. Settings' cards, the tables, the form for a new link and the brand's sign-in (now a sheet at the bottom edge) are fitted by appended rules. `SettingsPage`, `LegalPage` and `AuthCallbackPage` needed no line.
+- **Bookkeeping:** this release's free numbers are D-1230 to D-1259 (plan, line 7): D-1170 to D-1199 collided with V6.11's. M3's last box is ticked: push 3 was made, its CI green.
+
+**A computer:** nothing. A test holds that it still has both offers and the portal's button, and that they ask the server.
+
+**Decided unattended (reversible):** past due says only "Your last payment did not go through."; after the download "Your file is ready. Your phone may ask where to save it.", true whatever is answered; the deletion's words speak of this phone. All words of `phoneWords.account` are on the ★ list.
+
+**Tests.** New: 11 (`phone-account`) and 14 (`phone-chrome`); the phone's 210 pass; `phone.spec.ts` green at 360 and 412 px, with a new step: Home, account, the question, Terms, back twice, and the fixed word is still there. Pictures at both sizes. Type check and linter clean; `gate: ok`. **Real calls:** none. **Owed on the real phone:** the pages' slide, the download's question (P495).

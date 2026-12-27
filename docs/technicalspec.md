@@ -1546,6 +1546,9 @@ offcut/
 │   │       │   ├── BottomSheet.tsx       (App, P469; §6.4, D-1088) the editor's sheet: three heights, dragged by a finger, settled by a spring; the video above gets smaller with it
 │   │       │   ├── ModalSheet.tsx        (App, P469) a sheet over a screen, for whatever asks or lists
 │   │       │   ├── PhoneAsk.tsx          (App, P469; D-1034) the four questions only a phone asks
+│   │       │   ├── PhoneAccount.tsx            (App, P491; docs/app §8.7, D-1230) the account: the plan as a word, the month's numbers, the person's data; no price
+│   │       │   ├── PhoneChrome.tsx             (App, P491; D-1052, D-1231) the bar over the plain pages, and where back leads
+│   │       │   ├── account.module.css          (App, P491) the bar and the account
 │   │       │   ├── phone.module.css      (App, P469) the phone's own screens
 │   │       │   ├── press.ts              (App, P470; D-1088) how a press is answered: a tint from the finger, on the reused controls too
 │   │       │   ├── press.test.ts         (App, P470)
@@ -1591,6 +1594,8 @@ offcut/
 │   │       │   ├── phone-refusals.test.ts      (App, P490) a phone that cannot run Offcut; the used-up month
 │   │       │   ├── phone-says.test.ts          (App, P489) messages: said once, over sheets and buttons, sign-in
 │   │       │   ├── phone-brand.test.ts         (App, P488b) the row, its ways out, the bar's line on Free
+│   │       │   ├── phone-account.test.ts       (App, P491) every state of the account, one read, and the visit without phone screens
+│   │       │   ├── phone-chrome.test.ts        (App, P491) the page's name; back by the bar and by Android, also from a page opened directly
 │   │       │   ├── phone-preview-touch.test.ts  (App, P484) hit rules, snaps, one change a drag, what drops it
 │   │       │   ├── phone-export.test.ts        (App, P478) every state, the wake lock, back, Share and Save from the tap
 │   │       │   ├── phone-doors.test.ts         (App, P479) the five starts of an export, each ends on the ready screen; the used-up limit

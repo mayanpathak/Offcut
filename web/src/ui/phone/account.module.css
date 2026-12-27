@@ -1,0 +1,179 @@
+/* App (docs/app §8.7, §8.8, D-1088): the bar over the plain pages, and the account. Every number is a token of
+   phone-tokens.css. */
+
+/* --- The bar ---------------------------------------------------------------- */
+
+.bar {
+  position: fixed;
+  z-index: 2;
+  inset: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: var(--ph-appbar-h);
+  padding: var(--ph-safe-top) var(--ph-side) 0 4px;
+  background: var(--ph-page);
+  color: var(--ph-text);
+}
+
+.back {
+  position: relative;
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: var(--ph-tap);
+  height: var(--ph-tap);
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: inherit;
+}
+
+.name {
+  margin: 0;
+  overflow: hidden;
+  font-size: var(--ph-fs-title);
+  font-weight: var(--ph-fw-title);
+  line-height: var(--ph-lh-title);
+  letter-spacing: -0.01em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* --- The account ------------------------------------------------------------ */
+
+.account {
+  display: grid;
+  align-content: start;
+  gap: var(--ph-group);
+  box-sizing: border-box;
+  min-height: 100dvh;
+  padding: calc(var(--ph-appbar-h) + var(--ph-safe-top) + var(--ph-gap)) var(--ph-side) calc(var(--ph-group) + var(--ph-safe-bottom));
+  color: var(--ph-text);
+  font-size: var(--ph-fs-body);
+  line-height: var(--ph-lh-body);
+}
+
+:is(.who, .plan, .line, .told, .wait),
+.numbers p {
+  margin: 0;
+}
+
+.parts {
+  display: grid;
+  gap: var(--ph-side);
+}
+
+.who {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.who > svg {
+  box-sizing: content-box;
+  flex: none;
+  padding: var(--ph-gap);
+  border-radius: 50%;
+  background: var(--ph-fill);
+  color: var(--ph-text-2);
+}
+
+.who > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.card {
+  display: grid;
+  gap: var(--ph-gap);
+  padding: var(--ph-side);
+  border-radius: var(--ph-r-card);
+  background: var(--ph-card);
+}
+
+.plan {
+  font-size: var(--ph-fs-title);
+  font-weight: var(--ph-fw-title);
+  line-height: var(--ph-lh-title);
+  letter-spacing: -0.01em;
+}
+
+.numbers {
+  display: grid;
+  gap: 4px;
+  font-variant-numeric: tabular-nums;
+}
+
+.numbers:empty {
+  display: none;
+}
+
+.line {
+  color: var(--ph-text-2);
+  font-size: var(--ph-fs-second);
+  line-height: var(--ph-lh-second);
+}
+
+.told {
+  padding: 12px var(--ph-side);
+  border-radius: var(--ph-r-card);
+  background: var(--ph-fill);
+}
+
+.wait {
+  display: flex;
+  align-items: center;
+  gap: var(--ph-gap);
+  min-height: var(--ph-row-h);
+  color: var(--ph-text-2);
+}
+
+/* The sheet's own form, on a card of the page. */
+.signIn {
+  padding-top: var(--ph-gap);
+  border-radius: var(--ph-r-card);
+  background: var(--ph-card);
+}
+
+.list {
+  display: grid;
+  overflow: hidden;
+  border-radius: var(--ph-r-card);
+  background: var(--ph-card);
+}
+
+.row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: var(--ph-row-h);
+  padding: 0 var(--ph-side);
+  overflow: hidden;
+  border: 0;
+  background: none;
+  color: var(--ph-text);
+  font: inherit;
+  text-align: left;
+  text-decoration: none;
+}
+
+.row + .row,
+.row + .rowDanger {
+  border-top: 1px solid var(--ph-rim);
+}
+
+.row > svg {
+  flex: none;
+  color: var(--ph-outline);
+}
+
+.rowDanger {
+  composes: row;
+  color: var(--danger);
+}

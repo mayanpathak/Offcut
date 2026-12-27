@@ -293,3 +293,21 @@ dialog.sheet:focus-visible {
   align-items: stretch;
   translate: 0 calc(-1 * var(--ph-lift, 0px));
 }
+
+/* App (P491): the website's own dialog (the brand's sign-in in Settings) stands at the bottom edge, as every sheet of a
+   phone does. */
+:global([data-device="phone"]) dialog.sheet {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 480px;
+  max-height: calc(100dvh - var(--ph-appbar-h) - var(--ph-safe-top));
+  margin: auto auto 0;
+  padding-bottom: var(--ph-safe-bottom);
+  border: 0;
+  border-radius: var(--ph-r-sheet) var(--ph-r-sheet) 0 0;
+  background: var(--ph-modal);
+}
+
+:global([data-device="phone"]) dialog.sheet::backdrop {
+  background: var(--ph-scrim);
+}

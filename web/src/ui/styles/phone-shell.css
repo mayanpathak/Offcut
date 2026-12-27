@@ -35,6 +35,43 @@ html[data-device="phone"] :focus:not(:focus-visible) {
   outline: none;
 }
 
+/* --- From page to page (`ui/phone/PhoneChrome.tsx`) ------------------------- */
+
+/* As the screens of `/app` slide: from a fifth of the width, with a short fade. The first page of all stands at once. */
+html[data-device="phone"] #root {
+  overflow-x: clip;
+}
+
+html[data-device="phone"][data-way="forward"] #root > * {
+  animation:
+    phone-from-right var(--ph-slide-ms) var(--ph-fx),
+    phone-fade var(--ph-fade-ms) linear var(--ph-fade-wait-ms) backwards;
+}
+
+html[data-device="phone"][data-way="back"] #root > * {
+  animation:
+    phone-from-left var(--ph-slide-ms) var(--ph-fx),
+    phone-fade var(--ph-fade-ms) linear var(--ph-fade-wait-ms) backwards;
+}
+
+@keyframes phone-from-right {
+  from {
+    transform: translateX(var(--ph-slide-by));
+  }
+}
+
+@keyframes phone-from-left {
+  from {
+    transform: translateX(calc(-1 * var(--ph-slide-by)));
+  }
+}
+
+@keyframes phone-fade {
+  from {
+    opacity: 0;
+  }
+}
+
 /* --- A press (`ui/phone/press.ts`) ------------------------------------------ */
 
 /* The control's own colour at a tenth, a circle that grows from the finger; the round corner clips it. */

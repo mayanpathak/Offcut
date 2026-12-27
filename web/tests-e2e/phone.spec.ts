@@ -109,6 +109,26 @@ async function standInForShare(page: Page): Promise<void> {
   });
 }
 
+/** From Home to the account, a page of it, and back by the bar and by Android: the video and its edits are still there (P491). */
+async function accountAndBack(page: Page, excused: Set<string>): Promise<void> {
+  await page.getByTestId("home-account").tap();
+  await expect(page.getByTestId("account-signed-in")).toBeVisible();
+  await expect(page.getByTestId("account-exports")).toContainText("of 3 exports left");
+  await holds(page, "the account", excused);
+  await page.getByTestId("account-delete").tap();
+  await expect(page.getByTestId("delete-dialog")).toBeVisible();
+  await holds(page, "deleting asks first", excused);
+  await page.goBack();
+  await expect(page.getByTestId("delete-dialog")).toHaveCount(0);
+  await page.getByRole("link", { name: "Terms" }).tap();
+  await expect(page.getByTestId("phone-chrome")).toHaveText("Terms");
+  await page.goBack();
+  await expect(page.getByTestId("phone-account")).toBeVisible();
+  await page.getByTestId("page-back").tap();
+  await page.getByTestId("home-continue").tap();
+  await expect(page.locator('[data-word="1"]').first()).toHaveText(/^month/);
+}
+
 async function exports(page: Page, excused: Set<string>): Promise<void> {
   const screen = page.getByTestId("phone-export");
   await page.getByTestId("export").tap();
@@ -157,6 +177,7 @@ for (const size of SIZES) {
     await page.goBack();
     await expect(page.getByTestId("home-continue")).toBeVisible();
     await holds(page, "Home, with the video", excused);
+    await accountAndBack(page, excused);
     expect([...excused].sort(), "an exception that is not met any more must go from the list").toEqual(SMALL_FOR_NOW.map(({ what }) => what).sort());
   });
 }
