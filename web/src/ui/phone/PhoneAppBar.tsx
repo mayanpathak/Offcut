@@ -2,6 +2,9 @@
 // private to `TopBar.tsx` (plan §21): `SaveState`, the words of `StartOver` and `BackToShorts`. Where
 // back leads, and what it asks first, is `use-leave.ts`'.
 
+import { lazy, Suspense } from "react";
+
+import { FEATURES } from "../../config/features";
 import { messages } from "../../copy/messages";
 import { phoneWords } from "../../copy/phone-words";
 import { shortsCopy } from "../../copy/shorts";
@@ -10,6 +13,9 @@ import { IconButton } from "../primitives/IconButton";
 import styles from "./editor.module.css";
 import { ExportLine, PhoneExportButton, useExportsLeft } from "./PhoneExportButton";
 import { BackIcon } from "./phone-icons";
+
+/** P488b: on Free, that the brand is exported on Creator; it takes the place of "Saved", which a phone's bar has no third line for. */
+const BrandExportNote = FEATURES.brand_kit ? lazy(() => import("../components/BrandExportNote").then((file) => ({ default: file.BrandExportNote }))) : null;
 
 export function PhoneAppBar({ onBack, toList }: { onBack: () => void; toList: boolean }) {
   const saving = useUiStore((s) => s.save === "saving");
@@ -26,6 +32,7 @@ export function PhoneAppBar({ onBack, toList }: { onBack: () => void; toList: bo
         <p className={styles.state}>
           <span>{saving ? messages.editor.saving : messages.editor.saved}</span>
           {left === undefined ? null : <span className={styles.left} data-testid="export-counter">{left}</span>}
+          {BrandExportNote === null ? null : <Suspense fallback={null}><BrandExportNote /></Suspense>}
         </p>
         <PhoneExportButton />
       </header>

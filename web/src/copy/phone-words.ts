@@ -80,8 +80,8 @@ export const phoneWords = {
     next: "Next word",
     done: "Done",
   },
-  /** §9.3: the list of tracks. */
-  style: { close: "Close the list" },
+  /** §9.3: the list of tracks; the brand (P488b). */
+  style: { close: "Close the list", closeBrand: "Close your brand" },
   /** §12.3. */
   exporting: {
     title: "Exporting your short",

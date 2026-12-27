@@ -394,3 +394,131 @@
   flex-wrap: wrap;
   gap: var(--sp-2);
 }
+
+/* --- App (docs/app §7, D-1088; P488b): on a phone --------------------------- */
+
+/* In the Style tab the form waits behind its row and opens on a surface from the video down (`PhoneBrand.tsx`), which has
+   its title; fixed against the editor's sheet, as the list of tracks. */
+:global([data-device="phone"]) .form[data-place="panel"] {
+  display: none;
+}
+
+:global([data-device="phone"] [data-brand="open"]) .form[data-place="panel"] {
+  position: fixed;
+  z-index: 4;
+  top: calc(var(--ph-tap) + 8px - var(--ph-transport-h));
+  right: 0;
+  left: 0;
+  display: flex;
+  height: calc(var(--ph-transport-h) + var(--ph-sheet-half) - var(--ph-tap) - 8px);
+  padding: 0 var(--ph-side) var(--ph-group);
+  box-sizing: border-box;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+  border-top: 0;
+}
+
+:global([data-device="phone"] [data-detent="full"] [data-brand="open"]) .form[data-place="panel"] {
+  height: calc(var(--ph-transport-h) + var(--ph-sheet-full) - var(--ph-tap) - 8px);
+}
+
+:global([data-device="phone"]) .form[data-place="panel"] .head {
+  position: absolute;
+  clip-path: inset(50%);
+}
+
+:global([data-device="phone"]) :is(.name, .title) {
+  font-size: var(--ph-fs-body);
+  font-weight: var(--ph-fw-button);
+  line-height: var(--ph-lh-body);
+}
+
+:global([data-device="phone"]) :is(.hint, .problem, .pair, .named) {
+  font-size: var(--ph-fs-second);
+  line-height: var(--ph-lh-second);
+}
+
+:global([data-device="phone"]) .plan {
+  border: 0;
+  background: var(--ph-pill);
+}
+
+/* Solid instead of outlined, a finger high. */
+:global([data-device="phone"]) :is(.pick, .code, .named, .font) {
+  height: var(--ph-tap);
+  border: 0;
+  border-radius: var(--ph-r-inner);
+  background: var(--ph-pill);
+}
+
+:global([data-device="phone"]) .pick {
+  width: var(--ph-tap);
+}
+
+:global([data-device="phone"]) .code {
+  padding: 0 var(--ph-side);
+  font-size: max(16px, var(--ph-fs-body));
+}
+
+:global([data-device="phone"]) .code:focus-within {
+  box-shadow: inset 0 0 0 2px var(--ph-how-far);
+}
+
+:global([data-device="phone"]) .code[data-wrong] {
+  box-shadow: inset 0 0 0 2px var(--danger);
+}
+
+:global([data-device="phone"]) .codeInput {
+  height: 100%;
+  scroll-margin-block: calc(var(--ph-group) * 2);
+}
+
+:global([data-device="phone"]) .codeInput:focus-visible {
+  outline: none;
+  box-shadow: none;
+}
+
+:global([data-device="phone"]) :is(.names, .fonts) {
+  gap: var(--ph-gap);
+}
+
+:global([data-device="phone"]) .named {
+  box-sizing: border-box;
+  gap: var(--ph-gap);
+  padding: 0 12px;
+  color: var(--ph-text);
+}
+
+:global([data-device="phone"]) .named .square {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+}
+
+:global([data-device="phone"]) :is(.named, .font):has(:checked) {
+  outline: 2px solid var(--ph-text);
+  outline-offset: 2px;
+}
+
+:global([data-device="phone"]) .textButton {
+  min-width: var(--ph-tap);
+  min-height: var(--ph-tap);
+  color: var(--ph-text);
+  font-size: var(--ph-fs-second);
+}
+
+:global([data-device="phone"]) .ask {
+  padding: var(--ph-side);
+  border: 0;
+  background: var(--ph-pill);
+}
+
+/* In the bar, in the place of "Saved". */
+:global([data-device="phone"]) .note {
+  max-width: none;
+  order: -1;
+  color: var(--ph-text-2);
+  font-size: var(--ph-fs-small);
+  line-height: var(--ph-lh-small);
+}

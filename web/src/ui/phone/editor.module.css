@@ -42,6 +42,10 @@
   white-space: nowrap;
 }
 
+.state:has([data-testid="brand-export-note"]) > span:first-child {
+  display: none;
+}
+
 /* Over the video's top edge, only while there is something to say. */
 .line {
   position: absolute;
@@ -203,6 +207,46 @@
   align-items: start;
   justify-content: space-between;
   padding: 4px 4px 0 var(--ph-side);
+}
+
+/* The plan's mark, beside the title. */
+.plan {
+  margin: 14px auto 0 12px;
+  padding: 2px var(--ph-gap);
+  border-radius: var(--ph-r-inner);
+  background: var(--ph-pill);
+  color: var(--ph-text-2);
+  font-size: var(--ph-fs-small);
+  font-weight: var(--ph-fw-button);
+  line-height: var(--ph-lh-small);
+}
+
+/* A row that opens something. */
+.brandRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ph-gap);
+  width: 100%;
+  min-height: var(--ph-row-h);
+  padding: 4px var(--ph-side);
+  border: 0;
+  background: none;
+  color: var(--ph-text);
+  font-size: var(--ph-fs-body);
+  line-height: var(--ph-lh-body);
+  text-align: left;
+}
+
+.brandRow b {
+  display: block;
+  font-weight: var(--ph-fw-button);
+}
+
+.brandRow span span {
+  color: var(--ph-text-2);
+  font-size: var(--ph-fs-second);
+  line-height: var(--ph-lh-second);
 }
 
 .music > h3 {

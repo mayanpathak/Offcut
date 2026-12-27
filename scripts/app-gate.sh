@@ -129,7 +129,7 @@ ADDITIVE=(
   web/src/ui/styles/components.module.css web/src/ui/styles/preview.module.css web/src/ui/styles/long.module.css
   web/src/ui/styles/shorts.module.css web/src/ui/styles/picker.module.css web/src/ui/styles/control.module.css
   web/src/ui/styles/broll.module.css web/src/ui/styles/cuts.module.css web/src/ui/styles/pages.module.css
-  web/src/ui/styles/editor.module.css
+  web/src/ui/styles/editor.module.css web/src/ui/styles/brand.module.css
   # Engine
   crates/offcut-types/src/lib.rs crates/offcut-plan/src/lib.rs crates/offcut-wasm-render/src/lib.rs
   crates/offcut-types/src/assembly.rs crates/offcut-plan/src/validate.rs crates/offcut-scene/src/layers/config.rs

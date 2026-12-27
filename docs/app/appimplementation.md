@@ -4,7 +4,7 @@
 
 `TS`, `PS`, `BP` are the specs (`docs/technicalspec.md`, `docs/product.md`, `docs/buildplan.md`). The record of this release is its own file, `docs/app/appchangelog.md` (**App CL**), from Entry 1, so that it never collides with `docs/v6/v6changelog.md` while V6.9 closes and V6.10 starts. Companion documents: `docs/app/appbuildplan.md`, `docs/app/coding-promptsapp.md`, `docs/app/experiments.md`, and the session runner outside the repo.
 
-Numbers this release owns: decisions **D-980 to D-1089** (D-1084 and D-1085 taken in P460, D-1086 and D-1087 in P476, D-1088 and D-1089 at B3's start, D-1090 in B3's phone test, D-1091 to D-1094 in B4, D-1095 in B5; the build takes D-1096 to D-1099); the founder's answers **AP-1 to AP-26**; declared changes **DC-73 to DC-85**; experiments **TE-73 to TE-80** (TE-79 has parts a and b); speed line **G-15**; prompts **P457 to P533**; milestones **M0 to M10**; batches **B1 to B11**, then the **Close**. Version 1.1 is not planned here; §13 lists what waits for it.
+Numbers this release owns: decisions **D-980 to D-1089** (D-1084 and D-1085 taken in P460, D-1086 and D-1087 in P476, D-1088 and D-1089 at B3's start, D-1090 in B3's phone test, D-1091 to D-1094 in B4, D-1095 and D-1096 in B5; the build takes D-1097 to D-1099); the founder's answers **AP-1 to AP-26**; declared changes **DC-73 to DC-85**; experiments **TE-73 to TE-80** (TE-79 has parts a and b); speed line **G-15**; prompts **P457 to P533**; milestones **M0 to M10**; batches **B1 to B11**, then the **Close**. Version 1.1 is not planned here; §13 lists what waits for it.
 
 How to read it:
 
@@ -381,6 +381,7 @@ Each is short, because the full text stands where the older sentence stood.
 - **D-1093. "Saved" becomes "Save again" after 5 s** (P482). Chrome may ask "Choose where to download" in a window of its own, and tells the page nothing of a cancel, no focus event either. Within the 5 s a second tap makes no second copy.
 - **D-1094. The export screen's picture is sharp** (P482). A video standing in its opening blur (the first 500 ms, `REVEAL_MS`) lends the screen its own first picture in place of the canvas.
 - **D-1095. On a phone an export can be stopped before its job begins** (the founder's yes, 2026-12-27; replaces the wait of D-1092). `cancelJob("export")` did nothing while the export was "gating", up to 13 s on the test phone. On a phone it now aborts the export's signal there, and asks no worker, because none holds the job yet; `start-export.ts` already read the signal after each step and ends in `idle`. On a computer that moment is as it was: nothing happens. Added lines in `cancel-job.ts`.
+- **D-1096. The brand kit on a phone: a row, and a surface from the video down** (P488b, B5; the founder's answer in B5's pre-flight). V6.10's form is about 900 px high at 360 px and stands in the Style tab before voice, motion and music. On a phone the tab has one row, "Your brand", which opens the form over the rows and tabs, with the video in sight, as the word's (P483) and the tracks' (P486) surfaces do; the cross and Android's back close it. The form stays V6.10's own, placed by rules appended to `brand.module.css`. In Settings it stands open. Free sees it on the video, Creator exports it; on Free the bar says so in place of "Saved". No price.
 
 ---
 
@@ -657,7 +658,7 @@ Until B8 gives the long path its phone frame, a video over 90 seconds on the pho
 - **P532. The proofs, after the fixes. M9.** The base against itself first (the noise); `phone-off.spec.ts` whole; the two `screens` projects; the named older media suites again only where their inputs changed since P514; requests and engine answers against the base. A fix a proof asks for is made here and that one proof is run again.
 - **P533. The CP B page, copy-back, the report. Push 9. M10.**
 
-Ticks: Setup ☑ · P457 ☑ · P458 ☑ · P459 ☑ · P460 ☑ · P461 ☑ · P462 ☑ · P463 ☑ · P464 ☑ · P465 ☑ · P466 ☑ · P467 ☑ · P468 ☑ · P469 ☑ · P470 ☑ · P471 ☑ · P472 ☑ · P473 ☑ · P474 ☑ · P475 ☑ · P475b ☑ · P476 ☑ · P477 ☑ · P478 ☑ · P479 ☑ · P480 ☑ · P481 ☑ · P482 ☑ · B5a ☑ · P483 ☑ · P484 ☑ · P485 ☑ · P486 ☑ · P487 ☑ · P488 ☑ · P489 ☐ · P490 ☐ · P491 ☐ · P492 ☐ · P493 ☐ · P494 ☐ · P495 ☐ · P496 ☐ · P497 ☐ · P498 ☐ · P499 ☐ · P500 ☐ · P501 ☐ · P502 ☐ · P503 ☐ · P504 ☐ · P505 ☐ · P506 ☐ · P507 ☐ · P508 ☐ · P509 ☐ · P510 ☐ · P511 ☐ · P512 ☐ · P513 ☐ · P514 ☐ · P515 ☐ · P516 ☐ · P517 ☐ · P518 ☐ · P519 ☐ · P520 ☐ · P521 ☐ · P522 ☐ · P523 ☐ · P524 ☐ · P525 ☐ · P526 ☐ · P527 ☐ · P528 ☐ · P529 ☐ · P530 ☐ · P531 ☐ · P532 ☐ · P533 ☐
+Ticks: Setup ☑ · P457 ☑ · P458 ☑ · P459 ☑ · P460 ☑ · P461 ☑ · P462 ☑ · P463 ☑ · P464 ☑ · P465 ☑ · P466 ☑ · P467 ☑ · P468 ☑ · P469 ☑ · P470 ☑ · P471 ☑ · P472 ☑ · P473 ☑ · P474 ☑ · P475 ☑ · P475b ☑ · P476 ☑ · P477 ☑ · P478 ☑ · P479 ☑ · P480 ☑ · P481 ☑ · P482 ☑ · B5a ☑ · P483 ☑ · P484 ☑ · P485 ☑ · P486 ☑ · P487 ☑ · P488 ☑ · P488b ☑ · P489 ☐ · P490 ☐ · P491 ☐ · P492 ☐ · P493 ☐ · P494 ☐ · P495 ☐ · P496 ☐ · P497 ☐ · P498 ☐ · P499 ☐ · P500 ☐ · P501 ☐ · P502 ☐ · P503 ☐ · P504 ☐ · P505 ☐ · P506 ☐ · P507 ☐ · P508 ☐ · P509 ☐ · P510 ☐ · P511 ☐ · P512 ☐ · P513 ☐ · P514 ☐ · P515 ☐ · P516 ☐ · P517 ☐ · P518 ☐ · P519 ☐ · P520 ☐ · P521 ☐ · P522 ☐ · P523 ☐ · P524 ☐ · P525 ☐ · P526 ☐ · P527 ☐ · P528 ☐ · P529 ☐ · P530 ☐ · P531 ☐ · P532 ☐ · P533 ☐
 
 ### 5.3 Milestones (the lists are in `appbuildplan.md`)
 
@@ -1615,6 +1616,7 @@ And one more picture, because the founder's rule is about the website a visitor 
 | `crates/offcut-scene/src/layers/config.rs` | after `:61` | `most_in_all(until)` | +6 |
 | `web/LICENSES.md` | at the end | the licence line of the phone's icons (D-1088, the founder's yes of 2026-12-26) | |
 | `web/src/usecases/cancel-job.ts` (195) | the import of `phoneState`; `stopsEarly()` before `runningStage`; one line in its `export` case; five lines in `stop()` | a phone's export that is still getting ready can be stopped (D-1095) | 211 |
+| `web/src/ui/styles/brand.module.css` (396) | an appended block at the end, under `[data-device="phone"]` | the form's surface in the Style tab, a finger's sizes, the line in the bar (P488b, D-1096) | 524 |
 | `docs/technicalspec.md` | §5 | the new files' rows. Not under a closed root: free | |
 
 #### Table B: lines that change (each an `ALLOW` row; each file also in `ADDITIVE`)

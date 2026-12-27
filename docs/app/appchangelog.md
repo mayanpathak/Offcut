@@ -636,3 +636,18 @@ The founder's yes from B4. "Stop" in the first seconds of an export took 6 to 10
 - **Not reached yet:** the parts of a short, which only a short from a list has: B8 opens those, and tries them.
 
 **Tests.** `phone.spec.ts` holds both tabs at two sizes. `gate: ok`. **Real calls:** none.
+
+## Entry 42 - 2026-12-27 - P488b: The brand kit on a phone
+
+**One row, "Your brand", opens the person's colours, font and logo on a surface from the video down** (`PhoneBrand.tsx`, D-1096), so each choice is seen on the video as it is made. V6.10 put the form in the Style tab, where on a phone it would push voice, motion and music about 900 px down. This prompt is not in the plan: the founder asked for it in B5's pre-flight, because `brand_kit` is on in the live build.
+
+- **The form is V6.10's own.** Rules appended to `brand.module.css` place it and give it a finger's sizes: 48 px for a colour, a name, a font and "Remove", 16 px letters in the field. The colour's square opens Android's own picker.
+- **"Use my brand"** stands above the row, for the short that is open. **Settings** shows the same form, open.
+- **On Free** the bar says "Your brand is exported on Creator." in place of "Saved"; the exports left stand under it. No price.
+- **Tried with `brand_kit` on,** in a second build beside `dist-phone`: a colour by name and by code, a second one, a font, a logo, its corner, off for one short, removed; as Creator at 360 px and as Free at 412 px. A Creator's export of a wide clip carries the logo and the colour.
+
+**A computer:** nothing. Rules under `[data-device="phone"]` and phone files. `dist-phone` still has `brand_kit` off: whether the app's build turns it on is asked at the end of B5.
+
+**Decided unattended (reversible):** the row and the surface; the line in the bar in place of "Saved".
+
+**Tests.** New: 2 (`phone-brand`): the row's place, both ways out, the bar's line on Free, on Creator and on a short without the brand. Type check and linter clean; `gate: ok`. **Real calls:** none. **Owed on the real phone:** Android's picker over the surface.

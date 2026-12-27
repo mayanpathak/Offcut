@@ -3,7 +3,7 @@
 // another is chosen, by a tap or by Undo. The list of tracks opens on a surface from the video down, with a title and a
 // way out: rules in `panel.module.css` place the panel's own list on it. Android's back closes it, as Escape does.
 
-import { useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 
 import { FEATURES } from "../../config/features";
 import { phoneWords } from "../../copy/phone-words";
@@ -15,6 +15,8 @@ import { IconButton } from "../primitives/IconButton";
 import styles from "./editor.module.css";
 import { CloseIcon } from "./phone-icons";
 import { useBack } from "./use-back";
+
+const PhoneBrand = FEATURES.brand_kit ? lazy(() => import("./PhoneBrand").then((file) => ({ default: file.PhoneBrand }))) : null;
 
 const LIST = '[data-testid="sound-list"]';
 
@@ -46,9 +48,12 @@ export function PhoneStyle() {
   };
   useBack(list, close);
 
+  const [brand, setBrand] = useState(false);
+
   return (
-    <div ref={root}>
+    <div ref={root} data-brand={brand ? "open" : undefined}>
       <StylePanel />
+      {PhoneBrand === null ? null : <Suspense fallback={null}><PhoneBrand open={brand} onOpen={setBrand} /></Suspense>}
       {FEATURES.motion ? <EnhancePanel /> : null}
       {list ? (
         <div className={styles.music} data-testid="phone-music">
