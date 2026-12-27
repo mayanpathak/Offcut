@@ -627,3 +627,12 @@ The founder's yes from B4. "Stop" in the first seconds of an export took 6 to 10
 **A computer:** nothing. Phone files only.
 
 **Tests.** New: 2 (`phone-panels`): No asks nothing of the AI and Yes asks once, and the next tap is asked about again; switched off. In real Chrome as an emulated phone, with the kept answer of the test server. **Real calls:** none.
+
+## Entry 41 - 2026-12-27 - P488: Framing and cuts
+
+**Tried by touch, no line needed.** B3's rules already dress both tabs. In real Chrome as an emulated phone, on an upright and a wide clip: Top, Middle and Bottom move the captions; the framing slider is 48 px high and follows a tap (a wide clip only); a cut's time goes there, "Keep this" and "Cut this" change the clip's length; "Remove filler words" switches; "Nothing to cut" is said where it is so.
+
+- **Differs from the plan's words:** the slider's handle is Compose's thin one, 4 x 44 px in a bar 48 px high (D-1088, AP-25), not a round one of 28.
+- **Not reached yet:** the parts of a short, which only a short from a list has: B8 opens those, and tries them.
+
+**Tests.** `phone.spec.ts` holds both tabs at two sizes. `gate: ok`. **Real calls:** none.
