@@ -944,6 +944,7 @@ offcut/
 │   │   ├── og.png                     the open-graph image of a shared link, 1200 × 630, from the hero clip's poster (designimplementation D-335)
 │   │   ├── models/face-v1/face_detection_yunet_2026may.ebafce4e3c118d65.onnx  (V6.5) the face detector, YuNet, as OpenCV Zoo ships it (MIT); fetched from the app's own origin and checked against config/models/face.json before use (v6.5implementation D-625, D-626; docs/v6.5/face-model.md)
 │   │   ├── models/face-v1/LICENSE.txt  (V6.5) the model's origin, digest and MIT licence text
+│   │   ├── walls/                   (V6.11, P582; D-1193) the two ready walls, shelf.jpg and bright.jpg: the founder's own pictures; fetched when the background's panel opens
 │   │   ├── models/cutout-v1/      (V6.11, P569; D-1181) the cutout tool's two weights files (Longpipe, MIT) and their licence; fetched from the page's own origin, only when a person asks for a new background
 │   │   └── ort/                       ONNX Runtime .wasm files copied at build by vite.config.ts
 │   ├── src/
@@ -1093,6 +1094,8 @@ offcut/
 │   │   │   ├── edit-word.ts
 │   │   │   ├── toggle-event.ts
 │   │   │   ├── toggle-rules-hook.ts   (V6.7, QT14, item 19) the switch of the hook title the scene adds to a short planned by the rules (P359): `rulesHookRow` (the title's id, its words, on or off; none where the scene adds no title) and `toggleRulesHook`, the choice written at that id in `event_overrides` through the update rule in mode `scene`
+│   │   │   ├── wall-intake.ts           (V6.11, P582; D-1192, D-1193, §9.2) a picture becomes a wall, or why not; the two ready walls; all the panel needs of walls
+│   │   │   ├── wall-intake.test.ts      (V6.11, P582) each refusal, the size it is kept at, the page in place of a picture
 │   │   │   ├── poor-recording.ts      (V6.11, P566; D-1167, DC-91) whether a recording is very poor: its short side, then its bits a pixel; a dropped clip's from its record
 │   │   │   ├── poor-recording.test.ts  (V6.11, P566)
 │   │   │   ├── toggle-rules-hook.test.ts  (V6.7, QT14) the row only where the scene adds the title; off and on write the title's id and keep the other choices; a choice already made changes nothing
@@ -1346,6 +1349,8 @@ offcut/
 │   │   │   ├── assets-repo.ts         (V6.8)
 │   │   │   ├── creator-memory-repo.ts (not built: after launch, §50.2)
 │   │   │   ├── brand-repo.ts          (V6.10, P544, P545; D-1124, §6.6) the brand by account in the `meta` store (`brandKit`): read, changed from what the record holds at that moment, removed with its logo; (P551) the sweep of logos that no brand names
+│   │   │   ├── walls-repo.ts            (V6.11, P582; D-1192, §15.3) a person's own walls: newest first, six stay and those a short uses; what goes with an account
+│   │   │   ├── walls-repo.test.ts       (V6.11, P582) the order, the seventh, a record of a later version; the videos stay when the account goes
 │   │   │   ├── room-files.ts          (V6.11, P577; D-1178, D-1209, §6.4) the clip record's member `room`: read by a guard, changed in one transaction; the lock of a short's room; the sweep of `clips/<id>/room/`, only when the record was really read; the mark of a running job; the room it needs; a stretch of the source in the part files
 │   │   │   ├── room-files.test.ts     (V6.11, P577) every damage and a later version, two tabs, what each change keeps, the sweep, the mark, the times
 │   │   │   ├── brand-repo.test.ts

@@ -9,6 +9,7 @@ import { deleteAccount as sendDelete } from "../net/api-client";
 // V6.10 (P551, D-1131): the person's brand goes with the account, whatever the flag says.
 import { removeBrand } from "../persistence/brand-repo";
 import * as entitlementRepo from "../persistence/entitlement-repo";
+import { removeWallsAndRooms } from "../persistence/walls-repo";
 import { accountDeleted } from "../state/auth-store";
 import { setToken } from "../state/entitlement-store";
 import { useEntitlementStore } from "../state/entitlement-store";
@@ -40,5 +41,7 @@ export async function deleteAccount(onWaking?: () => void): Promise<DeleteOutcom
   if (sub !== undefined) {
     await removeBrand(sub).catch(() => undefined);
   }
+  // V6.11 (P582, plan §15.3): the person's walls and what was made of their videos go too, whatever the flags say; the videos stay, as before.
+  await removeWallsAndRooms().catch(() => undefined);
   return { ok: true };
 }

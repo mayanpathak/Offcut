@@ -21,6 +21,9 @@ export function backgroundPolicies(to, fromFile) {
     { from: fromFile("usecases", "dev-faults.ts"), allow: { to: to("workers", "render/baked.ts"), dependency: { specifiers: ["bakedClipInfo", "bakedParts", "wholePart"] } } },
     // P577 (§6.4): the record of a new background holds what the bake worker answers: its types only.
     { from: fromFile("persistence", "room-files.ts", "room-files.test.ts"), allow: { to: to("workers", "bake/bake-protocol.ts"), dependency: { kind: "type" } } },
+    // P582 (D-1192, D-1193): a wall is told by its first bytes, as a logo is; the panel gets the walls from the one use case. The record's and the worker's types.
+    { from: fromFile("usecases", "wall-intake.ts"), allow: { to: to("usecases", "brand-logo-intake.ts"), dependency: { specifiers: ["logoKind"] } } },
+    { from: fromFile("usecases", "wall-intake.ts"), allow: { to: to("workers", "bake/bake-protocol.ts"), dependency: { kind: "type" } } },
     // P578 (§6.5): what a session opens: the two doors, the file that is loaded when it is needed, the finished files' facts.
     { from: fromFile("usecases", "pipeline-steps.ts", "control-preview.ts"), allow: { to: to("usecases", "opened-as.ts") } },
     { from: fromFile("usecases", "opened-as.ts"), allow: { to: to("usecases", "drawn-media.ts") } },

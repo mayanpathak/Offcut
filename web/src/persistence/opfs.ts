@@ -86,6 +86,9 @@ export const paths = {
   roomBake: (id: ClipId, bake: string): string => `clips/${id}/room/${assetId(bake)}`,
   /** V6.11 (P577, D-1178): there while a background is being made; found later, it was not finished. */
   roomRunning: (id: ClipId): string => `clips/${id}/room/running`,
+  /** V6.11 (P582, D-1192): a person's own pictures for the wall, each by the first 16 hex digits of its file's SHA-256. */
+  wallsRoot: (): string => "walls",
+  wall: (sha16: string): string => `walls/${assetId(sha16)}.jpg`,
 };
 
 /** V6.11 (P573): the files of part `n` in the folder of a cut or a background. */

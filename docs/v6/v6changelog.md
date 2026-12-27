@@ -15355,3 +15355,18 @@ Beside the paused preview, within seconds: one picture of the person in the new 
 **Tests.** New: `look-job.test.ts` (15) with stand-ins for files, codecs, model and chip. With `facts`, `bake-protocol`, `compose-short`: all pass. In a browser with the real model: eleven recordings, three stored cuts, "Faster" on two. **Not run here:** that the preview plays again after `close()`, and the network list: P584, where the page itself opens and closes the job.
 
 **Batch:** B2. Decided unattended: that check moves to P584, since only a test hook could have shown it here.
+
+## Entry 559 - 2026-12-28 - V6.11 P582: The walls: a person's own, the two ready ones
+
+What the panel will offer (P584). D-1192, D-1193, plan §15.3.
+
+- **`wall-intake.ts`**: a PNG, JPEG or WebP up to 20 MB, told by its first bytes, becomes a JPEG on this device, named by its hash. Refused with the reason: an iPhone's HEIC, another kind, too big, unreadable, a full disk. Under 720 on the short side it is taken, and said to be small.
+- **`walls-repo.ts`**: newest first by the files' dates. The seventh pushes out the oldest that no short uses; a record this version cannot read counts as use. Removing a wall leaves a finished background as it is.
+- **The two ready walls**, from the founder's own pictures, looked at first: no person, no text, no logo. `shelf.jpg` 941 × 1672, 180,612 bytes; `bright.jpg` 941 × 1672, 200,097 bytes. From our own address, only when asked for.
+- **Deleting the account** takes the walls and every short's `room/` with its member in the record, whatever the flags say. The videos stay, as before.
+
+**Differs from the plan's words:** a wide picture is kept so large that it still fills the wall (D-1192, "As read").
+
+**Tests.** New: `wall-intake.test.ts` (18), `walls-repo.test.ts` (4); `account.test.ts` gained one case. With `opfs.test.ts`' neighbours: 45 pass. **Not run here:** a photo that says it is turned, in a real browser: P584, through the panel's own button.
+
+**Batch:** B2. Decided unattended: the size a wide picture is kept at; the fifth refusal.
