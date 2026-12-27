@@ -15102,3 +15102,32 @@ The line: 2 of 255 on flat areas, half a pixel at edges. The small shift is the 
 **Tests.** `look-numbers.test.ts` 19, new. The page test above. Type check, linter: clean. `gate: ok`.
 
 **Batch:** B1. Open: nothing.
+
+## Entry 550 - 2026-12-27 - V6.11 P575: The compositor: edge, light, shadow, grain
+
+D-1185, D-1187, §7.3, §7.4, and D-1219 (new, below). The approved look, whole. Nothing in the product calls it yet.
+
+- **The wall** is lit once, from the old room's light and its own, with its lamps kept. **A frame:** the old room's colour is taken out of the edge (its average nearby at a quarter of the size), the person lifted and rolled off, their shadow on the wall (blurred at an eighth), the wall's light around them (at a quarter), grain on the wall, eight pictures of it in turn. The wall goes with the camera by 0.8 of its shift, at most 14 px.
+
+**Against the approved script,** the same old light, floor and tint handed to both, 1080 × 1920, no grain:
+
+| Step (over the wall's light and tint) | Flat areas, most of 255: drawn figure / clips 2, 6, 9 | PSNR, clips 2, 6, 9 |
+|---|---|---|
+| The wall's light and tint alone | 2 / 3, 2, 3 | 54.2, 53.6, 48.2 dB |
+| The edge | 2 / 7, 2, 3 | 54.0, 53.6, 48.1 |
+| The lift | 2 / 3, 2, 3 | 54.1, 53.5, 48.2 |
+| The shadow | 2 / 3, 2, 3 | 54.1, 53.5, 48.1 |
+| The light around the person | 2 / 3, 2, 3 | 54.1, 53.5, 48.2 |
+| **All** | 2 / 7, 2, 4 | **53.8, 53.5, 47.9** |
+
+99.9% of the flat pixels are within 3; clip 2's 7 are single pixels at the edge. The person stands within 0.06 px of the script's; clip 9's wall lies half a pixel off, by the script's rounding. **Grain:** it deviates by 1.63 of 255 (asked: 1.6). **The camera:** the room of clip 2 slid by 9 and -6 px: `shift.ts` found 9.12 and -6.22, the wall went 8.70 and -5.90 (asked: 8.64 and -5.76).
+
+**TE-91 passes;** clips 3 and 4 go to CP 1 as "A or B". **D-1219, decided unattended (reversible):** the dark trees behind clip 7 made the new wall visibly green. A warm old wall may be lamp light and keeps the plan's limits; any other colour is now judged by its share of the lightness. The other clips do not change.
+
+**TE-89, second half:** the passes cost 7.2 ms a frame for a wide clip and 13.0 for a tall one (line 15). First 10.2 and 16.1: now the old room's colour is read four pixels at a time, and the person is not read where nobody is near; the comparison above is of the cheaper one. **Memory:** 35 textures and buffers, 31.3 MB, after one frame, after a hundred and after ten walls; none after `close()`.
+
+**Differences from the plan.** The movement was tried on clip 2, not on clip 6: its room is a bare studio wall, where nothing can be followed and the answer is 0, as meant. D-1219.
+
+**Tests.** `look-numbers.test.ts` 30 (11 new). The page comparisons above, from the kit. Type check, linter: clean. `gate: ok`.
+
+**Batch:** B1. Open: nothing.

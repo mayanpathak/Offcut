@@ -58,6 +58,9 @@ export const WALL = {
   tintColour: 0.2,
   greyTo: 0.04,
   colourFrom: 0.12,
+  /** The same two for a colour that no lamp has (D-1219), as shares of its lightness: dark leaves are green long before their chroma says so. */
+  coldGreyTo: 0.02,
+  coldColourFrom: 0.06,
   /** Lamps: over this much of the wall's own light the tint fades; over `rollFrom` the light rolls off. */
   lampFrom: 1.15,
   rollFrom: 0.7,
@@ -71,8 +74,12 @@ export const SHADOW = { share: 0.1, x: 18, y: 14, blur: 45 } as const;
 export const WRAP = { share: 0.08, edge: 9, wall: 14 } as const;
 /** The wall goes with the camera: this much of its shift, and never further. */
 export const MOVE = { share: 0.8, most: 14 } as const;
-/** Of 255, on the wall only; so many pictures of it in turn. */
-export const GRAIN = { most: 1.6, blur: 0.8, pictures: 8 } as const;
+/** Its middle deviation, of 255, on the wall only; so many pictures of it in turn. Its dots are two pixels of the short, blurred by `blur` of them. */
+export const GRAIN = { of255: 1.6, blur: 0.8, pictures: 8, tile: 256, steps: 16 } as const;
+
+/** The strengths of what can be left out, for a comparison step by step; the product has only `LOOK`. */
+export type LookStrength = { edge: number; lift: number; shadow: number; wrap: number; grain: number };
+export const LOOK: LookStrength = { edge: 1, lift: PERSON.lift, shadow: SHADOW.share, wrap: WRAP.share, grain: 1 };
 
 // ── Where things lie ─────────────────────────────────────────────────────────
 
@@ -99,6 +106,53 @@ export function touched(under: Window, { w, h }: BakedSize, size: { w: number; h
   const x = from(under.x, size.w);
   const y = from(under.y, size.h);
   return { x, y, w: Math.max(to(under.x + w * under.step, size.w) - x, 1), h: Math.max(to(under.y + h * under.step, size.h) - y, 1) };
+}
+
+/** How far the wall goes with the camera, in baked pixels: `shift` is the room's, in pixels of the recording. */
+export function wallMove([x, y]: readonly [number, number], place: Place, { scale }: BakedSize): Point {
+  const move = (by: number): number => Math.min(Math.max(by * place.s * MOVE.share, -MOVE.most), MOVE.most) * scale;
+  return { x: move(x), y: move(y) };
+}
+
+// ── Grain ────────────────────────────────────────────────────────────────────
+
+/**
+ * One square of grain, `GRAIN.tile` on a side, that goes on without a seam: `steps` for one of 255, around 128. Drawn twice
+ * as large with a smooth filter it deviates by `GRAIN.of255`. The same numbers every time. `at`: where each picture of it starts.
+ */
+export function grain(): { tile: Uint8Array<ArrayBuffer>; at: Point[] } {
+  const { tile: n, blur, of255, steps, pictures } = GRAIN;
+  let state = 0x9e3779b9;
+  const chance = (): number => {
+    // xorshift32
+    state ^= state << 13;
+    state ^= state >>> 17;
+    state ^= state << 5;
+    return ((state >>> 0) + 1) / 2 ** 32;
+  };
+  let field = Float64Array.from({ length: n * n }, () => Math.sqrt(-2 * Math.log(chance())) * Math.cos(2 * Math.PI * chance()));
+  const far = Math.ceil(3 * blur);
+  const weights = Array.from({ length: 2 * far + 1 }, (_, i) => Math.exp(-((i - far) ** 2) / (2 * blur * blur)));
+  for (const step of [1, n]) {
+    const before = field;
+    field = before.map((_, i) => {
+      const [x, y] = [i % n, Math.floor(i / n)];
+      return weights.reduce((sum, weight, j) => {
+        const by = j - far + n;
+        return sum + weight * (before[step === 1 ? y * n + ((x + by) % n) : ((y + by) % n) * n + x] ?? 0);
+      }, 0);
+    });
+  }
+  // Drawn twice as large each value is a mix of its neighbours, and deviates less: that is measured, not the dots themselves.
+  let squares = 0;
+  for (let i = 0; i < n * n; i += 1) {
+    const [x, y] = [i % n, Math.floor(i / n)];
+    const at = (dx: number, dy: number): number => field[((y + dy) % n) * n + ((x + dx) % n)] ?? 0;
+    squares += (0.5625 * at(0, 0) + 0.1875 * (at(1, 0) + at(0, 1)) + 0.0625 * at(1, 1)) ** 2;
+  }
+  const k = (of255 * steps) / Math.sqrt(squares / (n * n));
+  const tile = Uint8Array.from(field, (value) => Math.min(Math.max(Math.round(128 + value * k), 0), 255));
+  return { tile, at: Array.from({ length: pictures }, () => ({ x: Math.floor(chance() * n), y: Math.floor(chance() * n) })) };
 }
 
 // ── Light ────────────────────────────────────────────────────────────────────
@@ -190,17 +244,28 @@ export function oldLight(samples: readonly RoomSample[], { from, to }: { from: n
 /** How bright a linear colour is to the eye. */
 export const brightness = ([r, g, b]: Light): number => 0.2126 * r + 0.7152 * g + 0.0722 * b;
 
-/** The chroma of a linear colour in OKLCH: 0 is grey. */
-export function chroma([r, g, b]: Light): number {
+/** A linear colour in OKLAB: its lightness, how red (under 0: green) and how yellow (under 0: blue) it is. */
+function oklab([r, g, b]: Light): [number, number, number] {
   const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b);
   const m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b);
   const s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);
-  return Math.hypot(1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s, 0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s);
+  return [0.2104542553 * l + 0.793617785 * m - 0.0040720468 * s, 1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s, 0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s];
 }
 
-/** How strongly the wall takes the old one's colour: a grey room's light is what it seems, a painted wall's is not. */
+/** The chroma of a linear colour in OKLCH: 0 is grey. */
+export function chroma(color: Light): number {
+  const [, a, b] = oklab(color);
+  return Math.hypot(a, b);
+}
+
+/**
+ * How strongly the wall takes the old one's colour: a grey room's light is what it seems, a painted wall's is not. A warm
+ * colour may well be the lamps'; one that leans to green is sooner leaves or paint, and is judged by its lightness too.
+ */
 export function tintPower(old: Light): number {
-  const far = Math.min(Math.max((chroma(old) - WALL.greyTo) / (WALL.colourFrom - WALL.greyTo), 0), 1);
+  const [lightness, red] = oklab(old);
+  const [colour, from, to] = red > 0 ? [chroma(old), WALL.greyTo, WALL.colourFrom] : [chroma(old) / Math.max(lightness, 1e-3), WALL.coldGreyTo, WALL.coldColourFrom];
+  const far = Math.min(Math.max((colour - from) / (to - from), 0), 1);
   return WALL.tintGrey + (WALL.tintColour - WALL.tintGrey) * far;
 }
 

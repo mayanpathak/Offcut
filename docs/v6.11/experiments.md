@@ -104,6 +104,8 @@ What it gave: the rule of plan §8 (aim 22%, never over 35%).
 | The clean-up (P572, d1, Node) | 7.5 to 8.7: over the line of 4 (U) |
 | The camera's shift and the jump (P572, d1, Node) | 6.5 to 7.4 |
 | The whole cut of a short: cut, clean-up, shift, encoder, both files (P573, d1, Chrome) | 146 to 153 on the quiet computer, taking turns with the cutter alone (113 to 128); 150 to 165 busy; 135 at best. The plan expected 118 to 135 |
+| The drawing passes (P575, d1, the chip's own clock, middle of 60) | 7.2 for a wide 1080 clip, 13.0 for a tall one (line 15): the join 3.3 / 4.7, the person cut 0.9 / 2.6, the room near the edge 0.8 / 2.0, the small cutouts and their blurs 1.7 / 2.9, the clean-up's plane 0.5 / 0.7 |
+| The same at 1080 × 1904, tall | 16.2 in its one run: the size saves nothing in the drawing |
 
 **First half, P572, 2026-12-27.** Planes against `clean-60.py`, worst frame: clip 2 0.593%, clip 4 0.815%, clip 5 0.996%, clip 6 0.336%; loose patches the same everywhere. Clip 5's sweep, frame by frame: no solid trail, once the cutter's afterglow is left out (D-1218); before it a patch of wall stayed for about five frames, as in the approved script (then 0.235, 0.037, 0.282 and 0.117%). **Passes.**
 
@@ -147,9 +149,18 @@ The places set by hand in TE-85 (pixels of the short per pixel of the recording)
 
 **If it fails.** The floor or the falling tint is moved once; then the frames go to CP 1 beside the hand-set ones.
 
-| Clip | Lightness, hand | Lightness, rule | Seen |
+| Clip | Lightness, hand (shelf / bright) | Lightness, rule | Seen |
 |---|---|---|---|
-| | | | |
+| 1 | 77.2 / 72.9 | 75.8 / 71.7 | As by hand |
+| 2 | 73.0 / 68.2 | 72.3 / 67.7 | As by hand |
+| 3 | 39.5 / 42.4 | 48.6 / 51.9 | Lighter, as computed: CP 1, "A or B" |
+| 4 | 59.0 / 62.8 | 50.1 / 53.1 | Darker and redder, as computed: CP 1, "A or B" |
+| 5 | 48.1 / 52.4 | 48.1 / 52.4 | The same |
+| 6 | 49.0 / 52.7 | 49.0 / 52.8 | The bright wall a little more yellow |
+| 7 | 49.0 / 52.5 | 49.0 / 52.5 | First visibly green; not any more with D-1219 |
+| 8 | 68.9 / 68.5 | 68.7 / 68.6 | A little less warm |
+
+**P575, 2026-12-27: passes** on clips 1, 2 and 5 to 8 (at most 1.4 of 100 apart; the line is 5), after the tint was moved once (D-1219). One frame of each clip; the old light over two frames (P576 takes six). Pictures: `$KIT/look-ref/ours-91/`, by hand `ref-91/`.
 
 ## TE-92 — The text for ChatGPT, in five rooms (the founder, during B1)
 

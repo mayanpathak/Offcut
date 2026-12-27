@@ -1,10 +1,10 @@
-// V6.11 (§7.1, §7.3, D-1214; P574): the sums around the look. The numbers they
+// V6.11 (§7.1, §7.3, D-1187, D-1214, D-1219; P574, P575): the sums around the look. The numbers they
 // must give were computed by hand from the approved script's own lines.
 
 import { describe, expect, it } from "vitest";
 
 import type { Light } from "./bake-protocol";
-import { BAKED, type BakedSize, brightness, chroma, oldLight, recordingUnder, type RoomSample, SHORT, tintPower, touched, WALL, wallGain, wallLight, wallUnder } from "./look-numbers";
+import { BAKED, type BakedSize, brightness, chroma, grain, GRAIN, oldLight, recordingUnder, type RoomSample, SHORT, tintPower, touched, WALL, wallGain, wallLight, wallMove, wallUnder } from "./look-numbers";
 
 const SMALLER: BakedSize = { w: 1080, h: 1904, scale: 1904 / 1920 };
 const near = (got: readonly number[], want: readonly number[], digits = 6): void => got.forEach((value, i) => expect(value).toBeCloseTo(want[i] ?? Number.NaN, digits));
@@ -157,8 +157,59 @@ describe("the wall's light and tint", () => {
     expect(tintPower(between)).toBeCloseTo(0.8 - (0.6 * (chroma(between) - 0.04)) / 0.08, 6);
   });
 
+  it.each<[string, Light, number]>([
+    ["clip 1, a wall in lamp light", [0.805, 0.548, 0.41], 0.7],
+    ["clip 2", [0.599, 0.56, 0.5], 0.8],
+    ["clip 6, dark and warm", [0.049, 0.037, 0.024], 0.8],
+    ["clip 8, a little blue", [0.5, 0.505, 0.523], 0.8],
+    ["clip 9, a bright wall a little green", [0.812, 0.883, 0.851], 0.8],
+    ["clip 7, dark leaves: they are not the light (D-1219)", [0.062, 0.062, 0.043], 0.37],
+    ["clip 4, a red wall", [0.154, 0.027, 0.019], 0.4],
+  ])("the power of %s", (_, old, power) => {
+    expect(tintPower(old)).toBeCloseTo(power, 1);
+  });
+
   it("the chroma is OKLCH's: pure red's is 0.2577, a grey's is none", () => {
     expect(chroma([1, 0, 0])).toBeCloseTo(0.2577, 3);
     expect(chroma(grey(0.5))).toBeLessThan(1e-4);
+  });
+});
+
+describe("the wall goes with the camera", () => {
+  it("0.8 of the room's shift as the short shows it, never over 14 pixels of the short", () => {
+    const place = { s: 1.25, cx: 0, foot: 0 };
+    expect(wallMove([4, -2], place, BAKED)).toEqual({ x: 4, y: -2 });
+    expect(wallMove([40, -40], place, BAKED)).toEqual({ x: 14, y: -14 });
+    near(Object.values(wallMove([4, -40], place, SMALLER)), [4 * SMALLER.scale, -14 * SMALLER.scale]);
+  });
+});
+
+describe("the grain", () => {
+  const { tile, at } = grain();
+  const n = GRAIN.tile;
+  const value = (x: number, y: number): number => ((tile[(y % n) * n + (x % n)] ?? 0) - 128) / GRAIN.steps;
+
+  it("drawn twice as large it deviates by 1.6 of 255, around nothing", () => {
+    let [sum, squares] = [0, 0];
+    for (let i = 0; i < n * n; i += 1) {
+      const [x, y] = [i % n, Math.floor(i / n)];
+      const drawn = 0.5625 * value(x, y) + 0.1875 * (value(x + 1, y) + value(x, y + 1)) + 0.0625 * value(x + 1, y + 1);
+      sum += drawn;
+      squares += drawn * drawn;
+    }
+    expect(Math.sqrt(squares / (n * n))).toBeCloseTo(1.6, 2);
+    expect(Math.abs(sum / (n * n))).toBeLessThan(0.05);
+  });
+
+  it("goes on over the square's edge as inside it, and is the same every time", () => {
+    const step = (x: number): number => Array.from({ length: n }, (_, y) => (value(x + 1, y) - value(x, y)) ** 2).reduce((a, b) => a + b) / n;
+    const inside = Array.from({ length: n - 1 }, (_, x) => step(x)).reduce((a, b) => a + b) / (n - 1);
+    expect(step(n - 1) / inside).toBeGreaterThan(0.7);
+    expect(step(n - 1) / inside).toBeLessThan(1.4);
+    expect(grain()).toEqual({ tile, at });
+  });
+
+  it("eight pictures of it in turn, each from another place", () => {
+    expect(new Set(at.map(({ x, y }) => `${String(x)} ${String(y)}`)).size).toBe(8);
   });
 });
