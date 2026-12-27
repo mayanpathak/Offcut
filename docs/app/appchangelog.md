@@ -910,3 +910,17 @@ The founder's yes from B4. "Stop" in the first seconds of an export took 6 to 10
 **A computer:** the two old mounts draw the picker with today's tabs, and the phone's file is not asked for (tested).
 
 **Tests.** New: 6 (`phone-broll`); the older files around the picker, the rows, the transport and the editor pass (52). Type check and linter clean; `gate: ok`. **Real calls:** none.
+
+## Entry 57 - 2026-12-28 - P499: Timings
+
+**A B-roll's start and end can be moved one word at a time, before it is placed and after.** The picker's second step shows "From" and "To" with their words, two arrows each, and the length in seconds. A range that does not fit says why right there, and nothing of the video, undo or redo has changed.
+
+- **A new one** asks the scene after each step; only the newest answer counts, and "Add" is off while there is no room.
+- **A placed one** is written, the scene is asked where everything stands, and a range that is refused, or that would move a neighbour, is written back. Words and clip together are one step to undo.
+- **Differs from the plan (D-1247):** the step is a file of the phone's instead of lines in `done`; one more answer, `failed`; how the length is reckoned; the sentence for `too_many`.
+- **Old files, added lines only:** `BrollPicker.tsx` (the lazy file, three lines in `Start`), `broll.module.css` (the title keeps two lines there, so the arrows stay under the thumb).
+- **Words ★ for CP B:** "From", "To", "4.2 seconds"; for a screen reader "Start one word earlier", "Start one word later", "End one word earlier", "End one word later"; "There is B-roll here already, or this video has all it can hold." (today: "... or the short has the 12 it can hold.").
+
+**Walked by touch** with the real scene at 360 x 740 and 412 x 915: timed, added, a second one beside it; the first one stretched over the second is refused by "Done", and one word less is taken. No scrolling to the arrows, the reason or the button; nothing under 48 px. The length is the scene's: eleven words with other visuals on them left 0.8 seconds.
+
+**Tests.** New: 28 (`retime-broll`, over the real update queue, history and undo) and 14 (`phone-broll-timing`); the picker's older tests pass. Type check and linter clean; `gate: ok`. **Real calls:** none.

@@ -37,6 +37,17 @@ export function phonePolicies(to, fromFile) {
         { to: to("usecases", "replace-all.ts"), dependency: { specifiers: ["wordAt"] } },
       ],
     },
+    // P499: a B-roll's words, moved one at a time, through today's change and today's report (D-1023).
+    {
+      from: fromFile("usecases", "retime-broll.ts", "retime-broll.test.ts"),
+      allow: [
+        { to: to("usecases", "broll-at-time.ts"), dependency: { specifiers: ["cutWords"] } },
+        { to: to("usecases", "edit-broll.ts"), dependency: { specifiers: ["brollReport", "roomFor", "textOf", "withBrolls"] } },
+        { to: to("usecases", "replace-all.ts"), dependency: { specifiers: ["wordAt"] } },
+        { to: to("usecases", "review-update.ts"), dependency: { specifiers: ["settled", "update"] } },
+        { to: to("workers", "asset-protocol.ts"), dependency: { specifiers: ["placeIn"] } },
+      ],
+    },
     // P472: the way back from the mail's link asks whether another window has the video.
     {
       from: fromFile("usecases", "phone-signin-return.ts"),

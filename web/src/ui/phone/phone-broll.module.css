@@ -64,3 +64,117 @@
 .chosen:focus {
   outline: none;
 }
+
+/* --- The second step: the clip, its words, its start (P499) --- */
+
+.start {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ph-side);
+  padding-top: var(--ph-gap);
+}
+
+.start:focus {
+  outline: none;
+}
+
+/* Smaller than the website's: the words and "Add" are on the screen with it. */
+.shows {
+  display: flex;
+  justify-content: center;
+  height: min(220px, 21dvh);
+}
+
+.start > .shows > div {
+  height: 100%;
+}
+
+.timing {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ph-gap);
+}
+
+.edge {
+  display: flex;
+  align-items: center;
+  min-height: var(--ph-tap);
+  border-radius: var(--ph-r-field);
+  background: var(--ph-fill);
+}
+
+.edgeName {
+  flex: none;
+  width: 60px;
+  padding-left: var(--ph-side);
+  color: var(--ph-text-2);
+  font-size: var(--ph-fs-second);
+}
+
+.edgeWord {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--ph-text);
+  font-size: var(--ph-fs-body);
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.step,
+.stepBack {
+  position: relative;
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 56px;
+  height: var(--ph-tap);
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: var(--ph-r-field);
+  background: none;
+  color: var(--ph-text);
+}
+
+.stepBack svg {
+  transform: scaleX(-1);
+}
+
+:is(.step, .stepBack):disabled {
+  opacity: 0.35;
+}
+
+:is(.step, .stepBack):focus-visible {
+  outline: 2px solid var(--ph-text);
+  outline-offset: -2px;
+}
+
+.lasts,
+.refused {
+  margin: 0;
+  color: var(--ph-text-2);
+  font-size: var(--ph-fs-second);
+  line-height: var(--ph-lh-second);
+  text-align: center;
+}
+
+.refused {
+  color: var(--ph-text);
+  text-align: left;
+}
+
+/* Always in reach, however long the title is. */
+.actions {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  gap: var(--ph-gap);
+  padding: var(--ph-gap) 0;
+  background: var(--ph-modal);
+}
+
+.actions > * {
+  flex: 1;
+}

@@ -189,6 +189,8 @@ export const phoneOverlay: Overlay<typeof COPY> = {
   meterCopy: { gate: () => "Shorts from a long video use your requests for the month. They come back on the 1st." },
   broll: {
     stay: "Your clips stay on this phone.",
+    // The scene says this both for a full video and for words that have a B-roll already (P499).
+    noRoom: { too_many: "There is B-roll here already, or this video has all it can hold." },
     stock: {
       where: "Your search goes through our server to Pixabay. The clip comes from Pixabay to this phone, so Pixabay sees your internet address, as any website does.",
       unavailable: "The search got no answer. Tap Search again. Your own clips work.",

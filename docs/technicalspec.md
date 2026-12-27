@@ -1161,6 +1161,8 @@ offcut/
 │   │   │   ├── plan-broll.ts          (V6.8, P405; v6.8implementation §6.6, D-868, D-871 to D-873, D-880) the B-roll ask on the AI plan's request: the person's own labelled clips under aliases, stock with `stock_broll`; the answer's rows to the AI's B-rolls and suggestions; withAiBroll keeps the person's rows; reached by a dynamic import behind `layers`
 │   │   │   ├── broll-ask.ts           (V6.8, P408; experiments.md TE-62) `ASK_BROLL`: whether the page asks the AI for B-roll; off in this release, as TE-62 failed twice
 │   │   │   ├── broll-at-time.test.ts       (App, P497) which word is meant: in a word, a gap, before the first, in a cut, in a hold, on the end card
+│   │   │   ├── retime-broll.ts             (App, P499; D-1023, D-1247) a B-roll's words, one at a time: the steps, the room of a new one, a placed one written, checked and written back
+│   │   │   ├── retime-broll.test.ts        (App, P499) the steps, the length, the newest answer; each refusal leaves the edit, undo and redo as they were
 │   │   │   ├── broll-at-time.ts            (App, P497; D-1022, D-1245) `brollAtWatch`: stops the video, finds the word being said, then today's `brollHere`
 │   │   │   ├── plan-broll.test.ts     (P405) planForLook against a fake server: all accepted, `broll` refused, `broll` and music refused, the catalog too; today's body without a labelled clip
 │   │   │   ├── plan-broll-steps.test.ts  (P405) the pipeline after choosePlan: a new short, one in the background, one prepared again, the rules' plan, a stored plan
@@ -1586,6 +1588,8 @@ offcut/
 │   │       │   ├── PhoneBrand.tsx              (App, P488b; D-1096) the row "Your brand" and the top of its surface
 │   │       │   ├── PhoneBrollButton.tsx        (App, P497; D-1021) "B-roll" under the video: the picker for the words being said, or a message that says why not
 │   │       │   ├── PhoneBrollSources.tsx       (App, P498; D-1021, D-1246) the picker's first step on a phone: Stock or My clips, large; then the website's box and search
+│   │       │   ├── PhoneBrollStart.tsx         (App, P499; D-1247) the picker's second step on a phone: the clip, its words, its start and fit, Add or Done
+│   │       │   ├── PhoneBrollTiming.tsx        (App, P499; D-1023) "From" and "To", one word at a time, the length, or why not
 │   │       │   ├── PhoneVisuals.tsx            (App, P487; D-1034, D-1077) the Visuals tab: the question before a new plan
 │   │       │   ├── PhoneAppBar.tsx         (App, P474; P475) back, whether the work is saved, Export
 │   │       │   ├── PhoneExportButton.tsx   (App, P474; plan §21) Export with its blockers, its counter and its gates, as sheets
@@ -1607,6 +1611,7 @@ offcut/
 │   │       │   ├── phone-account.test.ts       (App, P491) every state of the account, one read, and the visit without phone screens
 │   │       │   ├── phone-broll-button.test.ts  (App, P497) every tap on "B-roll" has an answer; two quick taps are one; off during an export, with the reason
 │   │       │   ├── phone-broll.test.ts         (App, P498) one picker from each of the four ways in, on any tab; the two choices; a computer's two mounts as before
+│   │       │   ├── phone-broll-timing.test.ts  (App, P499) the second step: a refusal beside the steps, Add only where there is room, Done only when it stands there
 │   │       │   ├── phone-broll.module.css      (App, P498) the phone's own parts of B-roll: the two choices, the timing
 │   │       │   ├── phone-chrome.test.ts        (App, P491) the page's name; back by the bar and by Android, also from a page opened directly
 │   │       │   ├── phone-batch-prices.test.ts  (App, P492) a finished batch with shorts left out for the month's limit: no offer on a phone

@@ -415,6 +415,15 @@ dialog.picker {
   overflow-wrap: anywhere;
 }
 
+/* While its words are being set: always two lines, so that the steps under it stay where the finger is (P499). */
+:global([data-device="phone"]) .picker:has([data-step="start"]) .pickerTitle {
+  display: -webkit-box;
+  min-height: 2lh;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
 :global([data-device="phone"]) .picker [role="tab"] {
   min-height: var(--ph-tap);
   font-size: var(--ph-fs-second);

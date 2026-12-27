@@ -91,6 +91,17 @@ export const phoneWords = {
     stockHint: "Free clips to search",
     own: "My clips",
     ownHint: "From your phone",
+    /** The timing (P499). */
+    from: "From",
+    to: "To",
+    startEarlier: "Start one word earlier",
+    startLater: "Start one word later",
+    endEarlier: "End one word earlier",
+    endLater: "End one word later",
+    seconds: (ms: number): string => {
+      const seconds = Math.round(ms / 100) / 10;
+      return `${String(seconds)} ${seconds === 1 ? "second" : "seconds"}`;
+    },
   },
   /** §9.3: the list of tracks; the brand (P488b). */
   style: { close: "Close the list", closeBrand: "Close your brand" },

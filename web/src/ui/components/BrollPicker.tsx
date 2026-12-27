@@ -31,6 +31,8 @@ import { AssetBox } from "./AssetBox";
 const StockTab = FEATURES.stock_broll ? lazy(() => import("./StockTab").then((file) => ({ default: file.StockTab }))) : null;
 // App (P498, D-1057): the phone's first step, two large choices; no computer fetches it.
 const PhoneBrollSources = FEATURES.phone ? lazy(() => import("../phone/PhoneBrollSources").then((file) => ({ default: file.PhoneBrollSources }))) : null;
+// App (P499, D-1023): and its second, with the words' start and end.
+const PhoneBrollStart = FEATURES.phone ? lazy(() => import("../phone/PhoneBrollStart").then((file) => ({ default: file.PhoneBrollStart }))) : null;
 
 const copy = broll.picker;
 const MS = 1_000;
@@ -111,6 +113,9 @@ function Start({ spot, item, onAnother, onDone }: StartProps) {
   useEffect(() => {
     actions.current?.querySelector("button")?.focus();
   }, []);
+  if (PhoneBrollStart !== null && phoneState().phone) {
+    return <Suspense fallback={null}><PhoneBrollStart spot={spot} item={item} Part={Part} onAnother={onAnother} onDone={onDone} /></Suspense>;
+  }
 
   const done = (): void => {
     onDone();

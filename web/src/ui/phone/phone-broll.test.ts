@@ -117,7 +117,8 @@ describe("one picker, from each way in", () => {
     await wait();
     await tap(all("broll-change")[0]);
     await opened();
-    expect([pickers(), choices(), all("broll-add").length]).toEqual([1, 0, 1]);
+    await vi.waitFor(async () => { await wait(10); expect(all("broll-add")).toHaveLength(1); }, { timeout: 5_000 });
+    expect([pickers(), choices(), all("broll-timing").length]).toEqual([1, 0, 1]);
     await tap(all("broll-another")[0]);
     expect([pickers(), choices()]).toEqual([1, 2]);
   });
