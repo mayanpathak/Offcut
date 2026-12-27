@@ -12,24 +12,26 @@ import { expect, type Page, test } from "@playwright/test";
 
 import { phoneWords } from "../src/copy/phone-words";
 import type { TranscribeResponse } from "../src/gen/api";
-import { type FakeApi, installFakeApi } from "./helpers/fake-api";
+import { type FakeApi, type FakePlan, installFakeApi } from "./helpers/fake-api";
 import { genFixture, patient, routeAssets } from "./helpers/fixtures";
 import { faultsOf, SMALL_FOR_NOW } from "./helpers/phone";
+import { CONTROLS, tab, walkControls } from "./helpers/phone-controls";
 import { type Visit, walkClip, walkPages } from "./helpers/phone-states";
 import { LOOK_PLAN_ANSWER, PLAN_ANSWER } from "./helpers/plan-fixtures";
 
 const CLIP = genFixture("speech/speech_60s_portrait.mp4");
 const ANSWER = JSON.parse(readFileSync(path.join(import.meta.dirname, "fixtures/cloud/speech_60s_portrait.json"), "utf8")) as TranscribeResponse;
+const PLAN: FakePlan = { response: PLAN_ANSWER, lookResponse: LOOK_PLAN_ANSWER };
 const SIZES = [[360, 740], [412, 915]] as const;
 const TABS = ["style", "visuals", "framing", "cuts", "captions"] as const;
 
 /** The app's page, as Android opens it. Nobody is signed in. */
-async function openHome(page: Page, [width, height]: readonly [number, number]): Promise<FakeApi> {
+async function openHome(page: Page, [width, height]: readonly [number, number], plan: FakePlan = PLAN): Promise<FakeApi> {
   await page.setViewportSize({ width, height });
   await page.addInitScript(() => {
     window.__offcutDev ??= { phoneSeed: { inApp: true } } as unknown as NonNullable<Window["__offcutDev"]>;
   });
-  const api = await installFakeApi(page, { healthz: { cloudTranscribe: true }, transcribe: { response: ANSWER }, plan: { response: PLAN_ANSWER, lookResponse: LOOK_PLAN_ANSWER } });
+  const api = await installFakeApi(page, { healthz: { cloudTranscribe: true }, transcribe: { response: ANSWER }, plan });
   await routeAssets(page);
   await page.goto("/app");
   await expect(page.getByTestId("phone-home")).toBeVisible({ timeout: 30_000 });
@@ -182,6 +184,45 @@ for (const size of SIZES) {
     expect([...excused].sort(), "an exception that is not met any more must go from the list").toEqual(SMALL_FOR_NOW.map(({ what }) => what).sort());
   });
 }
+
+/** M4: the rows of §9 that exist by now, on a wide clip, at the smaller size. */
+for (const [part, rows] of Object.entries(CONTROLS)) {
+  test(`every control answers its first tap: ${part}`, async ({ page }) => {
+    test.setTimeout(patient(300_000));
+    await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
+    const api = await openHome(page, SIZES[0]);
+    await page.getByTestId("choose-input").setInputFiles(genFixture("speech/speech_60s_landscape.mp4"));
+    await expect(page.getByTestId("phone-sign-in")).toBeVisible();
+    await signIn(page, api);
+    await waitForEditor(page);
+    expect(await walkControls(page, rows)).toEqual([]);
+  });
+}
+
+/** §9.4: what stands in the Visuals tab when the AI's plan did not come. The opening title's own row needs a short that the rules cut from a long video (B8). */
+test("a late plan: Try again, Use the AI plan", async ({ page }) => {
+  test.setTimeout(patient(300_000));
+  const api = await openHome(page, SIZES[0], { failure: { status: 503, code: "plan_unavailable" } });
+  await chooseVideo(page);
+  await signIn(page, api);
+  await waitForEditor(page);
+  await tab(page, "visuals");
+  const late = page.getByTestId("late-plan");
+  await expect(late).toHaveAttribute("data-state", "failed", { timeout: 60_000 });
+  const kinds = page.getByTestId("plan-items").locator("li");
+  const first = kinds.first().getByRole("switch");
+  await first.tap();
+  await expect(first).toHaveAttribute("aria-checked", "false");
+  await holds(page, "a late plan", new Set());
+  const before = await kinds.count();
+  api.setPlan(PLAN);
+  await page.getByTestId("late-plan-again").tap();
+  // The person has changed something: the plan waits for a yes.
+  await expect(late).toHaveAttribute("data-state", "offered", { timeout: 60_000 });
+  await holds(page, "a late plan is offered", new Set());
+  await page.getByTestId("late-plan-use").tap();
+  await expect.poll(() => kinds.count(), { timeout: 30_000 }).toBeGreaterThan(before);
+});
 
 test("each of the four checks sees what it is for", async ({ page }) => {
   await openHome(page, SIZES[0]);

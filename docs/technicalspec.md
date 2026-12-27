@@ -1788,6 +1788,7 @@ offcut/
 │       ├── helpers/ssim.ts            (V6.2) the golden frames' SSIM, a copy of offcut-render/tests/common/ssim.rs (D-474)
 │       ├── helpers/plan-fixtures.ts   (V6.2) the AI plan's fixtures: the cloud answer with marker words planted, the recorded plan, the regenerated one (D-468)
 │       ├── helpers/phone.ts            (App, P481) the four checks every phone screen is held to
+│       ├── helpers/phone-controls.ts   (App, P494; docs/app §9, M4) every control of the phone's editor by its row in §9, reached by a finger, each with the answer to its first tap
 │       ├── helpers/phone-states.ts     (App, P492; docs/app §14.1) every state a phone's pages can be in, for the walks of `phone.spec.ts`
 │       ├── helpers/cuts.ts            (V6.3) the cut and stitched specs' helpers: the map and cuts through the dev hooks, an export saved, frames counted, white frames found, the ffmpeg reference for check 8 (P238)
 │       ├── helpers/shorts.ts          (V6.4) the fake Director's six shorts of long_12min.mp4 (two stitched across loops), the stored rows, a short's source spans, the prepared and opened snapshots, the picker stub, the posters (P268)

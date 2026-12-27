@@ -802,3 +802,29 @@ The founder's yes from B4. "Stop" in the first seconds of an export took 6 to 10
 **A computer:** nothing. `phone-overlay.ts` is fetched by a phone's boot alone, and no old file changed.
 
 **Tests.** New: 7 (`phone-banned`); the 253 of `copy/` and `ui/phone/` pass; `phone.spec.ts`: its seven walks and checks green on the last build; the path from Home to a short, at both sizes, on the build before the link box's rule (whole again in P494). Type check and linter clean; `gate: ok`. **Real calls:** none.
+
+## Entry 51 - 2026-12-27 - P494: Every control, tested on the emulated phone
+
+**Every control of §9 that exists by now is reached by a finger at 360 px and answers its first tap.** `helpers/phone-controls.ts` walks them by name on a wide clip, in two halves: the video and the captions; style, visuals, framing, cuts and Settings. A row that fails is named and the next one is tried. `phone.spec.ts` has three new tests: the two halves, and a plan that comes late.
+
+| §9 | Held by |
+|---|---|
+| 9.1 play, a tap on the video, the scrub bar tapped and dragged, one frame and held, a word tapped on the video, the captions dragged, a wide video dragged sideways, undo, redo | the walk |
+| 9.1 saved, the counter, a blocker's words, the watermark's line, back, "Start over?", the account, Export | the path from Home; `phone-editor`, `phone-home` |
+| 9.2 Follow playback, a word to its moment, leave, Done, Next word, Hide, Undo, Show, Restore, Change all, Add B-roll | the walk |
+| 9.3 a style, the two switches of the look, voice, motion, music, the tracks and their two ways out, your own file, sound effects | the walk |
+| D-1096 the brand's row: a colour, a font, a logo's file, away; "Use my brand" | the walk |
+| 9.4 a visual's time and switch, Regenerate with its question, the post's texts; Try again and Use the AI plan | the walk; the late plan's test |
+| 9.5 Top, Middle, Bottom; the framing slider; a cut's time, keep and cut; filler words | the walk |
+| 9.7 the sign-in, the account, Settings' switch and Back to recommended, the plain pages; reasons of a control that is off; messages; cards | the walk, the path, the pages' walk; `tooltip-touch`, `phone-says`, `phone-refusals` |
+| 9.8 the last free export, Save again, a refused clip, the preview's failure, a phone that cannot run Offcut | the walk around a clip; `phone-export`, `phone-home`, `phone-refusals` |
+
+**Not walked here, with the reason:** the opening title's own row and the parts of a short need a short cut from a long video (B8); the B-roll rows and the clips' box are B7's; the sample is a download (`phone-home` holds its button).
+
+**Differs from §9.2, as read:** a block's time button is not drawn. P483 took it away (AP-25: the words are one text), and a tap on a word goes to its moment, which the walk holds. The table says so now.
+
+**Found:** nothing in the app had to be changed. What was red were the walk's own selectors, and a machine that another session was building on.
+
+**A computer:** nothing; no file of the product changed.
+
+**Tests.** The whole `phone.spec.ts` twice in a row on the emulated phone, 12 of 12 each time (5.4 minutes a run), the machine otherwise quiet. With another build running beside it the same steps took 5 to 10 times as long and some ran out of time: it is to be run alone. Type check and linter clean; `gate: ok`. **Real calls:** none.
