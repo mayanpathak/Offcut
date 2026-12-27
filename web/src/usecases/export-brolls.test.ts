@@ -6,7 +6,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { Broll, EditState } from "../gen/domain";
+import { FEATURES } from "../config/features";
 import { brandExport } from "../copy/brand";
+import { backgroundExport } from "../copy/background";
+import { useBackgroundStore } from "../state/background-store";
 import { useBrandStore } from "../state/brand-store";
 import { useBrollStore } from "../state/broll-store";
 import { useClipStore } from "../state/clip-store";
@@ -202,5 +205,23 @@ describe("an export and the person's logo (V6.10, P549)", () => {
     await without({ logoMissing: true });
     await without({ logoMissing: true });
     expect([useBrandStore.getState().logosLost, toasts(), m.kept]).toEqual([2, [], []]);
+  });
+
+  // V6.11 (P578b, D-1177): the own room in a video that should have had the new one is never given without a word.
+  it("a background that could not be opened: said once, not kept, and the next export tries again", async () => {
+    Object.assign(FEATURES, { new_background: true });
+    await without({ roomMissing: true });
+    expect([toasts(), m.kept]).toEqual([[backgroundExport.missing], []]);
+    await exported(undefined, [], []);
+    expect(m.kept).toEqual(["key"]);
+  });
+
+  it("and in a batch it is counted, apart from the logos", async () => {
+    useBrandStore.setState({ logosLost: 0 });
+    useBackgroundStore.setState({ roomsLost: 0 });
+    useShortsStore.setState({ exporting: { phase: "waiting" } } as never);
+    await without({ roomMissing: true });
+    await without({ roomMissing: true, logoMissing: true });
+    expect([useBackgroundStore.getState().roomsLost, useBrandStore.getState().logosLost, toasts(), m.kept]).toEqual([2, 1, [], []]);
   });
 });

@@ -43,7 +43,7 @@ import { frameList, setGlass, startAsCatalog2 } from "../usecases/dev-faults";
 // V6.10 (P539): the brand, before its form.
 import { brand, brandLogo } from "../usecases/dev-faults";
 // V6.11 (P569): the cutout tool, before any screen of the background.
-import { bakeRoom, cutOnce, cutRoom, roomNow, roomShown, sweepRoom } from "../usecases/dev-faults";
+import { bakeRoom, cutOnce, cutRoom, roomNow, roomShown, setPlan, sweepRoom } from "../usecases/dev-faults";
 // V6.6b (P315, D-686): the end hold, before the end card's kind.
 import { holdEnd } from "../usecases/dev-faults";
 // V6.7 (P342, D-726): the open clip's sound, until B4's defaults.
@@ -177,6 +177,8 @@ export type DevHooks = {
   sweepRoom: typeof sweepRoom;
   /** V6.11 (P578): what the open clip shows. */
   roomShown: typeof roomShown;
+  /** V6.11 (P578b): this device's token. */
+  setPlan: typeof setPlan;
   /** V6.6b (P315, D-686): every map built from now on ends in the end card's hold, its program in silence. */
   holdEnd(): Promise<void>;
   /** V6.7 (P342, D-726): the open clip's sound (an explicit library track), as one review change; refused without the `music` flag. */
@@ -346,6 +348,7 @@ export function installDevHooks(): void {
     roomNow,
     sweepRoom,
     roomShown,
+    setPlan,
     holdEnd,
     setSound,
     soundCues: soundCuesNow,

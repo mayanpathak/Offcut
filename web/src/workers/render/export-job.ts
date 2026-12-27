@@ -31,6 +31,7 @@ import type { PartDemuxer } from "../../wasm/load-render";
 import type { Join } from "./source-position";
 import type { SourceMediaReader } from "./video-source";
 // V6.11 (P578).
+import type { ExportedBrolls } from "../protocol";
 import type { Baked, Owed } from "./baked";
 import { CANCELLED, type JobContext, WorkerFailure } from "../rpc-worker";
 import { runExport } from "./export-loop";
@@ -121,6 +122,21 @@ type ExportRun = {
 };
 
 /**
+ * V6.11 (P578b, D-1177, INV-34): the last guard of a new background, by the token that was just verified. A finished
+ * file is never drawn for anyone but a Creator; a Creator whose own room was opened because the plan had ended is not
+ * given that room without a word. Both are refused, and the page opens the short again.
+ */
+function roomOf({ baked, owed }: Session, kind: ExportProfile["kind"]): Pick<ExportedBrolls, "roomMissing"> {
+  if (baked !== undefined && kind !== "creator") {
+    throw new WorkerFailure("E_INTERNAL", "BackgroundOnFree");
+  }
+  if (owed === "plan" && kind === "creator") {
+    throw new WorkerFailure("E_INTERNAL", "BackgroundOwed");
+  }
+  return owed === "gone" ? { roomMissing: true } : {};
+}
+
+/**
  * Steps 1 to 6 and 8 of v2implementation §16.8: the profile from the token,
  * the scene and a canvas at the profile's size, the loop, and the file moved
  * to its place. What must be undone when it does not get there is in `run`.
@@ -139,6 +155,7 @@ async function writeExport(
   }
   // The token is verified before anything is drawn or written (INV-9).
   const profile = w.exportProfile(p.entitlementToken);
+  const room = roomOf(state, profile.kind);
 
   // V6.10 (P542): the kit's logo, tried again when the preview could not read it.
   await giveLogo(session, scene.edit);
@@ -204,6 +221,8 @@ async function writeExport(
     ...missing,
     // V6.10 (P542, D-1127): the kit's logo could not be drawn; absent otherwise.
     ...missingLogo(session),
+    // V6.11 (P578b, D-1177): the own room is in the file, because the new background could not be opened; absent otherwise.
+    ...room,
     stageTimings: [
       { stage: "render_encode", durationMs: Math.round(encoded - started) as DurMs },
       { stage: "mux", durationMs: Math.round(muxed - encoded) as DurMs },

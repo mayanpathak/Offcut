@@ -1,13 +1,16 @@
 // V6.11 (P578; §6.5, D-1212): what a session opens: the original, or the finished files of the new background.
 
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import type { ClipId, ClipInfo } from "../gen/domain";
+import type { ClipId, ClipInfo, EditState } from "../gen/domain";
+import { cacheKey, type CacheInputs, canonicalJson } from "../persistence/render-cache-repo";
 import type { BackgroundRecord } from "../persistence/room-files";
-import { broke, undecoded, useBackgroundStore } from "../state/background-store";
+import { backgroundedEdit, broke, undecoded, useBackgroundStore } from "../state/background-store";
+import { setToken, useEntitlementStore } from "../state/entitlement-store";
+import { useShortsStore } from "../state/shorts-store";
 
-type Held = { flag: boolean; room: unknown; record: unknown; sizes: Record<string, number | undefined> };
-const m = vi.hoisted((): Held => ({ flag: true, room: undefined, record: undefined, sizes: {} }));
+type Held = { token: string | undefined; asks: number; answer: () => Promise<unknown>; flag: boolean; room: unknown; record: unknown; sizes: Record<string, number | undefined> };
+const m = vi.hoisted((): Held => ({ token: undefined, asks: 0, answer: () => Promise.resolve({ ok: false }), flag: true, room: undefined, record: undefined, sizes: {} }));
 vi.mock("../config/features", () => ({
   FEATURES: {
     get new_background() {
@@ -17,11 +20,26 @@ vi.mock("../config/features", () => ({
 }));
 vi.mock("../persistence/room-files", () => ({ readRoom: () => Promise.resolve(m.room) }));
 vi.mock("../persistence/clips-repo", () => ({ get: () => Promise.resolve(m.record) }));
+vi.mock("../persistence/entitlement-repo", () => ({
+  get: () => Promise.resolve(m.token === undefined ? undefined : { token: m.token, storedAt: 0 }),
+  put: (token: string) => {
+    m.token = token;
+    return Promise.resolve();
+  },
+}));
+vi.mock("../net/api-client", () => ({
+  getEntitlement: () => {
+    m.asks += 1;
+    return m.answer();
+  },
+}));
 vi.mock("../persistence/opfs", () => ({
   size: (path: string) => Promise.resolve(m.sizes[path] ?? null),
   paths: { clipSource: (id: string) => `clips/${id}/source` },
 }));
 const { drawnMedia } = await import("./drawn-media");
+// The one door of every scene and every export's key (`start-export.ts`): the key is made through it here too.
+const { drawnEdit } = await import("./look-defaults");
 
 const clipOf = (name: string): ClipId => ({ id: name } as unknown as { id: ClipId }).id;
 const CLIP = clipOf("a-clip");
@@ -35,7 +53,17 @@ const background = (more: Partial<BackgroundRecord> = {}) => ({ id: ID, on: true
 const shown = () => useBackgroundStore.getState().shown;
 const BAKED = { clipInfo: FINISHED, media: { assembly: ASSEMBLY, partFiles: PARTS }, place: PLACE, source: { w: 1920, h: 1080 } };
 
+/** A token's text, as the page reads it: its claims, and a signature that only the worker asks for. */
+const DAY = 86_400;
+const now = () => Math.floor(Date.now() / 1000);
+const token = (plan: "creator" | "free", { exp = 7 * DAY, period = 30 * DAY } = {}): string =>
+  `${btoa(JSON.stringify({ v: 1, sub: "someone", plan, free_exports_remaining: 3, period_end: now() + period, iat: now() - DAY, exp: now() + exp }))}.signature`;
+
 beforeEach(() => {
+  m.token = token("creator");
+  m.asks = 0;
+  m.answer = () => Promise.resolve({ ok: false });
+  setToken(null);
   useBackgroundStore.setState({ bake: null, shown: null, broken: new Set() });
   m.flag = true;
   m.room = { v: 1, background: background() };
@@ -105,5 +133,111 @@ describe("drawnMedia", () => {
     await drawnMedia(CLIP, INFO);
     undecoded({ code: "E_DECODE_VIDEO", stage: "preview", retryable: true });
     expect(useBackgroundStore.getState().broken.size).toBe(0);
+  });
+});
+
+describe("whose plan it takes (D-1177)", () => {
+  const renewed = (plan: "creator" | "free") => () => Promise.resolve({ ok: true, data: { entitlement_token: token(plan) } });
+
+  afterEach(() => {
+    vi.useRealTimers();
+    useShortsStore.setState({ exporting: null });
+  });
+
+  it.each([
+    ["Free", () => token("free")],
+    ["nobody signed in", () => undefined],
+    ["a token that cannot be read", () => "nothing.at all"],
+  ])("%s: the own room, and the new one is owed; nobody is asked", async (_what, held) => {
+    m.token = held();
+    expect(await drawnMedia(CLIP, INFO)).toEqual({ owed: "plan" });
+    expect(shown()).toEqual({ clipId: CLIP, background: { id: ID }, owed: "plan" });
+    expect(m.asks).toBe(0);
+  });
+
+  // B3-5: the worker asks for both ends; a page that looked at `exp` alone would open what cannot be exported.
+  it.each([
+    ["has run out", { exp: -60 }],
+    ["is of a month that is over", { period: -60 }],
+  ])("a Creator token that %s is renewed first, and kept", async (_what, ends) => {
+    m.token = token("creator", ends);
+    m.answer = renewed("creator");
+    expect(await drawnMedia(CLIP, INFO)).toEqual({ baked: BAKED });
+    expect(m.asks).toBe(1);
+    expect(useEntitlementStore.getState().token).toBe(m.token);
+  });
+
+  it.each([
+    ["the answer is Free", renewed("free")],
+    ["there is no answer", () => Promise.resolve({ ok: false })],
+    ["the connection breaks", () => Promise.reject(new TypeError("Failed to fetch"))],
+  ])("a token that has run out, and %s: owed", async (_what, answer) => {
+    m.token = token("creator", { exp: -60 });
+    m.answer = answer;
+    expect(await drawnMedia(CLIP, INFO)).toEqual({ owed: "plan" });
+  });
+
+  it("a short opened by hand waits two seconds for the answer, one of a running batch as long as it takes", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    m.token = token("creator", { exp: -60 });
+    m.answer = () => new Promise((answer) => setTimeout(() => void renewed("creator")().then(answer), 9_000));
+    const byHand = drawnMedia(CLIP, INFO);
+    await vi.advanceTimersByTimeAsync(2_000);
+    expect(await byHand).toEqual({ owed: "plan" });
+
+    m.token = token("creator", { exp: -60 });
+    useShortsStore.setState({ exporting: { phase: "running" } } as never);
+    const inBatch = drawnMedia(CLIP, INFO);
+    await vi.advanceTimersByTimeAsync(9_000);
+    expect(await inBatch).toEqual({ baked: BAKED });
+  });
+
+  it("without a background nobody's plan is looked at", async () => {
+    m.room = undefined;
+    m.token = token("creator", { exp: -60 });
+    await drawnMedia(CLIP, INFO);
+    expect(m.asks).toBe(0);
+  });
+});
+
+// A copy that is saved is handed over before the worker is asked, so the key itself must know the room.
+describe("the export's key (D-1176)", () => {
+  const EDIT = { word_edits: {}, event_overrides: {}, style: "clean", crop_offset: 0 } as unknown as EditState;
+  const inputs = (kind: "creator" | "free"): CacheInputs =>
+    ({ sourceHashPrefix: "abc", transcript: {}, events: [], edit: drawnEdit(EDIT), plan: {}, timeMap: {}, theme: "default", musicId: null, profileKind: kind, rendererVersion: "test" }) as unknown as CacheInputs;
+  const opened = async (room: unknown, kind: "creator" | "free" = "creator"): Promise<string> => {
+    m.room = room;
+    await drawnMedia(CLIP, INFO);
+    return cacheKey(inputs(kind));
+  };
+  const on = (id: string) => ({ v: 1, background: background({ id }) });
+
+  // 4H-1, the silent one: nothing else would say that this video shows the old room.
+  it("a copy of the own room is saved; then a background is made and its file is gone: that copy is not handed over", async () => {
+    const saved = new Map([[await opened(undefined), "the own room"]]);
+    m.sizes = {};
+    const key = await opened(on(ID));
+    expect(shown()?.owed).toBe("gone");
+    expect(saved.get(key)).toBeUndefined();
+  });
+
+  it("two backgrounds, two keys, each another than the own room's; back to the own room is its key again", async () => {
+    const keys = [await opened(undefined), await opened(on(ID)), await opened(on("ffeeddccbbaa0099"))];
+    expect(new Set(keys).size).toBe(3);
+    expect(await opened({ v: 1, background: background({ on: false }) })).toBe(keys[0]);
+  });
+
+  it("on Free every one of them is one key: the file holds the own room", async () => {
+    m.token = token("free");
+    const keys = [await opened(undefined, "free"), await opened(on(ID), "free"), await opened(on("ffeeddccbbaa0099"), "free")];
+    expect(new Set(keys).size).toBe(1);
+  });
+
+  it("with nothing on the edit is the same object, and the key's text the one of before", async () => {
+    await opened(undefined);
+    expect([backgroundedEdit(EDIT), drawnEdit(EDIT)].map((edit) => edit === EDIT)).toEqual([true, true]);
+    useBackgroundStore.setState({ shown: null });
+    expect([backgroundedEdit(EDIT), drawnEdit(EDIT)].map((edit) => edit === EDIT)).toEqual([true, true]);
+    expect(canonicalJson(inputs("creator"))).not.toContain("background");
   });
 });

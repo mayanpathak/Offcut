@@ -15220,3 +15220,32 @@ D-1170 (its last part), D-1174, D-1175, D-1212, plan §6.5. A short whose new ba
 **Tests.** `baked.test.ts` 17, `drawn-media.test.ts` 12, `opened-as.test.ts` 7, new. `baked.test.ts` gives the real render module what `bakedKeys` makes: with a fault put in on purpose 3 fail; without keys the number card is on the face, and the check sees it. Without the `catch`, 2 of `opened-as.test.ts` fail. The existing tests of the changed files: 255 with those. Type check, linter: clean. `gate: ok`.
 
 **Batch:** B1. Open: a soft dark edge round dark hair cut from a dark wall with "Faster", for CP 1.
+
+## Entry 554 - 2026-12-28 - V6.11 P578b: The export's key; never on Free
+
+D-1176, D-1177, INV-34, plan §6.6. The saved copy of an export knows the new background; a Free export never holds one; a Creator whose background is missing is told so.
+
+- **The key.** `drawnEdit` adds `background: { id }` to the edit (`backgroundedEdit`), so each wall or place is another export. With none it is the same object, and the key's text is the one of before. `withoutFreeBrand` takes it out again on Free: there the file holds the own room.
+- **Who is a Creator** (`usecases/drawn-media.ts`): the token's plan, now before `exp` **and** before `period_end`. A token that has run out is renewed first: at most 2 s by hand, as long as the answer takes in a running batch. Anyone else gets the original, with `owed: "plan"`.
+- **The last guard** (`workers/render/export-job.ts`), after the token is verified and before a frame is drawn: a finished file and no Creator is refused (`BackgroundOnFree`); a Creator who was shown the own room because the plan had ended is refused (`BackgroundOwed`); a background whose file is gone is exported with the own room and `roomMissing`.
+- `brollsWhole` says it once, or counts it in a batch (`roomsLost`), and that file is not kept as the saved copy.
+- The renderer's version takes in `baked.ts` (DC-91: every saved copy is made anew once, declared). The hook `setPlan`; `roomShown` gives the count.
+
+**In the browser** (test build, Chrome; every file looked at):
+
+| Step | The file |
+|---|---|
+| Creator, own room; then with a new background | the own room; the new one |
+| The plan becomes Free while the short stands open with it, Export | **no file**: refused, today's failure is shown |
+| Free, opened again, Export | the own room and the mark |
+| Creator again, Export | the new room, byte for byte the first file |
+| Its finished file deleted, nothing else changed | the saved copy with the new room: right, it is that export |
+| A batch of two, one finished file deleted | two files, one with the new room, one with the own; counted: 1 |
+
+**Found by a fault put in on purpose:** with `backgroundedEdit` taken out of `drawnEdit`, every test still passed, since the key's tests called it themselves. They go through `drawnEdit` now, the export's own door, and 2 fail.
+
+**As read.** The refusal while the short stands open shows today's failure sentence; `beforeExport` (P590) opens the short again first, so it is then hardly reached. The batch's sentence stands on the screen with P588's `BackgroundNotes.tsx`; here the count is checked. The run-out token and the paid time that is over: in the tests; in the browser in P590.
+
+**Tests.** `export-job.test.ts`, new: both refusals, no frame drawn before them. `drawn-media.test.ts` 26. First written, 11 failed. Faults put in: the Free key without its drop, 2 fail; no guard on Free, 2 fail. The existing tests of the changed files pass with them. Type check, linter: clean. `gate: ok`.
+
+**Batch:** B1.

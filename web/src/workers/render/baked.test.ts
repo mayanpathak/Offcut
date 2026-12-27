@@ -229,7 +229,7 @@ const PLAN = {
   extras: { hook: null, title: null, post_caption: null, hashtags: [] },
   music: null,
 };
-const EDIT = { word_edits: {}, event_overrides: {}, style: "clean", crop_offset: 0.5, caption_position: 1, highlight_numbers: true, enhance: { voice: "clean", motion: true } };
+const EDIT = { word_edits: {}, event_overrides: {}, style: "clean", crop_offset: 0.5, caption_position: 1, highlight_numbers: true, enhance: { voice: "clean", motion: true }, background: { id: "00112233445566ff" } };
 
 type Cmd = { Video?: { src: { y: number; h: number } }; GlyphRun?: { text: string; size: number; transform: { m: number[] } } };
 /** The preview's canvas. */

@@ -79,7 +79,7 @@ function copyOrt(): Plugin {
 // file a new key in the render cache (v5implementation D-223). `pnpm build`
 // builds the WASM first, so a production build always has it.
 // V6.9 (D-908): `video-source.ts` chooses which frame of the recording an output frame shows, so it joins them.
-const RENDERER_FILES = ["src/wasm/pkg/render/offcut_render_bg.wasm", "src/workers/render/export-loop.ts", "src/workers/render/encoders.ts", "src/workers/render/video-source.ts"];
+const RENDERER_FILES = ["src/wasm/pkg/render/offcut_render_bg.wasm", "src/workers/render/export-loop.ts", "src/workers/render/encoders.ts", "src/workers/render/video-source.ts", "src/workers/render/baked.ts"];
 
 /** 16 hex digits of the SHA-256 of those files; `"none"` before the WASM has been built. */
 function rendererVersion(): string {

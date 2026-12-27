@@ -1,12 +1,16 @@
 // V6.11 (P578; §6.5, D-1170, D-1174, D-1212): what a session of a clip opens: its original, or the finished files of
-// its new background. The store is set at every opening, for an own room too. (Whose plan it takes: P578b.)
+// its new background, which is Creator's (D-1177). The store is set at every opening, for an own room too.
 
 import { FEATURES } from "../config/features";
 import type { ClipId, ClipInfo } from "../gen/domain";
+import { getEntitlement } from "../net/api-client";
 import * as clipsRepo from "../persistence/clips-repo";
 import * as opfs from "../persistence/opfs";
 import { type BackgroundRecord, readRoom } from "../persistence/room-files";
+import * as entitlementRepo from "../persistence/entitlement-repo";
 import { show, useBackgroundStore } from "../state/background-store";
+import { type EntitlementClaims, setToken, useEntitlementStore } from "../state/entitlement-store";
+import { useShortsStore } from "../state/shorts-store";
 import { wholePart } from "../workers/render/baked";
 import type { OpenedAs } from "./opened-as";
 
@@ -14,6 +18,40 @@ import type { OpenedAs } from "./opened-as";
 async function isWhole({ partFiles, sizes }: BackgroundRecord): Promise<boolean> {
   const now = await Promise.all(partFiles.map(({ path }) => opfs.size(path)));
   return now.every((size, n) => size === sizes[n]);
+}
+
+/** How long a short that is opened by hand waits for a new token. */
+const RENEW_WAIT_MS = 2_000;
+
+/** Whether the worker would take the token as a Creator's now: it asks for both ends (B3-5). */
+function isCreatorNow(claims: EntitlementClaims | null): boolean {
+  const now = Date.now() / 1000;
+  return claims?.plan === "creator" && now <= claims.exp && now <= claims.period_end;
+}
+
+async function renew(): Promise<void> {
+  const answer = await getEntitlement();
+  if (answer.ok) {
+    setToken(answer.data.entitlement_token);
+    // A write that fails keeps the token for this page.
+    await entitlementRepo.put(answer.data.entitlement_token).catch(() => undefined);
+  }
+}
+
+/** Whether this device's token is a Creator's now; a Creator's that has run out is renewed first. */
+async function isCreator(): Promise<boolean> {
+  // What is stored is the truth across tabs; storage that cannot be read leaves what the page holds.
+  const stored = await entitlementRepo.get().then((record) => ({ token: record?.token ?? null }), () => undefined);
+  if (stored !== undefined) {
+    setToken(stored.token);
+  }
+  const held = useEntitlementStore.getState().claims;
+  if (held?.plan === "creator" && !isCreatorNow(held)) {
+    const batch = useShortsStore.getState().exporting?.phase;
+    const answered = renew().catch(() => undefined);
+    await (batch === "running" || batch === "waiting" ? answered : Promise.race([answered, new Promise((late) => setTimeout(late, RENEW_WAIT_MS))]));
+  }
+  return isCreatorNow(useEntitlementStore.getState().claims);
 }
 
 /** `clipInfo`: the original's. `owed` where a background is on and the original is what opens. */
@@ -24,6 +62,10 @@ export async function drawnMedia(clipId: ClipId, clipInfo: ClipInfo): Promise<Op
     return {};
   }
   const { id, place, partFiles } = background;
+  if (!(await isCreator())) {
+    show({ clipId, background: { id }, owed: "plan" });
+    return { owed: "plan" };
+  }
   if (useBackgroundStore.getState().broken.has(id) || !(await isWhole(background))) {
     show({ clipId, background: { id }, owed: "gone" });
     return { owed: "gone" };

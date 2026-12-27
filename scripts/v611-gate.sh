@@ -61,6 +61,14 @@ ALLOW=(
   'web/src/workers/render.worker.ts|^    const kept = atCatalog\(\{ transcript: p\.transcript, plan: p\.plan, edit: p\.edit, timeMap: p\.timeMap, \.\.\.applied, \.\.\.framed, \.\.\.text \}\);$'  # D-1174
   'web/src/usecases/pipeline-steps.ts|^  answered\(await pool\.render\.openSession\(\{ clipId, clipInfo, \.\.\.\(p\.short !== undefined && \{ short: p\.short \}\) \}\), run\.stage, signal\);$'  # D-1174
   'web/src/usecases/control-preview.ts|^    answered\(await whenReleased\(\(\) => pool\.render\.openSession\(\{ clipId, clipInfo, \.\.\.media \}\)\)\);$'  # D-1174
+  # P578b: the export knows the new background (plan 15.2, "Lines that change"); nothing on: the same answers and the same key
+  'web/src/workers/protocol.ts|^export type ExportedBrolls = \{ brollsMissing\?: number; logoMissing\?: true \};$'  # D-1177
+  'web/src/usecases/export-brolls.ts|^/\*\* Whether every B-roll of the export is in its file, and the logo; when not, it is said\. \*/$'  # D-1177
+  'web/src/usecases/export-brolls.ts|^export function brollsWhole\(\{ brollsMissing = 0, logoMissing \}: ExportedBrolls & \{ opfsPath: string \}\): boolean \{$'  # D-1177
+  'web/src/usecases/export-brolls.ts|^  return brollsMissing === 0 && logoMissing !== true;$'  # D-1177
+  'web/src/persistence/render-cache-repo.ts|^  if \(inputs\.profileKind !== "free" \|\| !\("brand" in inputs\.edit\)\) \{$'  # D-1176
+  'web/src/persistence/render-cache-repo.ts|^  const edit: EditState & \{ brand\?: unknown \} = \{ \.\.\.inputs\.edit \};$'  # D-1176
+  'web/vite.config.ts|^const RENDERER_FILES = \["src/wasm/pkg/render/offcut_render_bg\.wasm", "src/workers/render/export-loop\.ts", "src/workers/render/encoders\.ts", "src/workers/render/video-source\.ts"\];$'  # D-1176
 )
 
 # additive_only <file> <what the failure line calls it>: the file may differ

@@ -483,6 +483,8 @@ import cutout from "../config/models/cutout.json";
 import { reloadPreview } from "./control-preview";
 // V6.11 (P577): the record of a new background, and the finished files' facts.
 import * as roomFiles from "../persistence/room-files";
+import * as entitlementRepo from "../persistence/entitlement-repo";
+import { setToken } from "../state/entitlement-store";
 import * as shortsRepo from "../persistence/shorts-repo";
 import { useBackgroundStore } from "../state/background-store";
 import { useShortsStore } from "../state/shorts-store";
@@ -637,8 +639,14 @@ async function bakeHeld({ clipId, cutter, place, light, ...o }: BakeRoom): Promi
   return run;
 }
 
-/** V6.11 (P578): what the open clip shows, and the backgrounds that could not be opened. */
-export const roomShown = () => ({ shown: useBackgroundStore.getState().shown, broken: [...useBackgroundStore.getState().broken] });
+/** V6.11 (P578b): this device's plan from the next opening on, by a token made for the test: Creator, Free, run out, or of a month that is over. */
+export async function setPlan(token: string): Promise<void> {
+  await entitlementRepo.put(token);
+  setToken(token);
+}
+
+/** V6.11 (P578): what the open clip shows, the backgrounds that could not be opened, and (P578b) how many videos of batches went out without theirs. */
+export const roomShown = () => ({ shown: useBackgroundStore.getState().shown, broken: [...useBackgroundStore.getState().broken], lost: useBackgroundStore.getState().roomsLost });
 
 /** V6.11 (P577): what the record says of a clip's new background, and the sweep as an opening runs it. */
 export const roomNow = (clipId: ClipId): ReturnType<typeof roomFiles.readRoom> => roomFiles.readRoom(clipId);

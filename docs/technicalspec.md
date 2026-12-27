@@ -1475,6 +1475,7 @@ offcut/
 │   │   │   ├── render/rules-hook-id.ts    (V6.7, QT14, item 19) `rulesHookId(kept)`: the id the scene gives the hook title it adds to a rules plan (`ValidPlan::with_rules_hook`): one above the highest id kept, 1 with none; held on the Rust side by `offcut-plan/tests/rules_hook.rs`
 │   │   │   ├── render/rules-hook-id.test.ts  (V6.7, QT14) 1 with nothing kept, one above the highest, read as 64-bit numbers, stopping at the largest
 │   │   │   ├── render/export-job.ts         the export handlers, out of render.worker.ts (D-150)
+│   │   │   ├── render/export-job.test.ts    (V6.11, P578b; D-1177) a new background in an export: refused without a Creator before a frame is drawn; a missing one said
 │   │   │   ├── render/export-job-sound.ts   (V6.7, P344) `exportClipSound` and `exportClipSound720` (D-759): `exportClip` with a stereo program, the right channel in the second audio plane
 │   │   │   ├── render/image-check.ts        (V6.2) development builds only: TE-30's frame drawn and read back (v6.2implementation D-474)
 │   │   │   ├── render/asset-feed.ts         (V6.8, P391) the frames of the B-roll on screen: one of the person's files open at a time; `now` for the preview, `wait` (5 s at most) for the export, `null` (the speaker) for every failure; `countCalls`, the worker's calls that run (v6.8implementation §6.4, D-838)

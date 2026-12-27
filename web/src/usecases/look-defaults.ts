@@ -15,6 +15,7 @@ import type { EditState, Look } from "../gen/domain";
 import { getLookDefault } from "../persistence/prefs-repo";
 import { useCatalog2Store } from "../state/plan-store";
 // V6.10 (D-1122): the person's brand, added at the one door.
+import { backgroundedEdit } from "../state/background-store";
 import { brandedEdit } from "../state/brand-store";
 
 /** `Look::none()`: nothing of the finished look. An edit without the member is this. */
@@ -44,6 +45,8 @@ export function effectiveLook(flags: Pick<FeatureFlags, "finished_look">, stored
 export function drawnEdit(edit: EditState, flags: Pick<FeatureFlags, "finished_look"> = FEATURES): EditState {
   edit = brandedEdit(edit);
   edit = withDrawnLayers(edit);
+  // V6.11 (P578b, D-1176): the new background that is on, by its id: the same object with none.
+  edit = backgroundedEdit(edit);
   if (edit.look === undefined) {
     return edit;
   }
