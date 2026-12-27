@@ -399,3 +399,35 @@ The founder accepts up to 3,200 MB in the last row (2026-12-27).
 **An export of 90 s with the phone locked** (V6.10's engine, 90 s in the dark, unlocked by the founder): it went on by itself, the longest pause 1.3 s, the page not loaded again.
 
 **The same memory check on V6.10's engine** (after the merge, `brand_kit` off): 0 crashes of 8, peak 2,994 to 3,063 MB; 3 of 3 after a reload; two in one page both exported, 188 and 201 s, peak **3,173 MB**.
+
+### B5: why the preview stutters, and the cure (2026-12-27; Galaxy M13 5G, Android 14, 32-bit Chrome 158; `te73-30s`, 8 to 9 s a play, skin 39 to 44 C)
+
+**One suspect at a time, in the real editor.** Pictures a second; an even picture is 33 ms.
+
+| What was changed | Pictures a second |
+|---|---|
+| Nothing (today) | 22.7 to 25; one step in twenty takes 79 to 94 ms |
+| The decoded picture is not handed to the graphics | 30.0 |
+| Handed over another way (external texture), or at half the size | 24.2, 24.5 |
+| The decoder asked for hardware, or for low delay | 25.4, 24.1 |
+
+**The cause.** Chrome's graphics process needs about 28 ms each time it reads a picture that came out of the phone's video hardware: once 28, twice 57, four times 113, whatever the size and the way. Our drawing (about 13) and the page's (8 to 10) come on top: 50 ms and more for a picture that has 33. A 540 x 960 picture that the processor decoded costs 8 (VP9) to 11 ms (VP8), its decoding included. The phone cannot decode H.264 on the processor.
+
+**Making the small copy on the phone,** a picture: VP8 through a 2D canvas 27 ms, VP9 38, straight from the hardware's picture 65 to 69.
+
+**The cure (D-1099), in turn with today's way:**
+
+| Clip | Copied before the play | Pictures a second | Steps over 50 ms in 9 s |
+|---|---|---|---|
+| `te73-30s`, today's way | none | 24.9 | 60 |
+| `te73-30s` | whole | 31.5, 31.2 | 3, 2 |
+| The same two again on the committed build, skin 44.6 C: today's way, then the copy | none; whole | 24.5; 30.4 | 64; 10 |
+| `te73-30s` | the first 12 s | 29.8 | 17 |
+| `te73-30s`, played 2 s after the editor opened | 1.6 s | 24.5 | 48 |
+| `wide-14s` (on its side) | whole | 30.5 | 4 |
+| `te73-90s` | whole (2,678 pictures) | 30.5 | 7 |
+
+- **Time:** 24 to 30 ms a picture while nothing else runs, so a 28-second clip is copied about 24 s after the editor opens.
+- **Colour:** the same moment from the copy and from the clip, as the phone's screen shows it: under 1 of 255 apart on average in each colour. Side by side no difference is seen.
+- **Memory** (`te73-90s`, then an export; the line is 3,200 MB): 3,096 and 3,198 with the whole copy, 3,187 with next to none. The second and third in the same page, one after the other.
+- **The page itself** draws 49 to 59 frames a second while the copy is made; in some openings nothing moves for the first 3.2 s, with the copy and without it: the pause B4 saw, its cause not looked for yet.

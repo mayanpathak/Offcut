@@ -78,6 +78,8 @@ import { readTop } from "./render/text-top";
 import { forgetLogo, giveLogo } from "./render/brand-logo";
 // V6.8 (P391, D-838): the frames of the B-roll on screen, and the count of the calls that run.
 import { AssetFeed, countCalls, describeStored, LAYERS_ON, slowFiles } from "./render/asset-feed";
+// App (D-1099): the small copy a phone plays.
+import { closeCopy, openCopy, startCopy } from "./render/phone-copy";
 import { toAppFailure } from "./rpc";
 import { DEV_FAULTS, type Handlers, type JobContext, serveWorker, WorkerFailure } from "./rpc-worker";
 
@@ -218,6 +220,11 @@ async function openSession(p: { clipId: ClipId; clipInfo: ClipInfo; short?: Shor
         parts,
       };
       openClip = p.clipId;
+      // App (D-1099): on a phone, the small copy for playing. A short's is made once it is on the screen.
+      openCopy(p.clipInfo, media, worker.running === undefined ? undefined : () => worker.running?.() ?? 0);
+      if (short === undefined) {
+        startCopy(media, []);
+      }
     } catch (thrown) {
       closeParts(parts);
       session?.free();
@@ -358,6 +365,7 @@ async function attachPreview(p: { canvas: OffscreenCanvas }): Promise<void> {
   const size = previewProfile(state);
   await state.source.whileSessionHeld(() => state.session.attach_canvas(p.canvas, size.width, size.height));
   previewCanvas = p.canvas;
+  startCopy(state.media, [...state.parts.keys()]);
   await drawStill(worker);
 }
 
@@ -375,6 +383,7 @@ function closeSession(): void {
   if (state === undefined) {
     return;
   }
+  closeCopy(state.media);
   try {
     state.source.close();
     closeParts(state.parts);

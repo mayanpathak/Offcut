@@ -697,3 +697,17 @@ The founder's yes from B4. "Stop" in the first seconds of an export took 6 to 10
 **A computer:** nothing.
 
 **Tests.** New: 17 (`phone-refusals`). Type check and linter clean; `phone.spec.ts` passes at both sizes; `gate: ok`. **Real calls:** none.
+
+## Entry 45 - 2026-12-27 - B5: the stutter's cause, and its cure
+
+**The preview on the phone now plays at 30 pictures a second, evenly; it was about 25, unevenly** (D-1099, `phone-copy.ts`).
+
+- **The cause,** found on the real phone by switching off one thing at a time: Chrome needs about 28 ms to read each picture that the phone's video hardware decoded, whatever its size. With the drawing that is over 50 ms for a picture that has 33. It was neither our drawing nor the preview's size (D-1091).
+- **The cure:** while the phone has nothing else to do, the clip is written once as a small video in its memory, and a play reads that. Paused pictures and exports come from the clip itself.
+- **Measured in turn on the Galaxy M13:** 31.5, 31.2 and 30.4 pictures a second against 24.9 and 24.5; 2, 3 and 10 uneven steps in 9 s against 60 and 64. A clip on its side 30.5, a 90-second clip 30.5. The colours are the same; the memory stays under its line (3,198 of 3,200 MB at the highest; 3,187 without a copy).
+
+**Not cured yet:** a play started in the first seconds after the editor opens is as uneven as before past the part that is copied (after 2 s: 1.6 s of the clip; after 12 s: 13 s of it). HDR clips play as before. In some openings the page stands still for about 3 s just after the editor appears; that was so before, and its cause is not known.
+
+**A computer:** nothing; no copy is made, tested. The export's files are untouched. `preview-job.ts` and `video-source.ts` left the gate's closed list, for added lines only.
+
+**Tests.** New: 8 (`phone-copy`); the workers' 442 pass. Type check and linter clean; `phone.spec.ts` passes; `gate: ok`. **Real calls:** none.

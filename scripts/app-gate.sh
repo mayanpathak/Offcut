@@ -139,6 +139,8 @@ ADDITIVE=(
   web/src/workers/media.worker.ts web/src/workers/asset.worker.ts crates/offcut-scene/src/layers/place.rs
   web/src/workers/render/frame-decoder.ts web/src/workers/pool.ts web/src/usecases/cancel-job.ts
   crates/offcut-types/tests/assembly.rs
+  # The preview's own files, for phones only (the founder, 2026-12-27; D-1099)
+  web/src/workers/render/preview-job.ts web/src/workers/render/video-source.ts
   # The icons' licence line (D-1088)
   web/LICENSES.md
 )

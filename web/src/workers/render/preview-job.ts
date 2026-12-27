@@ -20,6 +20,7 @@ import { recorded, runPreview } from "./preview-loop";
 import { drawLateBroll, drawPaused, forPreview, stoppedIn } from "./with-assets";
 // V6.10 (P542, D-1119): a style card asks about the logo at its one instant.
 import { stillAt } from "./brand-logo";
+import { playedCopy } from "./phone-copy";
 
 /** Over this mean cost of drawing a frame, the preview draws at 360 x 640 (D-149). */
 const DOWNSCALE_MEAN_MS = 28;
@@ -178,6 +179,11 @@ export async function previewPlay(p: { clock: ClockSync }, w: WorkerState): Prom
   costs = [];
   // V6.8 (P393): the session and the source themselves, unless the scene has a B-roll.
   const given = forPreview(state.session, state.source, w.feed);
+  // App (D-1099): on a phone, the clip's small copy where there is one.
+  const copied = playedCopy(state.source, state.media);
+  if (copied !== undefined) {
+    given.source = copied.source;
+  }
   const loop = runPreview(
     given.session,
     given.source,
@@ -194,6 +200,7 @@ export async function previewPlay(p: { clock: ClockSync }, w: WorkerState): Prom
     stats = await loop;
   } finally {
     previewLoop = undefined;
+    copied?.close();
     // The last frame stays on the canvas; no decoded frame stays open (INV-11).
     closed = w.closeFrames(state);
   }

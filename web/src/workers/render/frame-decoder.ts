@@ -87,6 +87,8 @@ export class FrameDecoder {
       ...(description === undefined ? {} : { description }),
       ...(colorSpace === undefined ? {} : { colorSpace }),
     };
+    // App (D-1099): a phone's small copy says itself how it is decoded.
+    this.#config = demuxer.copy?.config ?? this.#config;
   }
 
   /** Every sample was decoded and every frame of it is out. */
@@ -146,6 +148,12 @@ export class FrameDecoder {
         }
         if (this.#waitsForHdr(frame)) {
           this.#sink.release(frame);
+          return;
+        }
+        // App (D-1099): the small copy's frame, as large as the clip's own.
+        if (this.#demuxer.copy !== undefined) {
+          this.#sink.keep(this.#demuxer.copy.asShown(frame));
+          this.#sink.wake();
           return;
         }
         this.#sink.keep(frame);

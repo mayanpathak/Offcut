@@ -34,6 +34,8 @@ export interface DemuxerHandle {
   keyframe_at_or_before(tMs: number): number;
   /** Whether the clip's video says it uses the whole brightness range, 0 to 255. */
   video_full_range(): boolean;
+  /** App (D-1099): only a phone's small copy of a clip has it: how it is decoded, and its frame as the clip's own frame. */
+  copy?: { config: VideoDecoderConfig; asShown(frame: VideoFrame): VideoFrame };
 }
 
 /**
