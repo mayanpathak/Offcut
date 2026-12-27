@@ -1570,6 +1570,7 @@ offcut/
 │   │       │   ├── PhoneEditor.tsx         (App, P474; §8.4) the editor: the video above, two rows, the sheet with the five tabs and today's panels
 │   │       │   ├── PhoneTabs.tsx           (App, P474) the tabs on the sheet's edge
 │   │       │   ├── PhoneStyle.tsx              (App, P485, P486) the Style tab: the chosen card in sight, the surface of the track list
+│   │       │   ├── PhoneVisuals.tsx            (App, P487; D-1034, D-1077) the Visuals tab: the question before a new plan
 │   │       │   ├── PhoneAppBar.tsx         (App, P474; P475) back, whether the work is saved, Export
 │   │       │   ├── PhoneExportButton.tsx   (App, P474; plan §21) Export with its blockers, its counter and its gates, as sheets
 │   │       │   ├── PhoneTransport.tsx          (App, P480; §8.4, D-1080) the two rows under the video: the times and the scrub bar; play, one frame back and forward, undo, redo, the B-roll button's place

@@ -616,3 +616,14 @@ The founder's yes from B4. "Stop" in the first seconds of an export took 6 to 10
 **Decided unattended (reversible):** the surface instead of a list inside the panel; the words for the cross, "Close the list" (heard, not seen).
 
 **Tests.** New: 1 (`phone-panels`): the cross, back and a track each close it, and a track is stored once. In real Chrome at 360 and 412 px. **Not heard here:** the library's tracks do not download on the test address (the store refuses it), so the row said "could not be downloaded"; with the live address they do. **Real calls:** none.
+
+## Entry 40 - 2026-12-27 - P487: Visuals
+
+**"Regenerate plan" asks first** (`PhoneVisuals.tsx`, D-1034, D-1077): "Make a new plan? The AI's choices are replaced. Your caption edits stay." The tap is caught on its way to the website's button; a yes lets one tap through, so today's own code runs, once. No, a pull down and Android's back spend nothing. A button that is switched off still says why, and asks nothing.
+
+- **The rows,** each visual with its time and switch, the hook's row, and the texts for the post with Copy are today's panels in B3's rules, and were tried by touch.
+- **Differs from the plan's row in 9.4:** Copy answers on its own button ("Copied", for two seconds), without a toast as well: one tap, one answer.
+
+**A computer:** nothing. Phone files only.
+
+**Tests.** New: 2 (`phone-panels`): No asks nothing of the AI and Yes asks once, and the next tap is asked about again; switched off. In real Chrome as an emulated phone, with the kept answer of the test server. **Real calls:** none.

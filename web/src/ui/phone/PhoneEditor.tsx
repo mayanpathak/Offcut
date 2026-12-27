@@ -18,8 +18,6 @@ import { ErrorPanel, readyContext } from "../components/ErrorPanel";
 import { FramingPanel } from "../components/FramingPanel";
 import { LatePlanTrigger } from "../components/LatePlan";
 import { PartsList } from "../components/PartsList";
-import { PlanItemList } from "../components/PlanItemList";
-import { TextExtrasPanel } from "../components/TextExtrasPanel";
 import { BottomSheet, type Detent } from "./BottomSheet";
 import styles from "./editor.module.css";
 import { PhoneAppBar } from "./PhoneAppBar";
@@ -28,13 +26,14 @@ import { PhoneStyle } from "./PhoneStyle";
 import { PhoneTabs, TAB_PANEL_ID } from "./PhoneTabs";
 import { PhoneTransport } from "./PhoneTransport";
 import { PhoneVideo } from "./PhoneVideo";
+import { PhoneVisuals } from "./PhoneVisuals";
 import { nearWord, PhoneWordSheet, useWordDetent } from "./PhoneWordSheet";
 import { useRest } from "./use-rest";
 
 const PANELS: Readonly<Record<Tab, () => ReactNode>> = {
   captions: () => <CaptionEditor />,
   style: () => <PhoneStyle />,
-  visuals: () => <><PlanItemList /><TextExtrasPanel /></>,
+  visuals: () => <PhoneVisuals />,
   framing: () => <FramingPanel />,
   cuts: () => <><PartsList /><CutsList /></>,
 };

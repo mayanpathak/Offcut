@@ -1,21 +1,25 @@
 // @vitest-environment jsdom
-// App (docs/app P485, P486): what the phone adds around today's panels: the chosen style is brought into sight, and
-// the list of tracks has a surface with a way out.
+// App (docs/app P485 to P487): what the phone adds around today's panels: the chosen style is brought into sight, the list
+// of tracks has a surface with a way out, and "Regenerate plan" asks before it spends.
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
-const did = vi.hoisted(() => ({ sound: [] as object[] }));
+const did = vi.hoisted(() => ({ asked: 0, sound: [] as object[], answer: { ok: true } }));
 vi.mock("../../config/features", () => ({ FEATURES: { ai_plan: true, finished_look: true, motion: true, music: true, layers: false, cuts: false } }));
+vi.mock("../../usecases/regenerate-plan", () => ({ regeneratePlan: () => { did.asked += 1; return Promise.resolve(did.answer); }, useLatePlan: vi.fn() }));
 vi.mock("../../usecases/style-thumbnails", async (real) => ({ ...(await real<object>()), refreshThumbnails: vi.fn(), forgetThumbnails: vi.fn() }));
 vi.mock("../../usecases/set-sound", () => ({ setClipSound: (to: object) => { did.sound.push(to); return Promise.resolve(); }, soundRowFacts: () => Promise.resolve({ suggestion: undefined, bed: "quiet", own: [] }) }));
 vi.mock("../../usecases/control-preview-sound", () => { const now = { kind: "off" }; return { onStereoState: () => () => undefined, stereoState: () => now }; });
 vi.mock("../../workers/pool", () => ({ pool: {}, WorkerCallError: class extends Error {} }));
 
+import { phoneWords } from "../../copy/phone-words";
 import { soundCopy } from "../../copy/sound";
 import { useClipStore } from "../../state/clip-store";
+import { usePlanStore } from "../../state/plan-store";
 import { usePreviewStore } from "../../state/preview-store";
 import { PhoneStyle } from "./PhoneStyle";
+import { PhoneVisuals } from "./PhoneVisuals";
 
 let root: Root;
 const scrolls: ScrollToOptions[] = [];
@@ -26,7 +30,7 @@ const draw = async (what: () => React.ReactNode) => { act(() => { root.render(cr
 
 beforeEach(() => {
   (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
-  Object.assign(did, { sound: [] });
+  Object.assign(did, { asked: 0, sound: [], answer: { ok: true } });
   scrolls.length = 0;
   vi.stubGlobal("matchMedia", () => ({ matches: false, addEventListener: vi.fn(), removeEventListener: vi.fn() }));
   Element.prototype.scrollTo = (to?: ScrollToOptions | number) => { if (typeof to === "object") scrolls.push(to); };
@@ -38,6 +42,7 @@ beforeEach(() => {
   });
   useClipStore.setState({ ...useClipStore.getInitialState(), status: "ready", clipId: "c" as never }, true);
   usePreviewStore.setState({ ...usePreviewStore.getInitialState(), status: "paused", position: 0 as never }, true);
+  usePlanStore.setState({ switchOn: true });
   document.body.innerHTML = '<div id="root"></div>';
   root = createRoot(document.getElementById("root") as HTMLElement);
 });
@@ -74,4 +79,29 @@ it("the list of tracks has a title and a way out: the cross, Android's back, or 
   await tap("sound-change");
   await tap("sound-track-calm-lofi");
   expect([get("phone-music"), did.sound]).toEqual([null, [{ track: { kind: "library", id: "calm-lofi" } }]]);
+});
+
+it("a new plan is asked about first: No spends nothing, Yes runs today's button once", async () => {
+  await draw(PhoneVisuals);
+  await tap("regenerate-plan");
+  expect(get("phone-ask")?.textContent).toContain(phoneWords.ask.newPlan.title);
+  expect(did.asked).toBe(0);
+  await tap("ask-no");
+  await tick(700);
+  expect([did.asked, get("ask-yes")]).toEqual([0, null]);
+  await tap("regenerate-plan");
+  await tap("ask-yes");
+  await tick(700);
+  expect([did.asked, get("ask-yes")]).toEqual([1, null]);
+  // Asked again the next time.
+  await tap("regenerate-plan");
+  expect(did.asked).toBe(1);
+  expect(get("ask-yes")).not.toBeNull();
+});
+
+it("a button that is switched off asks nothing", async () => {
+  usePreviewStore.setState({ status: "locked" });
+  await draw(PhoneVisuals);
+  await tap("regenerate-plan");
+  expect([did.asked, get("ask-yes")]).toEqual([0, null]);
 });
