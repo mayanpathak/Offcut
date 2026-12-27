@@ -1,0 +1,223 @@
+# Offcut V6.11 — experiments.md
+
+Thirteen experiments and one speed line (G-17, plan §13), each with its question, method, material, cost, pass line and the fallback agreed in advance (`v6.11buildplan.md` §4). TE-85 and TE-86 ran before the plan and have their results. **For all others the pass lines were written before any run, on 2026-12-27.** The prompt that runs one writes the result here. **None makes an AI call. None costs money.**
+
+`$KIT` is `C:/Users/Mayan/v6.11-review/kit/`. `$T3` is `C:/Users/Mayan/v6.11-review/test3/`: "clip 1" to "clip 8" are its eight strangers (free stock videos, never in the repo), numbered as in the table of TE-85; "clip 9" is the founder's own small recording. `$KIT/strangers/` has the eight with a voice laid under them (they have none of their own); `$KIT/people/` has clip 6 or 2 as every kind of file that the repo's fixtures have only without a person (both made by Setup). No person's name, link or words are written here.
+
+---
+
+## TE-85 — The background on people who are not the founder. **Done, 2026-12-27: passed**
+
+**Question.** Does the look that the founder liked on themselves hold on strangers?
+
+**Method.** Eight free stock clips; the first 8 seconds of each; the best cutter (Longpipe XL) in Chrome on this computer; the look of plan §7.3 as a script (`$T3/look.py`), **and on clips 2 and 5 alone the clean-up of §7.2** (`$T3/clean.py`; corrected by round 4: the text said that all eight had it. The product cleans every clip, so on six of them CP 1 shows something the founder has not judged yet); one of two walls; captions drawn on. The founder watched them on a page and chose "post" or "not".
+
+**Pass line.** At least 6 of 8 postable. Three or more fail: stop, no plan.
+
+| Clip | Case | Postable (the founder) | Seen by the planner |
+|---|---|---|---|
+| 1 | Tall, close, large curly hair, fast movement | Yes | |
+| 2 | Tall, long hair, sitting back with a laptop, a table and a plant | Yes | A loose leaf and a see-through laptop until the clean-up; a trace of green for a moment |
+| 3 | Tall, a dark room, headphones, paper in hand | Yes | Needs the floor of the wall's brightness |
+| 4 | Wide, a sofa and red curtains, a raised hand | Yes | The tint had to be limited |
+| 5 | Wide, small and far back at a desk, fast hands | **No** | A little pale; a faint halo at a fast hand |
+| 6 | Wide, a plain dark wall, a hand at the chin | Yes | |
+| 7 | Wide, outside, strong sun from behind, glasses | Yes | The planner would have said no: the light does not fit a room |
+| 8 | Wide, from the side, long straight hair, a tablet | Yes | |
+
+**7 of 8.** What it changed: the person is bigger than in the first approval, so that captions stand on the neck and chest (AC-23); the floor of the brightness; the limited tint; the clean-up with its look ahead and its condition; the cut above a desk.
+
+## TE-86 — The first look at words behind the head. **Done, 2026-12-27: "Yes, on most"**
+
+**Question.** Is it good at all, and for which shots?
+
+**Method.** Six short videos (`w1` to `w6`) made by script: a title in heavy letters behind the person (Anton, up to 330 px; the product's are Inter 800 and smaller, so the shares below do not carry over by themselves; round 4), on the own room and on a new wall. For each, the share of the letters' area that is hidden, middle and highest over the title's time.
+
+| Case | Hidden, middle | Hidden, most | |
+|---|---|---|---|
+| w1 | 32% | 37% | Very good |
+| w2 | 22% | 23% | Good |
+| w3 | 16% | 16% | Good |
+| w4 (a close face) | 94% | 97% | Not readable: the example of what must stay in front |
+| w5 | 26% | 28% | Good; white letters on a light wall are weak |
+| w6 | 27% | 31% | Good |
+
+What it gave: the rule of plan §8 (aim 22%, never over 35%).
+
+---
+
+## TE-87 — Is the product's cutout the approved one? (P573, P576)
+
+**Question.** Does the product's own cut and drawing give what the founder approved?
+
+**Material.** Clip 2 (tall), clip 6 (wide), clip 9, and the turned one of `$KIT/people/`; the reference cutouts of the first three (`clean.py` is run first on 6 and 9, which have none yet, as the method says) in `$T3/seg/` and `$T3/out/`.
+
+**Method.** (a) P573: the product's matte plus repair, frame by frame, against the reference cutout: the mean difference, and the share of pixels that differ by more than 0.2. The reference is made again by a copy of `clean.py` that holds as the product does (blocks of 60, plan §7.2) and, for clip 9, on planes of 480 (its own quarter would be 320); the copy writes into `$KIT`. (b) P576: the product's baked frame against `look.py`'s frame with the same place, wall, **and the same old light, floor and tint handed to both**; the product's picture brought to the short's 1080 × 1920: PSNR over the person, over the wall, and in a band of 20 px at the edge.
+
+(c) P579: clips 2, 4 and 6 cut again with "Faster". Nobody has judged it on strangers. No pass line in numbers: the founder looks at both beside each other at CP 1. Two or three of them "not postable" with "Faster": the founder decides whether it is offered with a stronger sentence or only where the best one is too slow.
+
+**Pass line.** (a) mean ≤ 0.01; share ≤ 0.5% in the middle frame and ≤ 1.5% in the worst; no frame shifted by one (the best match of each frame is its own time). (b) in the middle frame's value (a picture one frame late gives 30 to 31 dB on these clips, **measured**, so 34 catches it): ≥ 34 dB person, ≥ 32 dB wall (its grain is random: compared without grain), ≥ 28 dB edge; and (a)'s time match. **The time match alone decides about a shifted frame, in both, and it is (S)** (plan BP4): the shares pass a file that is one frame late (**measured**, clip 6).
+
+**If it fails.** One honest look for the cause (usual ones: range of the grey video, one frame off, colour matrix). Still failing: the frames beside each other go to CP 1, which decides.
+
+| Clip | (a) mean | (a) share, middle / worst | Time shift | (b) person / wall / edge |
+|---|---|---|---|---|
+| | | | | |
+
+## TE-88 — The bitrates (P573, P576, P579)
+
+**Question.** How small may the grey file and the baked part be?
+
+**Method.** Clips 2, 6 and 9, everything compared with the frames before they were encoded: the matte at 2, 4 and 8 Mb/s; the baked part at 10, 12, 16 and 20 Mb/s. For each baked rate the part itself is compared in P576, and in P579, when a baked short can be opened, the product's own export is made and compared with the export of a baked part at 40 Mb/s (made at level 5.1).
+
+**Pass line.** The smallest matte rate with (a) of TE-87 still passing. The smallest part rate whose export is within 0.5 dB (PSNR, middle, both against the unencoded frames) of the 40 Mb/s one. The entry says for each whether the hardware encoder took it. The first half uses the cutouts of TE-87 (a): nothing is cut twice.
+
+**If none passes.** 8 and 20 Mb/s, and the room asked for in plan §6.2 grows with them.
+
+| Rate | Clip 2 | Clip 6 | Clip 9 | MB a minute |
+|---|---|---|---|---|
+| | | | | |
+
+## TE-89 — The clean-up and the passes: right, at what cost, and at which size? (P572, P575, P576)
+
+**Question.** Does the product's clean-up do what the approved script does, and what does each step cost a frame?
+
+**Method.** The clean-up on the small planes of clips 2, 4, 5 and 6 against those of the copy of `clean.py` of TE-87; time a frame of: the clean-up, the drawing passes, both encoders, one decoder, on this computer's Intel chip, 300 frames, middle of five.
+
+**Pass line.** The planes differ in at most 1% of the pixels in the worst frame; clip 5's fast hand leaves no trail (looked at, frame by frame, over the sweep). Clean-up ≤ 4 ms, passes ≤ 15 ms, all of the compose step ≤ 50 ms a frame.
+
+**Third part (P576; D-1214).** The whole compose step, 300 frames each of clips 1 and 2, taking turns, five times: at 1088 × 1920 (here the encoder runs in software) and at 1080 × 1904 (hardware). Read: ms a frame, busy processor cores, PSNR of the finished 1080 × 1920 picture against the unencoded one. Before the plan, the encoder alone (**measured** 2026-12-27, 16 Mb/s, 300 frames): 17.1 and 16.3 against 9.8 and 10.3 ms; 5.3 and 5.6 against 3.0 and 4.5 cores; 40.6 and 43.2 against 43.1 and 43.1 dB. **1904 is taken if it saves at least 5 ms a frame of the whole step, or at least 1.5 cores, and loses no more than 0.3 dB; else 1088.**
+
+**If it fails.** The time: the wide blurs at a smaller size, then the wrap left out, then reported with its number (U). The trail: (S).
+
+| Step | ms a frame |
+|---|---|
+| | |
+
+## TE-90 — Does Offcut find the person's place, and does it say the right thing about a video? (P580, P581)
+
+**Question.** Is the automatic place as good as the one set by hand? Do the facts refuse and warn where they must, and nowhere else?
+
+**Material.** Clips 1 to 9; the turned and the HEVC one of `$KIT/people/`; two clips of two people, one of a cut-off head and one with a moving camera, made from what is in `corpus/` or derived (cropped, shifted) from clips 1 to 9; clips 6 and 8 joined into one short, for "another camera".
+
+The places set by hand in TE-85 (pixels of the short per pixel of the recording): clip 1 1.0 · clip 2 1.3 · clip 3 1.0 · clip 4 1.12 · clip 5 1.9 · clip 6 1.25 · clip 7 1.25 · clip 8 1.2 · clip 9 2.2.
+
+**Expected facts.**
+
+| Clip | Expected |
+|---|---|
+| 1, 2, 3, 4, 6, 7, 8 | Nothing refused; at most the "table" line on 2 |
+| 5 | "Far from the camera" or "table"; not refused |
+| 9 | Nothing refused; "low quality" allowed |
+| two people | Refused |
+| cut-off head | Refused |
+| moving camera | Warned |
+| clips 6 and 8 joined | Warned: another camera |
+
+**Pass line.** On clips 1 to 4 and 6 to 9: captions under the mouth in every sampled frame, the largest zoom and a stack of four words included; on the wide ones the hair's top at row 150 or lower; the size between 0.9 and 1.45 times the hand's (clips 6, 7 and 8 grow on purpose, plan §7.1). Clip 5: not refused, captions on no eyes. The turned and the HEVC one: today's framing. The facts as in the table.
+
+**If it fails.** A number of plan §7.1 or §7.5 is moved once, and all clips run again. Still failing: the clip is named at CP 2, where the sliders are judged too.
+
+| Clip | Size, hand | Size, found | Mouth row | Captions clear | Facts |
+|---|---|---|---|---|---|
+| | | | | | |
+
+## TE-91 — Light and tint by rule (P575)
+
+**Question.** Do plan §7.3's rules (floor 0.40; the tint by the old wall's colourfulness) give what was set by hand?
+
+**Material.** Clips 1 to 8 on both ready walls. Set by hand in TE-85: floor 0.25 (clips 1, 2, 3), 0.60 (4), 0.40 (5, 6, 7), 0.30 (8); tint 0.2 (4), 0.4 (6), 0.3 (7), 0.6 (8), 0.8 elsewhere.
+
+**Known before the run (computed by round 4 from the clips):** clip 3 comes out lighter by 9 to 10 of 100 than by hand, clip 4 darker by 9 and redder on the bright wall, clip 2 lighter by 4, the others within 1.2.
+
+**Pass line.** On clips 1, 2 and 5 to 8 the wall's middle lightness is within 5 of 100 of the hand-set picture's, and no wall is tinted visibly pink, green or blue (looked at). **Clips 3 and 4 have no pass line: the founder sees hand and rule side by side at CP 1, as "A or B".**
+
+**If it fails.** The floor or the falling tint is moved once; then the frames go to CP 1 beside the hand-set ones.
+
+| Clip | Lightness, hand | Lightness, rule | Seen |
+|---|---|---|---|
+| | | | |
+
+## TE-92 — The text for ChatGPT, in five rooms (the founder, during B1)
+
+**Question.** Does the text of plan §9.1 give a usable wall from a photo of a room?
+
+**Method.** Five photos of real, empty rooms (not the founder's usual spot only), each taken from where the camera would stand. Each goes into ChatGPT with the text, at most two tries. The pictures go to `C:/Users/Mayan/v6.11-review/rooms/` as `room1-photo`, `room1-try1`, `room1-try2` and so on.
+
+**Pass line.** At least 4 of 5 give a usable wall within two tries: tall, no person, no text, the lower middle empty, **seen from about the same height and angle as the photo**.
+
+**If it fails.** The agent changes the text once from what went wrong; the founder tries the failed rooms again. Still under 4: the founder decides at CP 2 (recommended: the text stays, with "You may need two or three tries."; the other way: only the ready walls and "Your picture", without the text).
+
+**Beside it, once P583 exists:** two rooms saved by "Save my empty room" instead of a photo. The page promises nothing about their smudges unless both come out clean.
+
+| Room | Try 1 | Try 2 | Usable |
+|---|---|---|---|
+| | | | |
+
+## TE-93 — Long runs: time, memory, a hidden tab, battery (P594)
+
+**Question.** Does a long short go through, and is the time that the page shows true?
+
+**Method.** A 60 s and a 90 s short, wide and tall, both cutters, plugged in; then the 60 s one with the tab hidden, and once on battery. Every 5 s: the memory of the browser's processes, the time shown, the frames done. Nothing else runs (the Android app's build looked for first).
+
+**Pass line.** Plan §13's lines. Memory does not grow after the first 20 s by more than 10%. A hidden tab ends with the same number of frames at the same times (not the same bytes: two bakes never give those). A tab that holds a lock is spared by Chrome's energy saver (**source says**, January 2025); this run shows whether it holds here. On battery it ends.
+
+**If it fails.** The hidden tab: "You can use other tabs." leaves the page. Time: "Faster" is preselected where the best cutter needs over 6 times the length (U), and the founder reads the numbers at CP 2. Memory growing: (S).
+
+| Run | Cut | Compose | Whole, times the length | Highest memory | Time shown, off by |
+|---|---|---|---|---|---|
+| | | | | | |
+
+## TE-94 — The title's place by rule (P599, P603)
+
+**Question.** Does the rule of plan §8 find a good place, and leave the title in front where it must?
+
+**Material.** The six cases of TE-86; the founder's ten recordings.
+
+**Pass line.** w4 stays in front; w1, w2, w3, w5, w6 are behind with 6 to 35% hidden and no word over 60%; **the share that the rule computed is within 5 points of the letters really hidden** (P600: the title drawn with and without its cutout, the changed letter pixels counted; the 6 to 35% above are the rule's own limits and prove nothing alone); every title that is behind is read correctly from a still picture by a fresh agent that gets only the pictures.
+
+**If it fails.** The limits are moved once towards "in front". Then CP 3 shows the case.
+
+| Case | Behind | Hidden, middle / most | Worst word | Read |
+|---|---|---|---|---|
+| | | | | |
+
+## TE-95 — Does a stranger notice? (the founder, before `new_background` goes on; never skipped, AC-32)
+
+**Question.** Do people who do not know Offcut find anything strange?
+
+**Method.** Five people. Six shorts each, mixed: three of the founder's from TE-96 with a new background, three filmed in a real tidy room (shorts that Offcut made from three of the `corpus/long/` recordings; shown on this computer only). P596 makes the page, `v6.11-review/te95/index.html`. One question after each: "Did anything look strange?" Nothing about backgrounds is said before.
+
+**Pass line.** For each of the three changed shorts, at most 1 of 5 names the background, the edge or the light.
+
+**If it fails.** The founder reads what was said and decides whether the switch goes on. The words on the page never claim that it looks real, whatever the result.
+
+| Short | Who named something | What they said |
+|---|---|---|
+| | | |
+
+## TE-96 — 8 of 10, the background (CP 2)
+
+**Question.** Would the founder post them?
+
+**Material.** The founder's ten recordings (plan §18.2), each through the finished product by the automatic place, with at most the three sliders moved.
+
+**Pass line.** 8 of 10 (AC-32).
+
+**If it fails.** (S). The page names what failed on each, and what could be done for it at what cost.
+
+| # | Case | Postable | What was wrong |
+|---|---|---|---|
+| | | | |
+
+## TE-97 — 8 of 10, the title behind the head (CP 3)
+
+**Question, material.** Ten titles **that stand behind the person**, five with a new background and five with the own room, from the same ten recordings (more than one short of a recording is allowed). Those that the rule left in front are shown beside them and counted apart: they are today's product and prove nothing.
+
+**Pass line.** 8 of the 10 that stand behind (AC-32). Fewer than 10 can be found: 80% of those there are, at least 6, and CP 3 says so. How often the rule leaves a title in front is told as a number.
+
+**If it fails.** The flag `words_behind` stays off; the background goes live alone (D-1160).
+
+| # | Room | Behind or in front | Postable | What was wrong |
+|---|---|---|---|---|
+| | | | | |

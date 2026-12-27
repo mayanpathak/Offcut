@@ -14812,3 +14812,29 @@ The two are `look-identity.spec.ts`' cases that compare `dist-look` with `dist-v
 **Changed in this commit:** this entry; the plan's §19; `BP` §0's row and §8A.10. No code.
 
 **Tests.** None run: no code changed. `gate: ok`. **Real spend of the release: $0.** Outside it, on the founder's own account: one plan request. Batch: Close. Decided unattended: nothing.
+
+## Entry 538 - 2026-12-27 - V6.11 opened: the documents, the gate, the kit (Setup, milestone M0)
+
+**The release.** V6.11 puts a new, tidy background behind a person in their own short, made in their browser; then, in B4, the opening title behind their head. Two flags, `new_background` and `words_behind`, off. Branch `v6.11-build` from `7df6a9b` (V6.10's closing entry) with `main` (`b328309`) merged in: `e95c6d2`, the base of the gate. That merge brought two files of the Android app, `assetlinks.json` and its row, as planned. Documents: `docs/v6.11/` (the plan, draft 5; the build plan; the prompts; the experiments).
+
+**The requirements that bind** (plan §1.4): nothing that works is compromised; slow and safe; test only what is written, once; nothing before its base; no slower, and a failure of something new falls back to today; new files rather than doctored ones; nothing that brings little; no picture, face or video leaves the computer, no AI call, no spend; exactly what is asked; honest words.
+
+**In:** the background, two cutters, the person's own wall and two ready ones, then the title behind the head; two old faults (a very poor recording is not told; a title added by rules cannot be switched off). **Out:** the wall-change blend, a second model for hands, a picture library, picture AI on our server, big words behind the head, a background for all shorts at once, moving walls.
+
+**Declared changes to come, with the flags off:** DC-91 (the poor recording's line), DC-92 (the added title's row), DC-93 (the landing page), DC-94 (lists that name every flag or file), DC-95 (a locked control's words). None is in this commit. **Invariants:** INV-34 (no Free export holds a new room or a title behind), INV-35 (an original recording is never written or deleted).
+
+**The gate:** `scripts/v611-gate.sh`, from `v610-gate.sh`. Additive: plan §15.2's first table file by file, then the files that only its second table or DC-93 to DC-95 name, then the tests that gain cases. Closed to new files: D-1164's crates and `server/`. **New here:** the page gains files only at the places of plan §4, too; no new picture or video that plan §4 does not name; no `.test.tsx`; the cutter's folder holds exactly plan §3's weights, by hash; `web/vercel.json`, `web/public/` and `web/vite.config.ts` are closed or additive.
+
+**M0.**
+- [x] `v6.11-build` at this commit, from `7df6a9b` with `origin/main` merged in; `gate: ok`; each list proven by a scratch change that makes it fail: 40 of 40, the tree as before (`$KIT/harness/gate-proof.sh`).
+- [x] `$KIT` exists, `inventory.md` says what it holds; `strangers/` has a voice under each clip, `people/` a person in each kind of file (each probed, the turned one carries its mark, the B-frame one its B-frames; looked at); V6.11's API answers on 8091 with this branch's commit.
+- [x] The kit's account can be Creator and Free in the local database (each read back).
+- [x] `cargo deny check`: advisories, bans, licenses, sources ok.
+
+**What the inventory lacks.** None of the 11 test shorts has one part only: M1's is made. L04 and L08 have no request, L02 and L09 no stored answer. No recorded plan holds an end card. The API's program was in no V6.10 kit (its scripts started V6.7's copy): built from this branch. The scripts that start the API with the real AI key were left behind.
+
+**The floor, not run here:** `main`'s last full CI run, 52005634150, green: 2,706 Rust tests over 232 result lines (11 ignored; counted from the log), 3,146 unit tests in 240 files, 59 light browser tests, 62 media tests (2 skipped).
+
+**Found on the way.** The first run of the gate's proof used the name `probe.rs`, which `offcut-mp4` has: it was emptied, and restored from git before anything else (unchanged against the base). The script now stops if a name exists. V6.10's kit used the test address `n1-creator@offcut.test`, which the Android session uses too: it was Free for under a second and is Creator again; this kit has its own, `v611@offcut.test`.
+
+**Tests.** `gate: ok`. No code changed. `ALLOW` rows: none. Batch: B1; pre-answers used: the five room photos, "yes, during this batch". Decided unattended: none.

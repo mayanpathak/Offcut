@@ -331,6 +331,8 @@ Inside a clip's recording, Offcut does **not**: remove whole sentences or retake
 
 ### 9.5 Feature table
 
+> **V6.11, while it is built.** Where `docs/v6.11/v6.11implementation.md` refines this section, the plan binds until P605 copies it back.
+
 > **As built (V6.10, P564).** The brand kit's row below says what was built. Creator memory comes after launch; the back-catalogue queue is cut (the founder, 2026-12-26).
 
 | Feature | Priority | Why / journey link (§10) / promotion rule |

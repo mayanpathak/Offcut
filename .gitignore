@@ -60,3 +60,5 @@ web/dist-layers/
 web/dist-control/
 # The e2e build with `brand_kit` on (v6.10implementation D-1100). Never committed, never deployed.
 web/dist-brand/
+# The e2e build with `new_background` and `words_behind` on (v6.11implementation D-1160). Never committed, never deployed.
+web/dist-room/
