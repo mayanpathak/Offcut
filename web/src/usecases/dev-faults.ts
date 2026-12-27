@@ -481,7 +481,7 @@ export async function visionFrame(budgetMs: number): Promise<FramedClip | { refu
 // V6.11 (P569): the cutout tool on one picture, before any job of the bake is built.
 import cutout from "../config/models/cutout.json";
 import { reloadPreview } from "./control-preview";
-import { type BakeAnswer, type BakeFailure, type BakePart, type BakeProgress, type BakeResult, type Cutter, makeBakeWorker, runBake, type Tool } from "../workers/bake/bake-protocol";
+import { type BakeAnswer, type BakeFailure, type BakePart, type BakeProgress, type BakeResult, type CutFiles, type Cutter, type Light, makeBakeWorker, type Place, runBake, type Tool, type WallAsk } from "../workers/bake/bake-protocol";
 import type { DevCut, DevCutAnswer } from "../workers/bake/bake.worker";
 
 /** The cutout tool of `cutter`, as `cutout.json` names it; `fake`: its stand-in. */
@@ -534,32 +534,74 @@ async function bakeParts(clipId: ClipId): Promise<BakePart[]> {
   return files.map((path) => ({ path, codec, width, height, rotation }));
 }
 
-/**
- * V6.11 (P573): the cut of a clip or a short, alone: its files under `room/`, which no record names, so the next sweep
- * may take them. The preview is closed for it and opened again. `cancelAt`: a cancel once so many pictures are done.
- */
-export async function cutRoom(o: { clipId: ClipId; cutter: Cutter; fake?: boolean; cancelAt?: number }): Promise<{ result: BakeResult | { failed: BakeFailure }; ms: number; last: BakeProgress | undefined }> {
-  const parts = await bakeParts(o.clipId);
+type RoomRun = { result: BakeResult | { failed: BakeFailure }; ms: number; last: BakeProgress | undefined };
+
+/** One job on a clip's own files, the preview closed for it and opened again. `cancelAt`: a cancel once so many pictures of `stage` are done. */
+async function roomJob(clipId: ClipId, ask: (parts: BakePart[]) => Parameters<typeof runBake>[0], o: { stage: BakeProgress["stage"]; cancelAt?: number; kept?: boolean }): Promise<RoomRun> {
+  const parts = await bakeParts(clipId);
   // A preview that was just opened still draws, and would refuse the close: the original would stay locked.
   await whenFree(() => pool.render.closeSession());
   const stop = new AbortController();
   const began = performance.now();
   let last: BakeProgress | undefined;
   try {
-    const result = await runBake(
-      { job: "cut", tool: toolOf(o.cutter, o.fake), parts, cuts: parts.map(() => []), cutter: o.cutter, intoCut: opfs.paths.roomCut(o.clipId, o.cutter) },
-      {
-        signal: stop.signal,
-        onProgress: (progress) => {
-          last = progress;
-          if (progress.stage === "cut" && progress.done >= (o.cancelAt ?? Infinity)) {
-            stop.abort();
-          }
-        },
+    const result = await runBake(ask(parts), {
+      signal: stop.signal,
+      onCut: () => Promise.resolve(o.kept ?? true),
+      onProgress: (progress) => {
+        last = progress;
+        if (progress.stage === o.stage && progress.done >= (o.cancelAt ?? Infinity)) {
+          stop.abort();
+        }
       },
-    );
+    });
     return { result, ms: performance.now() - began, last };
   } finally {
     await reloadPreview();
   }
+}
+
+/** V6.11 (P573): the cut of a clip or a short, alone: its files under `room/`, which no record names, so the next sweep may take them. */
+export function cutRoom(o: { clipId: ClipId; cutter: Cutter; fake?: boolean; cancelAt?: number }): Promise<RoomRun> {
+  const { clipId, cutter } = o;
+  return roomJob(clipId, (parts) => ({ job: "cut", tool: toolOf(cutter, o.fake), parts, cuts: parts.map(() => []), cutter, intoCut: opfs.paths.roomCut(clipId, cutter) }), { stage: "cut", ...o });
+}
+
+/**
+ * V6.11 (P576): the whole job "apply" on a clip or a short, its files under `room/`, named by no record. `cut`: an
+ * earlier answer's, for another wall without the model. `kept`: what the page answers when the cut is whole.
+ * `cancelAt`: a cancel once so many pictures are drawn.
+ */
+export function bakeRoom(o: {
+  clipId: ClipId;
+  bake: string;
+  wall: Blob;
+  area: WallAsk["area"];
+  place: Place;
+  cutter: Cutter;
+  cut?: CutFiles;
+  light?: Light;
+  fake?: boolean;
+  kept?: boolean;
+  cancelAt?: number;
+}): Promise<RoomRun> {
+  const { clipId, cutter, place, cut, light } = o;
+  const wall = { picture: o.wall, area: o.area };
+  return roomJob(
+    clipId,
+    (parts) => ({
+      job: "apply",
+      tool: toolOf(cutter, o.fake),
+      parts,
+      cuts: parts.map(() => []),
+      cutter,
+      wall,
+      place,
+      intoCut: opfs.paths.roomCut(clipId, cutter),
+      into: opfs.paths.roomBake(clipId, o.bake),
+      ...(cut === undefined ? {} : { cut }),
+      ...(light === undefined ? {} : { light }),
+    }),
+    { stage: "compose", ...o },
+  );
 }

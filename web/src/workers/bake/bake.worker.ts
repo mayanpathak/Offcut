@@ -6,6 +6,7 @@
 
 import { OpfsError } from "../../persistence/opfs";
 import { loadCore } from "../../wasm/load-core";
+import { applyJob } from "./apply-job";
 import type { BakeAnswer, BakeAsk, BakeFailure, BakeResult, BakeSay, Cutter, Look, Tool } from "./bake-protocol";
 import { cutShort, holdOriginals } from "./cut-short";
 import { type OpenCutter, openCutter, Trouble } from "./cutter";
@@ -53,9 +54,25 @@ async function cut({ tool, parts, cuts, cutter, intoCut }: Extract<BakeAsk, { jo
   }
 }
 
+/** Answers the page's `cutKept`. */
+let kept: (isKept: boolean) => void = () => undefined;
+
 function run(ask: BakeAsk): Promise<BakeResult | Look> {
   if (ask.job === "cut") {
     return cut(ask);
+  }
+  if (ask.job === "apply") {
+    return applyJob(ask, {
+      signal: stop.signal,
+      core: loadCore,
+      cutter: () => cutterFor(ask.tool, ask.cutter, stop.signal),
+      onProgress: (progress) => scope.postMessage({ type: "progress", ...progress }),
+      onCut: (made) =>
+        new Promise((resolve) => {
+          kept = resolve;
+          scope.postMessage({ type: "cut", cut: made });
+        }),
+    });
   }
   return Promise.reject(new Trouble("failed", `${ask.job} is not built`));
 }
@@ -108,6 +125,8 @@ scope.addEventListener("message", ({ data }) => {
     void run(data.ask).then((result) => {
       scope.postMessage("job" in result ? { type: "done", result } : { type: "look", look: result });
     }, failed);
+  } else if (data.type === "cutKept") {
+    kept(data.kept);
   } else if (data.type === "cancel") {
     stop.abort();
   } else if (typeof __OFFCUT_DEV_FAULTS__ !== "undefined" && __OFFCUT_DEV_FAULTS__ && data.type === "devCut") {

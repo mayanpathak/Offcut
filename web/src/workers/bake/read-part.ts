@@ -47,6 +47,16 @@ export function framesTaken(table: ArrayLike<number>): Taken[] {
   return taken.map((t, i) => ({ ...t, lengthUs: Math.max(1, (taken[i + 1]?.writeUs ?? end) - t.writeUs) }));
 }
 
+/** Every picture of a file of our own, a matte: what lies in it was chosen when it was made. */
+export function everyPicture(table: ArrayLike<number>): Taken[] {
+  const all: Taken[] = [];
+  for (let i = 0; i + 2 < table.length; i += 3) {
+    const at = table[i] ?? 0;
+    all.push({ atUs: at, writeUs: at, lengthUs: table[i + 1] ?? 0 });
+  }
+  return all.sort((a, b) => a.atUs - b.atUs);
+}
+
 /** An even recording of 31 to 59 pictures a second. */
 function isBetween30And60(times: readonly number[]): boolean {
   const apart = times.slice(1).map((at, i) => at - (times[i] ?? 0));
@@ -89,6 +99,17 @@ function heldBack(table: Float64Array): number {
   const count = table.length / 3;
   const order = Array.from({ length: count }, (_, i) => i).sort((a, b) => (table[a * 3] ?? 0) - (table[b * 3] ?? 0));
   return order.reduce((most, stored, shown) => Math.max(most, stored - shown), 0);
+}
+
+/** The last key sample that is shown at `atUs` or before it; the first sample when there is none. */
+function keyBefore(table: Float64Array, atUs: number): number {
+  let found = 0;
+  for (let i = 0; i * 3 + 2 < table.length; i += 1) {
+    if (table[i * 3 + 2] === 1 && (table[i * 3] ?? 0) <= atUs) {
+      found = i;
+    }
+  }
+  return found;
 }
 
 /** A picture handed over: upright, `n` pictures after the first. Whoever takes it closes it. */
@@ -137,14 +158,17 @@ function turner(): From["standUp"] {
 
 const own = (): From => ({ VideoDecoder, EncodedVideoChunk, standUp: turner() });
 
-/** Opens `file`, the file of `part`. `waitingMax`: decoded pictures that may wait here. Throws a `Trouble` ("decode") when it holds no picture that can be read. */
-export function openPart(core: CoreApi, file: Blob, part: BakePart, from: From = own(), waitingMax = WAITING_MAX): PartReader {
+/**
+ * Opens `file`, the file of `part`. `waitingMax`: decoded pictures that may wait here. `pick`: which pictures are taken;
+ * the reading starts at the last key before the first of them. Throws a `Trouble` ("decode") when it holds no picture that can be read.
+ */
+export function openPart(core: CoreApi, file: Blob, part: BakePart, from: From = own(), waitingMax = WAITING_MAX, pick = framesTaken): PartReader {
   const demuxer = core.openDemuxerReader(fileRandomAccess(file));
   if ("rejected" in demuxer) {
     throw new Trouble("decode", demuxer.rejected);
   }
   const table = demuxer.videoSampleTable();
-  const taken = framesTaken(table);
+  const taken = pick(table);
   const avcc = demuxer.videoDescription();
   const description = avcc ?? demuxer.hevcDescription();
   if (taken.length === 0 || description === undefined) {
@@ -154,6 +178,7 @@ export function openPart(core: CoreApi, file: Blob, part: BakePart, from: From =
   const isFullRange = avcc !== undefined && core.fullRange(avcc) === true;
   const count = table.length / 3;
   const least = heldBack(table);
+  const firstSample = keyBefore(table, taken[0]?.atUs ?? 0);
   const indexAt = new Map(taken.map((t, i) => [t.atUs, i]));
   const turned = part.rotation === "r90" || part.rotation === "r270";
 
@@ -164,7 +189,7 @@ export function openPart(core: CoreApi, file: Blob, part: BakePart, from: From =
     description,
   };
   let decoder: VideoDecoder | undefined;
-  let sample = 0;
+  let sample = firstSample;
   /** Samples the decoder has and gave no picture for yet, and how many of them it is let keep. */
   let inside = 0;
   let hold = least;
@@ -259,7 +284,7 @@ export function openPart(core: CoreApi, file: Blob, part: BakePart, from: From =
   const start = (): void => {
     stop();
     mustRestart = false;
-    sample = 0;
+    sample = firstSample;
     inside = 0;
     hold = least;
     isFlushing = false;

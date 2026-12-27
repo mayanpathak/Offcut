@@ -15131,3 +15131,32 @@ D-1185, D-1187, §7.3, §7.4, and D-1219 (new, below). The approved look, whole.
 **Tests.** `look-numbers.test.ts` 30 (11 new). The page comparisons above, from the kit. Type check, linter: clean. `gate: ok`.
 
 **Batch:** B1. Open: nothing.
+
+## Entry 551 - 2026-12-27 - V6.11 P576: The baked parts of a whole short; another wall without the model
+
+D-1169 to D-1172, D-1188, D-1209, D-1211, D-1213, D-1214. One ask to the worker: a short, a wall and a place in, finished part files out. Still behind the test builds' hook only.
+
+- **`compose-short.ts`:** reads a part and its cutouts side by side and finds the cutout of a picture **by its time**; a missing one ends the job, no picture is ever drawn with another one's. It writes each picture at the time and with the length `framesTaken` gives. 16 Mb/s, a key every 2 s. The old wall's light: six pictures of the short, unless it is handed in.
+- **`apply-job.ts`:** the cut when the ask holds none; the page is told and waited for before the drawing starts; the recordings' files are held over both. After a finished cut every failure and a cancel leave the cut and nothing else; a cut the page could not write down goes at the end.
+- `read-part.ts`: a reader may be given its own choice of pictures and then starts at the key before the first of them; every picture of a file of our own. `openPictureFile` answers the codec's text **as the file has it**: the browser writes `avc1.640C28` where `avc1.640028` was asked for.
+- The hook `bakeRoom`.
+
+**Measured (d1, Chrome; TE-87 to TE-89):**
+
+| What | Result | Line |
+|---|---|---|
+| Against the approved script: person, wall, edge, middle, clips 2 / 6 / 9 | 41.7, 44.0, 33.4 / 39.7, 46.2, 41.7 / 43.1, 42.6, 36.7 dB | 34, 32, 28 |
+| Pictures at their own time | 512 of 512 by the files' times (0.001 ms); by the picture wherever the person moves | none shifted |
+| Recordings of 50, 60 and uneven pictures a second as one short of three parts | 237, 197 and 256 pictures, each part as long as its recording | to the frame |
+| Colour chart, 216 patches, after the encoder | at most 2.0 of 255 | 2 |
+| The compose step, a picture | 32 to 39 ms on a busy computer | 50 |
+
+**1088 × 1920 stays** (D-1214): the smaller size is 5 to 7 ms faster, but loses 1.5 dB on clip 2. **16 Mb/s stays** until P579 compares exports.
+
+**As read.** Our wall is 0.7% larger than the script's: the plan fills 1088 columns, the script 1080. The script was given the plan's filling for the comparison.
+
+**In the product (test build, stand-in cutter, a 14.4 s clip, by the hook):** 432 of 432 pictures, 34.9 s for both steps; another wall 9.7 s, no cutter; a cancel after 60 drawn pictures leaves the cut and the two finished backgrounds; the original's bytes and date are the same. Pressed again in the moment the preview has just come back, the hook is refused as busy: "Apply" must meet that (P578).
+
+**Tests.** `compose-short.test.ts` 17, new: the real core reading and writing real files; with a wrong pairing put in on purpose 4 of them fail. `read-part.test.ts`, `cut-short.test.ts`, `bake-protocol.test.ts` again. Type check, linter: clean. `gate: ok`.
+
+**Batch:** B1. Open: nothing.

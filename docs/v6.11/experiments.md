@@ -62,12 +62,14 @@ What it gave: the rule of plan §8 (aim 22%, never over 35%).
 
 | Clip | (a) mean | (a) share, middle / worst | Time shift | (b) person / wall / edge |
 |---|---|---|---|---|
-| 2 (tall, 192 pictures) | 0.0007 | 0.002% / 0.814% | none: 192 of 192 at their own time | P576 |
-| 6 (wide, 200) | 0.0001 | 0.000% / 0.068% | none: 200 of 200 | P576 |
-| 9 (full range, 120) | 0.0006 | 0.001% / 0.062% | none: 120 of 120 | P576 |
+| 2 (tall, 192 pictures) | 0.0007 | 0.002% / 0.814% | none: 192 of 192 at their own time | 41.7 / 44.0 / 33.4 dB |
+| 6 (wide, 200) | 0.0001 | 0.000% / 0.068% | none: 200 of 200 | 39.7 / 46.2 / 41.7 |
+| 9 (full range, 120) | 0.0006 | 0.001% / 0.062% | none: 120 of 120 | 43.1 / 42.6 / 36.7 |
 | The turned one (240) | against the same video stored upright | | none: own time 0.029, one picture off 0.143 (line error at the edge) | |
 
 **(a), P573, 2026-12-27: passes** (matte at 4 Mb/s; at 2 and 8 Mb/s too, see TE-88). The time match is read on the matte alone. With the repair planes on it, 7 pictures of clip 2 fit a neighbour better: a patch is closed a picture sooner or later than in the reference; nothing is shifted. The turned one has no reference of its own: its file starts 24 pictures earlier than clip 2, so it was compared with the same video stored upright; the two differ only in a leaf, the laptop and the table.
+
+**(b), P576, 2026-12-27: passes.** The finished parts of `composeShort` in Chrome, 16 Mb/s, decoded by ffmpeg, against `look.py`, pictures 20, 50, 80 and 110, without grain and with the camera's shift off (the script has none). The script filled its wall to 1080 pixels and the plan to 1088 (§7.3), so our wall is 0.7% larger; for the numbers the script was given the same filling (with its own: wall 32.9, 37.8 and 31.3, only because leaves and lamp lie up to 4 px apart). The lowest edge, 22 dB in clip 2, is a patch closed one picture later, as in (a). **Time match:** each finished picture against the recording's own, the one before and the one after, on the person alone, all 512 pictures: its own fits best wherever the person moves noticeably; 17 pictures with next to no movement cannot tell. The times of the files are the recordings' to 0.001 ms.
 
 ## TE-88 — The bitrates (P573, P576, P579)
 
@@ -87,6 +89,18 @@ What it gave: the rule of plan §8 (aim 22%, never over 35%).
 
 **First half, P573, 2026-12-27.** PSNR of the matte against the cutout before it was encoded, middle picture; sizes at 25 pictures a second. The hardware encoder took all of them (`avc1.640028`). TE-87 (a) passes at all three, so **2 Mb/s is taken** (by area, for 1920 × 1080). The repair planes add about 10 MB a minute.
 
+**Second half, the part itself, P576, 2026-12-27.** PSNR against the pictures before the encoder, grain on, middle and worst of six; 1088 × 1920, which the browser encodes in software on this computer:
+
+| Baked part | Clip 2 | Clip 6 | Clip 9 | MB a minute |
+|---|---|---|---|---|
+| 10 Mb/s | 42.1 (41.9) | 42.2 (41.5) | 41.2 (40.9) | 75 |
+| 12 | 42.7 (42.3) | 42.6 (41.8) | 41.8 (41.1) | 90 |
+| 16 | 43.5 (42.9) | 43.0 (42.1) | 42.7 (42.1) | 119 |
+| 20 | 44.1 (43.5) | 43.1 (42.3) | 43.3 (42.7) | 148 |
+| 40 (level 5.1) | 45.0 (44.3) | 44.0 (42.7) | 44.9 (43.4) | 213 to 291 |
+
+The pass line is about the export of each, which P579 makes; 16 Mb/s until then. The file's own codec text is `avc1.640C28`, not the `avc1.640028` that was asked for: the answer names the file's.
+
 ## TE-89 — The clean-up and the passes: right, at what cost, and at which size? (P572, P575, P576)
 
 **Question.** Does the product's clean-up do what the approved script does, and what does each step cost a frame?
@@ -105,9 +119,21 @@ What it gave: the rule of plan §8 (aim 22%, never over 35%).
 | The camera's shift and the jump (P572, d1, Node) | 6.5 to 7.4 |
 | The whole cut of a short: cut, clean-up, shift, encoder, both files (P573, d1, Chrome) | 146 to 153 on the quiet computer, taking turns with the cutter alone (113 to 128); 150 to 165 busy; 135 at best. The plan expected 118 to 135 |
 | The drawing passes (P575, d1, the chip's own clock, middle of 60) | 7.2 for a wide 1080 clip, 13.0 for a tall one (line 15): the join 3.3 / 4.7, the person cut 0.9 / 2.6, the room near the edge 0.8 / 2.0, the small cutouts and their blurs 1.7 / 2.9, the clean-up's plane 0.5 / 0.7 |
+| The whole compose step, 1088 × 1920 (P576, d1, Chrome, the browser's software encoder) | 31.8 (clip 1, 263 pictures) and 38.9 (clip 2, 240), 31 to 71 over the turns, on a busy computer; line 50 |
+| The whole compose step, 1080 × 1904 (the hardware encoder) | 24.6 and 33.4 |
 | The same at 1080 × 1904, tall | 16.2 in its one run: the size saves nothing in the drawing |
 
 **First half, P572, 2026-12-27.** Planes against `clean-60.py`, worst frame: clip 2 0.593%, clip 4 0.815%, clip 5 0.996%, clip 6 0.336%; loose patches the same everywhere. Clip 5's sweep, frame by frame: no solid trail, once the cutter's afterglow is left out (D-1218); before it a patch of wall stayed for about five frames, as in the approved script (then 0.235, 0.037, 0.282 and 0.117%). **Passes.**
+
+**Third part, P576, 2026-12-27: 1088 × 1920 stays.** Taking turns, three for clip 1 and four and a half for clip 2, while another session worked on the computer:
+
+| | Clip 1: 1088 / 1080 | Clip 2: 1088 / 1080 |
+|---|---|---|
+| ms a picture, middle | 31.8 / 24.6 | 38.9 / 33.4 |
+| Busy processor cores, middle | 3.2 / 1.5 | 2.0 / 1.4 |
+| The short's 1080 × 1920 picture against the drawn one, middle (worst) | 42.2 (40.2) / **43.2** (40.9) dB | 43.4 (43.1) / **41.9** (41.4) |
+
+The smaller size saves the 5 ms, but loses 1.5 dB on clip 2, where 0.3 is allowed: the short has to be scaled up again from it. On clip 1 it gains 1.0. The time is not exact (busy computer); the loss decides, and it does not depend on that.
 
 ## TE-90 — Does Offcut find the person's place, and does it say the right thing about a video? (P580, P581)
 

@@ -100,19 +100,21 @@ export const own = (): From => ({ VideoEncoder, VideoFrame, chooseEncoder, getFi
 
 /** A file of pictures while it is made: the matte here, the baked part in the drawing step. */
 export type PictureFile = {
-  /** The encoder's codec text, and whether the browser was asked for the computer's own encoder. */
-  codec: string;
+  /** Whether the browser was asked for the computer's own encoder. */
   isHardware: boolean;
   /** Takes the picture, closes it, and waits while the encoder has enough. */
   add: (frame: VideoFrame) => Promise<void>;
-  /** The file is whole: its pictures and its bytes. */
-  finish: () => Promise<{ frames: number; bytes: number }>;
+  /** The file is whole: its pictures, its bytes, and the codec's text as the file itself has it, not as it was asked for. */
+  finish: () => Promise<{ frames: number; bytes: number; codec: string }>;
   /** Lets go of everything and removes the file. Never throws. */
   drop: () => Promise<void>;
 };
 
+/** The codec's text of an `avcC`: its profile, its constraints and its level. */
+export const codecOf = (avcc: Uint8Array): string => `avc1.${[...avcc.subarray(1, 4)].map((b) => b.toString(16).padStart(2, "0")).join("").toUpperCase()}`;
+
 /** Opens `path` for pictures of `size`, encoded at `bitrate`. Pictures come in the order they are shown; the first stands at 0. */
-export async function openPictureFile(core: CoreApi, path: string, o: { size: Size; bitrate: number; framerate: number }, from: From = own()): Promise<PictureFile> {
+export async function openPictureFile(core: CoreApi, path: string, o: { size: Size; bitrate: number; framerate: number }, from: Pick<From, "VideoEncoder" | "chooseEncoder" | "openSink"> = own()): Promise<PictureFile> {
   const { w, h } = o.size;
   const chosen = await from.chooseEncoder(w, h, o.framerate);
   const config = chosen === null ? null : { ...chosen, bitrate: o.bitrate };
@@ -122,6 +124,7 @@ export async function openPictureFile(core: CoreApi, path: string, o: { size: Si
   const sink = await from.openSink(path);
   const lengths: number[] = [];
   let writer: ReturnType<CoreApi["newPictureWriter"]> | undefined;
+  let codec = "";
   let failure: Error | undefined;
   let nextKeyAt = Number.NEGATIVE_INFINITY;
   let wake: () => void = () => undefined;
@@ -150,6 +153,7 @@ export async function openPictureFile(core: CoreApi, path: string, o: { size: Si
           }
           const { description: d, colorSpace } = told;
           const avcc = ArrayBuffer.isView(d) ? new Uint8Array(d.buffer, d.byteOffset, d.byteLength) : new Uint8Array(d);
+          codec = codecOf(avcc);
           const matrix = colorSpace?.matrix === "bt709" ? "bt709" : "bt601";
           writer = core.newPictureWriter(kept, { width: w, height: h, avcc: avcc.slice(), matrix, fullRange: colorSpace?.fullRange === true });
         }
@@ -184,7 +188,6 @@ export async function openPictureFile(core: CoreApi, path: string, o: { size: Si
     throw new Trouble("encode", String(thrown));
   }
   return {
-    codec: config.codec,
     isHardware: config.hardwareAcceleration === "prefer-hardware",
     add: async (frame) => {
       try {
@@ -220,7 +223,7 @@ export async function openPictureFile(core: CoreApi, path: string, o: { size: Si
       }
       stop();
       await sink.close();
-      return { frames: file.frames, bytes: file.bytes };
+      return { frames: file.frames, bytes: file.bytes, codec };
     },
     drop: async () => {
       stop();
