@@ -153,8 +153,21 @@ export const CUT = /* wgsl */ `${VERTEX}${RECORDING}
 @fragment fn main(@builtin(position) at: vec4f) -> @location(0) vec4f {
   let here = vec2i(at.xy) + cut.corner;
   let own = linear(textureLoad(picture, here).rgb);
-  let a = cutout((vec2f(here) + 0.5) / cut.size);
+  let seen = cutout((vec2f(here) + 0.5) / cut.size);
   let near = textureSampleLevel(room, smooth_, at.xy / (cut.small * vec2f(textureDimensions(room))), 0.0);
+  // Half seen, and just like the room: it is the room (the cutter reaches past dark hair before a dark wall). Darker than
+  // the room: at least that share of it is covered, whatever covers it, for nothing in front gives less light than none.
+  let old = near.rgb / near.a;
+  let apart = abs(shown(own) - shown(old)) * 255.0;
+  let alike = 1.0 - smoothstep(${n(EDGE.alikeTo)}, ${n(EDGE.ownFrom)}, max(apart.r, max(apart.g, apart.b)));
+  let left = own / max(old, vec3f(1e-4));
+  let hidden = clamp(1.0 - max(left.r, max(left.g, left.b)), 0.0, 1.0) * smoothstep(${n(EDGE.darkFrom)}, ${n(EDGE.darkTo)}, seen);
+  let told = max(seen * (1.0 - alike * (1.0 - smoothstep(${n(EDGE.halfTo)}, ${n(EDGE.whole)}, seen))), hidden);
+  // Only before a dark room: before a light one a person's shadow is darker than the wall too, and before a black one all is.
+  let light = dot(old, vec3f(0.2126, 0.7152, 0.0722));
+  let dark = smoothstep(${n(EDGE.blackRoom)}, ${n(EDGE.dimRoom)}, light) * (1.0 - smoothstep(${n(EDGE.darkRoom)}, ${n(EDGE.lightRoom)}, light));
+  let plain = smoothstep(${n(EDGE.colouredRoom)}, ${n(EDGE.plainRoom)}, min(old.r, min(old.g, old.b)) / max(max(old.r, max(old.g, old.b)), 1e-4));
+  let a = mix(seen, told, cut.edge * dark * plain);
   let clean = max(own - (1.0 - a) * near.rgb / near.a, a * own * ${n(EDGE.keep)}) * smoothstep(${n(EDGE.gateFrom)}, ${n(EDGE.gateTo)}, a);
   return vec4f(mix(own * a, clean, cut.edge), a);
 }

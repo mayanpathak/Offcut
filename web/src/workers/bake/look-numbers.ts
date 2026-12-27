@@ -52,12 +52,14 @@ export const WALL = {
   /** The person's brightness to the wall's: the new wall's light is this much of the old one's, within limits. */
   light: 0.8,
   lightMin: 0.4,
+  /** The same for a strongly coloured, warm room (CP 1, D-1221): its paint is dark, its light is not. */
+  lightMinPainted: 0.6,
   lightMax: 2.2,
   /** How far the wall takes the old one's colour: `tintGrey` up to a chroma of `greyTo`, `tintColour` from `colourFrom` on. */
   tintGrey: 0.8,
   tintColour: 0.2,
-  greyTo: 0.04,
-  colourFrom: 0.12,
+  greyTo: 0.05,
+  colourFrom: 0.09,
   /** The same two for a colour that no lamp has (D-1219), as shares of its lightness: dark leaves are green long before their chroma says so. */
   coldGreyTo: 0.02,
   coldColourFrom: 0.06,
@@ -68,7 +70,35 @@ export const WALL = {
 /** Where the old wall is looked at: this far from the person (a cutout over `seen` of 255), in the upper part of the picture. */
 export const ROOM = { away: 20, seen: 8, upper: 0.8, pixelsMin: 500, none: 0.3 } as const;
 /** The edge: the room's colour nearby is taken out of it, and the faintest of it goes. */
-export const EDGE = { room: 61, keep: 0.35, gateFrom: 0.03, gateTo: 0.18 } as const;
+export const EDGE = {
+  room: 61,
+  keep: 0.35,
+  gateFrom: 0.03,
+  gateTo: 0.18,
+  /**
+   * CP 1's answer on dark hair from a dark wall (D-1220): what is only half the person and looks just like the room nearby
+   * is the room. Alike up to a difference of `alikeTo` of 255 in every colour, the person's own from `ownFrom` on; it
+   * counts below a cutout of `halfTo`, and not at all over `whole`.
+   */
+  alikeTo: 4,
+  ownFrom: 28,
+  halfTo: 0.85,
+  whole: 0.98,
+  /** What is darker than the room is covered at least so far, from a cutout of `darkTo` on, and not at all under `darkFrom`. */
+  darkFrom: 0.05,
+  darkTo: 0.25,
+  /**
+   * Both only where the room nearby is dark, but not black, by its brightness in linear light: whole from `dimRoom` to
+   * `darkRoom`, nothing under `blackRoom` (only the camera's noise is left there) and over `lightRoom`.
+   */
+  blackRoom: 0.012,
+  dimRoom: 0.025,
+  darkRoom: 0.06,
+  lightRoom: 0.18,
+  /** And only where it has little colour, by its weakest colour over its strongest: before a red curtain dark hair is not lost. */
+  colouredRoom: 0.2,
+  plainRoom: 0.4,
+} as const;
 export const PERSON = { lift: 1.18, rollFrom: 0.8 } as const;
 export const SHADOW = { share: 0.1, x: 18, y: 14, blur: 45 } as const;
 export const WRAP = { share: 0.08, edge: 9, wall: 14 } as const;
@@ -259,14 +289,23 @@ export function chroma(color: Light): number {
 }
 
 /**
- * How strongly the wall takes the old one's colour: a grey room's light is what it seems, a painted wall's is not. A warm
- * colour may well be the lamps'; one that leans to green is sooner leaves or paint, and is judged by its lightness too.
+ * How far a wall's colour is paint and not light: 0 for a grey one, 1 for a strongly coloured one. A warm colour may well
+ * be the lamps'; one that leans to green is sooner leaves or paint, and is judged by its lightness too.
  */
-export function tintPower(old: Light): number {
+function painted(old: Light): { far: number; isWarm: boolean } {
   const [lightness, red] = oklab(old);
-  const [colour, from, to] = red > 0 ? [chroma(old), WALL.greyTo, WALL.colourFrom] : [chroma(old) / Math.max(lightness, 1e-3), WALL.coldGreyTo, WALL.coldColourFrom];
-  const far = Math.min(Math.max((colour - from) / (to - from), 0), 1);
-  return WALL.tintGrey + (WALL.tintColour - WALL.tintGrey) * far;
+  const isWarm = red > 0;
+  const [colour, from, to] = isWarm ? [chroma(old), WALL.greyTo, WALL.colourFrom] : [chroma(old) / Math.max(lightness, 1e-3), WALL.coldGreyTo, WALL.coldColourFrom];
+  return { far: Math.min(Math.max((colour - from) / (to - from), 0), 1), isWarm };
+}
+
+/** How strongly the wall takes the old one's colour: a grey room's light is what it seems, a painted wall's is not. */
+export const tintPower = (old: Light): number => WALL.tintGrey + (WALL.tintColour - WALL.tintGrey) * painted(old).far;
+
+/** The new wall is at least so bright, of its own light. */
+export function lightLeast(old: Light): number {
+  const { far, isWarm } = painted(old);
+  return WALL.lightMin + (isWarm ? (WALL.lightMinPainted - WALL.lightMin) * far : 0);
 }
 
 /** What the wall is multiplied by: `tinted` in each colour, and `plain` where it is a lamp; `own`: the wall's own brightness. */
@@ -277,7 +316,7 @@ export function wallGain(old: Light, fresh: Light): WallGain {
   const least = ([r, g, b]: Light): Light => [Math.max(r, 1e-3), Math.max(g, 1e-3), Math.max(b, 1e-3)];
   const [from, to] = [least(old), least(fresh)];
   const [was, own] = [brightness(from), brightness(to)];
-  const plain = Math.min(Math.max((was * WALL.light) / own, WALL.lightMin), WALL.lightMax);
+  const plain = Math.min(Math.max((was * WALL.light) / own, lightLeast(from)), WALL.lightMax);
   const power = tintPower(from);
   const tint = (c: 0 | 1 | 2): number => (from[c] / was / (to[c] / own)) ** power;
   const all: Light = [tint(0), tint(1), tint(2)];

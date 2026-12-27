@@ -127,10 +127,14 @@ describe("the clean-up", () => {
     expect(blind.slice(70, 150).map((p) => at(p, 67, 60))).toEqual(Array(80).fill(LEAVE));
   });
 
-  it("a part's first and last 24 frames take what one side in time saw", () => {
+  it("a part's first 60 and last 24 frames take what one side in time saw (D-1222)", () => {
     const hole = (n: number): Box => ({ x0: 72, y0: 40, x1: 98, y1: 66, value: n >= 40 && n < 60 ? 255 : 0 });
     const got = run(frames(100, (n) => [BODY, hole(n)])).planes.map((p) => at(p, 85, 53) === INSIDE);
-    expect(got.map((is, n) => (is ? n : -1)).filter((n) => n >= 0)).toEqual([...Array(24).keys(), ...Array.from({ length: 20 }, (_, i) => 40 + i), ...Array.from({ length: 24 }, (_, i) => 76 + i)]);
+    expect(got.map((is, n) => (is ? n : -1)).filter((n) => n >= 0)).toEqual([...Array(60).keys(), ...Array.from({ length: 24 }, (_, i) => 76 + i)]);
+    // Seen for the first time later than that, it is closed only from there on: the look ahead does not reach the start of time.
+    const late = (n: number): Box => ({ x0: 72, y0: 40, x1: 98, y1: 66, value: n >= 90 ? 255 : 0 });
+    const from = run(frames(200, (n) => [BODY, late(n)])).planes.map((p) => at(p, 85, 53) === INSIDE);
+    expect([from[59], from[60], from[89], from[90]]).toEqual([true, false, false, true]);
   });
 
   it("a loose patch goes, a big second one stays, and the edge is left to the model", () => {

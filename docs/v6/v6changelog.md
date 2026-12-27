@@ -15293,3 +15293,28 @@ TE-87 (c), TE-88's end, plan §18.2. Nothing in the product changed: no check as
 **Not run:** the ChatGPT text on real rooms (the five photos are not there yet).
 
 **Batch:** B1 ends. `gate: ok`.
+
+## Entry 556 - 2026-12-28 - V6.11 P579b: What CP 1 asked for: dark hair, a red room, the first two seconds
+
+CP 1's answers of 2026-12-28, BP4's row "CP 1 asks for a change of a number of plan §7". D-1220, D-1221, D-1222.
+
+**The answers.** The approved look: as good. The fast hand, clips 1 and 8, the founder's own two: would post. "Faster": offer both. Light: the rule for clip 3, the hand-set one for clip 4. The repair at the start: try it. **The hair of clip 6: no.** The size: the founder clicked "B" and wrote that the middle video of about 6 MB looks good and the one of 7 MB "looks awfull". The middle one is A, the 7 MB one is B, so **A counts**; P580 builds it.
+
+- **Dark hair before a dark wall** (`look.wgsl.ts`, D-1220). **Measured:** the cutout reaches 4 to 6 px past the hair; those pixels are the old wall, half covered, and were drawn as a black rim on the light one. Now a half-covered pixel that looks just like the room is the room, and one darker than the room is covered at least so far.
+- It works only before a dark, plain room. Tried everywhere first, and it made three things worse: the shadow beside the founder's neck on a white wall, specks beside clip 3 (a black room), specks over clip 4's hair (a red curtain).
+- **A red room** (`lightLeast`, `painted`, D-1221): clip 4's wall is now what was set by hand.
+- **The first 60 frames** (`repair.ts`, D-1222): the laptop of clip 2 is whole from the first second.
+
+| Clip | What changed in the picture (one frame, mean of 255) |
+|---|---|
+| 6, dark hair | the rim is gone; single hairs stand against the wall. From picture to picture the head changes by 3.63 (3.50 before): it does not flicker |
+| 9, the founder's, white wall | nothing at all |
+| 1, 2, 8 | under 0.08 |
+| 3, 4, 7 | under 0.10 |
+| 5 | 0.21, no fault seen |
+
+What the longer start adds where the cutter saw little: at most 0.23% of the picture on clips 4, 6 and 11, 0.79% on clip 5 (the table's edge).
+
+**Tests.** `look-numbers.test.ts`, `repair.test.ts`: 59 pass; two numbers of ours moved with their decisions, two cases added. The shader has no unit test (there is no chip in CI); it was compared by script on eight clips, outside the repo. Type check, linter clean. `gate: ok`.
+
+**Batch:** B2. Pre-answers used: CP 1. Decided unattended: reading question 1 by its note; where D-1220 does not act.

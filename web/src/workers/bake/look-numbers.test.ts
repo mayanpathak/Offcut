@@ -4,7 +4,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { Light } from "./bake-protocol";
-import { BAKED, type BakedSize, brightness, chroma, grain, GRAIN, oldLight, recordingUnder, type RoomSample, SHORT, tintPower, touched, WALL, wallGain, wallLight, wallMove, wallUnder } from "./look-numbers";
+import { BAKED, type BakedSize, brightness, chroma, grain, GRAIN, lightLeast, oldLight, recordingUnder, type RoomSample, SHORT, tintPower, touched, WALL, wallGain, wallLight, wallMove, wallUnder } from "./look-numbers";
 
 const SMALLER: BakedSize = { w: 1080, h: 1904, scale: 1904 / 1920 };
 const near = (got: readonly number[], want: readonly number[], digits = 6): void => got.forEach((value, i) => expect(value).toBeCloseTo(want[i] ?? Number.NaN, digits));
@@ -137,7 +137,7 @@ describe("the wall's light and tint", () => {
   });
 
   it("the tint keeps the brightness and leans to the old wall's colour, by the script's formula", () => {
-    // The old wall a little warm (chroma under 0.04), so the whole power of 0.8.
+    // The old wall a little warm (chroma under 0.05), so the whole power of 0.8.
     const old: Light = [0.33, 0.3, 0.28];
     const fresh: Light = [0.3, 0.3, 0.4];
     expect(chroma(old)).toBeLessThan(WALL.greyTo);
@@ -151,22 +151,31 @@ describe("the wall's light and tint", () => {
   it("a painted wall's colour is not the light's: the power falls from 0.8 to 0.2", () => {
     expect(tintPower(grey(0.3))).toBeCloseTo(0.8, 6);
     expect(tintPower([0.05, 0.12, 0.6])).toBeCloseTo(0.2, 6);
-    const between: Light = [0.42, 0.3, 0.2];
+    const between: Light = [0.42, 0.26, 0.16];
     expect(chroma(between)).toBeGreaterThan(WALL.greyTo);
     expect(chroma(between)).toBeLessThan(WALL.colourFrom);
-    expect(tintPower(between)).toBeCloseTo(0.8 - (0.6 * (chroma(between) - 0.04)) / 0.08, 6);
+    expect(tintPower(between)).toBeCloseTo(0.8 - (0.6 * (chroma(between) - 0.05)) / 0.04, 6);
   });
 
   it.each<[string, Light, number]>([
-    ["clip 1, a wall in lamp light", [0.805, 0.548, 0.41], 0.7],
+    ["clip 1, a wall in lamp light", [0.805, 0.548, 0.41], 0.8],
     ["clip 2", [0.599, 0.56, 0.5], 0.8],
     ["clip 6, dark and warm", [0.049, 0.037, 0.024], 0.8],
     ["clip 8, a little blue", [0.5, 0.505, 0.523], 0.8],
     ["clip 9, a bright wall a little green", [0.812, 0.883, 0.851], 0.8],
     ["clip 7, dark leaves: they are not the light (D-1219)", [0.062, 0.062, 0.043], 0.37],
-    ["clip 4, a red wall", [0.154, 0.027, 0.019], 0.4],
+    ["clip 4, a red wall: as set by hand (D-1221)", [0.154, 0.027, 0.019], 0.2],
   ])("the power of %s", (_, old, power) => {
     expect(tintPower(old)).toBeCloseTo(power, 1);
+  });
+
+  it("a strongly coloured, warm wall is dark paint: the new one is not under 0.60 then, as set by hand for clip 4 (D-1221)", () => {
+    expect(lightLeast(grey(0.02))).toBeCloseTo(WALL.lightMin, 6);
+    expect(lightLeast([0.049, 0.037, 0.024])).toBeCloseTo(WALL.lightMin, 6);
+    expect(lightLeast([0.154, 0.027, 0.019])).toBeCloseTo(WALL.lightMinPainted, 6);
+    // Dark leaves are cold: they stay as the founder saw them.
+    expect(lightLeast([0.062, 0.062, 0.043])).toBe(WALL.lightMin);
+    expect(wallGain([0.154, 0.027, 0.019], grey(0.4)).plain).toBeCloseTo(WALL.lightMinPainted, 6);
   });
 
   it("the chroma is OKLCH's: pure red's is 0.2577, a grey's is none", () => {

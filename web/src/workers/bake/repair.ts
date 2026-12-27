@@ -174,6 +174,8 @@ const SAME_UNDER = 14;
 const FADE = 0.985;
 /** In a part's first and last frames one side in time is enough. */
 const ENDS = 24;
+/** At the start for longer (CP 1, D-1222): the cutter needs about two seconds to be sure of a thing that stands before a person. */
+const START = 60;
 const SEES = 0.02;
 const SEES_SHARE = 0.9;
 const SOLID_OVER = 0.2;
@@ -364,7 +366,7 @@ export function openRepair(w: number, h: number, onPlane: (plane: Uint8Array) =>
       }
       back = step(back, frame);
       const n = first + i;
-      onPlane(plane(frame, back.solid, after, n < ENDS || (isLast && n >= total - ENDS)));
+      onPlane(plane(frame, back.solid, after, n < START || (isLast && n >= total - ENDS)));
     }
   };
 

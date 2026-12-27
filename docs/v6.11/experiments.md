@@ -202,6 +202,8 @@ The places set by hand in TE-85 (pixels of the short per pixel of the recording)
 
 **P575, 2026-12-27: passes** on clips 1, 2 and 5 to 8 (at most 1.4 of 100 apart; the line is 5), after the tint was moved once (D-1219). One frame of each clip; the old light over two frames (P576 takes six). Pictures: `$KIT/look-ref/ours-91/`, by hand `ref-91/`.
 
+**CP 1 and P579b, 2026-12-28.** The founder chose the rule for clip 3 and the hand-set one for clip 4. The rule now gives clip 4 what was set by hand (58.9 and 62.7 against 59.0 and 62.8; D-1221). The other clips, measured again: at most 1.2 of 100 apart.
+
 ## TE-92 — The text for ChatGPT, in five rooms (the founder, during B1)
 
 **Question.** Does the text of plan §9.1 give a usable wall from a photo of a room?
