@@ -1387,6 +1387,8 @@ offcut/
 │   │   │   ├── bake/facts.test.ts           (V6.11, P580) each limit from both sides; someone at a desk is one person; a bare wall does not move
 │   │   │   ├── bake/look-numbers.ts        (V6.11, P574; D-1185, D-1214, §7.1, §7.3) the approved look in numbers; pure: where a pixel of the short lies in the recording and in the wall, the old wall's light, the new one's, the wall's gain and tint
 │   │   │   ├── bake/look-numbers.test.ts   (V6.11, P574) the places at both sizes of the baked picture; the lights; the gain's limits; the tint by the old wall's chroma
+│   │   │   ├── bake/look-job.ts             (V6.11, P581; D-1182, D-1184, D-1188, D-1189) the still picture beside the paused preview: six samples, the place, the light, the facts, a frame's cost; then one drawing for each other wall or place
+│   │   │   ├── bake/look-job.test.ts        (V6.11, P581) which pictures are looked at; what is let go of and when; a stored cut asks no model; only the newest wish waits
 │   │   │   ├── bake/look.wgsl.ts           (V6.11, P574, P575) the shaders: the wall filled, blurred and lit, the person cut out with a clean edge, the shadow, the join, in linear light
 │   │   │   ├── bake/compositor.ts          (V6.11, P574; D-1185) the drawing on a graphics device of its own: a wall prepared once, a person at a place; compared with the approved script from the kit
 │   │   │   ├── bake/place.ts                (V6.11, P580; D-1175, D-1223, §7.1) the automatic place: how big, where the middle is, the last row shown; pure

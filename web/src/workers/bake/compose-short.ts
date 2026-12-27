@@ -20,7 +20,7 @@ import { unpackPlane, unpackPlanes } from "./runs";
 /** Bits a second of a finished part (D-1172; TE-88). */
 export const PART_RATE = 16_000_000;
 /** Pictures the old wall's light is measured on, spread over the short (§7.3). */
-const SAMPLES = 6;
+export const SAMPLES = 6;
 
 /** What the browser and the disk give, replaced in the test. */
 export type From = Pick<CutFrom, "VideoEncoder" | "VideoFrame" | "chooseEncoder" | "getFile" | "openSink" | "dropEmpty" | "sheet"> & {
@@ -49,7 +49,7 @@ export type ComposeAsk = {
 export type Composed = { paths: string[]; codec: string; light: Light };
 
 /** A part's cutouts as a part of their own: our own file, upright, with its own codec text. */
-function matteOf(core: CoreApi, file: Blob, path: string, part: BakePart): BakePart {
+export function matteOf(core: CoreApi, file: Blob, path: string, part: BakePart): BakePart {
   const demuxer = core.openDemuxerReader(fileRandomAccess(file));
   if ("rejected" in demuxer) {
     throw new Trouble("failed", `cutouts: ${demuxer.rejected}`);
@@ -75,7 +75,7 @@ async function cutoutAt(cutouts: PartReader, atUs: number, within: Watch["within
 }
 
 /** `next` within the job's time. A picture that comes after a cancel, when nobody waits for it any more, is closed. */
-async function taking(within: Watch["within"], next: Promise<PartFrame | undefined>): Promise<PartFrame | undefined> {
+export async function taking(within: Watch["within"], next: Promise<PartFrame | undefined>): Promise<PartFrame | undefined> {
   try {
     return await within(next);
   } catch (thrown) {

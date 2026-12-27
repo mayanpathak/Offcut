@@ -10,6 +10,7 @@ import { applyJob } from "./apply-job";
 import type { BakeAnswer, BakeAsk, BakeFailure, BakeResult, BakeSay, Cutter, Look, Tool } from "./bake-protocol";
 import { cutShort, holdOriginals } from "./cut-short";
 import { type OpenCutter, openCutter, Trouble } from "./cutter";
+import { type OpenedLook, openLookJob } from "./look-job";
 
 // Set by vite.config.ts from the build's mode, as in `rpc-worker.ts`. It is asked here by name and not taken from
 // there: only so does a production build drop the import of the stand-in, its file with it (measured, P569).
@@ -54,12 +55,22 @@ async function cut({ tool, parts, cuts, cutter, intoCut }: Extract<BakeAsk, { jo
   }
 }
 
+/** The look that stays open for another wall or place, until it is cancelled. */
+let opened: OpenedLook | undefined;
+async function look(ask: Extract<BakeAsk, { job: "look" }>): Promise<Look> {
+  opened = await openLookJob(ask, { signal: stop.signal, core: loadCore, cutter: () => cutterFor(ask.tool, ask.cutter, stop.signal) });
+  return opened.look;
+}
+
 /** Answers the page's `cutKept`. */
 let kept: (isKept: boolean) => void = () => undefined;
 
 function run(ask: BakeAsk): Promise<BakeResult | Look> {
   if (ask.job === "cut") {
     return cut(ask);
+  }
+  if (ask.job === "look") {
+    return look(ask);
   }
   if (ask.job === "apply") {
     return applyJob(ask, {
@@ -123,12 +134,23 @@ scope.addEventListener("message", ({ data }) => {
   const failed = (thrown: unknown): void => scope.postMessage({ type: "failed", why: whyOf(thrown) });
   if (data.type === "ask") {
     void run(data.ask).then((result) => {
-      scope.postMessage("job" in result ? { type: "done", result } : { type: "look", look: result });
+      if ("job" in result) {
+        scope.postMessage({ type: "done", result });
+      } else {
+        scope.postMessage({ type: "look", look: result }, [result.still]);
+      }
     }, failed);
   } else if (data.type === "cutKept") {
     kept(data.kept);
+  } else if (data.type === "again") {
+    opened?.again(data).then((still) => scope.postMessage({ type: "still", still }, [still]), failed);
   } else if (data.type === "cancel") {
     stop.abort();
+    // A job that runs ends by itself; a look that was answered is only open.
+    if (opened !== undefined) {
+      opened.close();
+      failed(new Trouble("cancelled"));
+    }
   } else if (typeof __OFFCUT_DEV_FAULTS__ !== "undefined" && __OFFCUT_DEV_FAULTS__ && data.type === "devCut") {
     devCut(data).catch(failed);
   }

@@ -193,6 +193,16 @@ The places set by hand in TE-85 (pixels of the short per pixel of the recording)
 
 **Result (P580, measured with this repo's code on six samples of each clip): passed, except that clip 9's captions stand on the hair, which the founder chose at CP 1.** One number was moved (825 px for a close face, D-1223) and one condition added (a movement counts when it is sure): before it, clips 1 and 6 were told of a movement that a bare or a blurred wall only seemed to make. The wide clips' hair is at row 196 or lower. **Not found:** clip 3's true movement, and two people who touch in the cutout. The turned and the HEVC recording, and the samples from the product's own cutter: P581.
 
+**P581, the same through the product's own job** (real model "Best edges", real files, a browser on this computer): clips 1 to 9 gave the same places and the same facts as the table. The turned recording: 1.25, table (its desk is cut, so it is enlarged as the plan says). The HEVC one: 1.78, today's size, nothing told.
+
+| Read on this computer (`d1`), one run | |
+|---|---|
+| The first still, tool already loaded | "Best edges" 3.9 to 7.8 s on eleven recordings (line: 8 s); "Faster" 3.1 and 6.1 s; with a stored cut 1.2 to 3.0 s |
+| A slider's step | 11 to 47 ms, mostly 15 (line: 150 ms) |
+| Another wall | 95 to 146 ms |
+| A frame: cut | 112 to 143 ms ("Best edges"), 58 to 61 ms ("Faster") |
+| A frame: drawing alone, no reading and no encoding | 13 to 28 ms |
+
 ## TE-91 — Light and tint by rule (P575)
 
 **Question.** Do plan §7.3's rules (floor 0.40; the tint by the old wall's colourfulness) give what was set by hand?

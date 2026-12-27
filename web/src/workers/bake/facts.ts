@@ -71,19 +71,30 @@ function sureShift(from: Seen, now: Seen, reach: number): Shift {
   return shift !== null && misfit(from, now, shift) < MOVES.better * still ? shift : { x: 0, y: 0 };
 }
 
+type Told = { all: Bits; first: Bits; covers: number; top: number };
+function tellOf(cutout: SmallCutout): Told {
+  const all = seenBits(cutout);
+  const first = biggest(all);
+  return { all, first, covers: areaOf(all) / (cutout.w * cutout.h), top: (rowWidths(first)[0] ?? 0) / cutout.w };
+}
+const isNobody = ({ covers }: Told): boolean => covers < NOBODY.least || covers > NOBODY.most;
+const isHeadCut = ({ top }: Told): boolean => top >= HEAD_CUT.width;
+
+/** Whether this one sample alone shows what a whole short is refused for: it is no good as the still picture. */
+export function isAgainst(cutout: SmallCutout): boolean {
+  const told = tellOf(cutout);
+  return isNobody(told) || isHeadCut(told) || hasSecondPerson(told.all, told.first);
+}
+
 export function findFacts(samples: readonly FactSample[], { keys, desk, isWide }: { keys: readonly Pick<FrameKey, "layout">[]; desk: boolean; isWide: boolean }): Fact[] {
   const facts = new Set<Fact>();
-  const seen = samples.map(({ cutout }) => {
-    const all = seenBits(cutout);
-    const first = biggest(all);
-    return { all, first, covers: areaOf(all) / (cutout.w * cutout.h), top: (rowWidths(first)[0] ?? 0) / cutout.w };
-  });
-  const often = (is: (one: (typeof seen)[number]) => boolean): number => seen.filter(is).length;
+  const seen = samples.map(({ cutout }) => tellOf(cutout));
+  const often = (is: (one: Told) => boolean): number => seen.filter(is).length;
 
-  if (often(({ covers }) => covers < NOBODY.least || covers > NOBODY.most) >= NOBODY.samples) {
+  if (often(isNobody) >= NOBODY.samples) {
     facts.add("nobody");
   } else {
-    if (often(({ top }) => top >= HEAD_CUT.width) >= HEAD_CUT.samples) {
+    if (often(isHeadCut) >= HEAD_CUT.samples) {
       facts.add("head_cut");
     }
     if ((middleOf(seen.map(({ covers }) => covers)) ?? 1) < (isWide ? FAR.wide : FAR.tall)) {

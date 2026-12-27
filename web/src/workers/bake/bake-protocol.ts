@@ -86,9 +86,9 @@ export type BakeAnswer =
   | { type: "failed"; why: BakeFailure };
 /**
  * Page to worker. The drawing starts after `cutKept`: the page has written the cut down, or could not (then the bake
- * goes on, and the cut is deleted at its end).
+ * goes on, and the cut is deleted at its end). `again` without a wall: the one it has.
  */
-export type BakeSay = { type: "ask"; ask: BakeAsk } | { type: "cutKept"; kept: boolean } | { type: "again"; wall: WallAsk; place: Place } | { type: "cancel" };
+export type BakeSay = { type: "ask"; ask: BakeAsk } | { type: "cutKept"; kept: boolean } | { type: "again"; wall?: WallAsk; place: Place } | { type: "cancel" };
 
 /** After a cancel the worker lets go of the graphics device and its files; it is ended anyway when that takes longer. */
 export const CANCEL_WAIT_MS = 5_000;
@@ -162,6 +162,8 @@ export function openLook(ask: LookAsk, signal: AbortSignal, make: () => Worker =
     answer = resolve;
   });
   let over: BakeFailure | undefined;
+  /** The wall that the worker has: it reads a picture again only when it is another one. */
+  let { wall: sent } = ask;
   let timer: ReturnType<typeof setTimeout> | undefined;
   const end = (why: BakeFailure): void => {
     clearTimeout(timer);
@@ -201,7 +203,8 @@ export function openLook(ask: LookAsk, signal: AbortSignal, make: () => Worker =
       over === undefined
         ? new Promise((resolve, reject) => {
             waiting.push({ resolve, reject });
-            worker.postMessage({ type: "again", wall, place } satisfies BakeSay);
+            worker.postMessage({ type: "again", place, ...(wall === sent ? {} : { wall }) } satisfies BakeSay);
+            sent = wall;
           })
         : Promise.reject(new Error(over)),
     close,

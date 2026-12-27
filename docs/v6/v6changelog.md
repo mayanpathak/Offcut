@@ -15337,3 +15337,21 @@ Two pure files. Nothing in the product calls them yet (P581 does). D-1175, D-119
 **Differs from the plan's list of tests:** "keys of two parts at the right place in each file" belongs to who reads the parts: P581.
 
 **Batch:** B2. Pre-answers used: CP 1. Decided unattended: one row of BP4 (a number moved once).
+
+## Entry 558 - 2026-12-28 - V6.11 P581: The look job: six samples, the still, the light, the time
+
+Beside the paused preview, within seconds: one picture of the person in the new room, where they stand, the old room's light, the facts, and what a frame costs. D-1182, D-1184, D-1188, D-1189. Nothing in the page asks for it yet (P584).
+
+- **`look-job.ts`** (new). Six places spread over the short's own seconds, four pictures each; the flicker control starts again before each and at a cut of the camera. The model's graphics device is let go before the drawing opens its own. The still is the sample whose face is nearest to the middle ones, never one that alone would be refused.
+- **With a stored cut** no model is asked for: the picture, its cutout, its repair plane and the camera's shift of the same moment are read.
+- **Another wall or place** is one more drawing of the same picture. While one is drawn only the newest wish waits; every asker gets a picture. A wall is read again only when it is another one: `again` carries it only then.
+- **Closed or stopped at any point**, both graphics devices and every held picture are let go of. No file is written; the recordings are only read.
+- `bake.worker.ts` runs it; `facts.ts` gained `isAgainst` for one sample.
+
+**Measured** (one run, this computer): the first still 3.9 to 7.8 s with "Best edges" on eleven recordings, a slider's step 11 to 47 ms, another wall about 0.1 s. The places and facts of clips 1 to 9 are those of TE-90's table. In `experiments.md`.
+
+**Known, as the plan has it (D-1188).** A see-through laptop (clip 2) has holes in the still that the finished short does not have: the still knows no picture before and after it.
+
+**Tests.** New: `look-job.test.ts` (15) with stand-ins for files, codecs, model and chip. With `facts`, `bake-protocol`, `compose-short`: all pass. In a browser with the real model: eleven recordings, three stored cuts, "Faster" on two. **Not run here:** that the preview plays again after `close()`, and the network list: P584, where the page itself opens and closes the job.
+
+**Batch:** B2. Decided unattended: that check moves to P584, since only a test hook could have shown it here.
