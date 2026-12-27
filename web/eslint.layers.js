@@ -8,8 +8,8 @@ import { controlPolicies } from "./eslint.control.js";
 import { LINK_FETCH_FILES as FETCH_FILES_BEFORE } from "./eslint.link.js";
 import { soundPolicies as policiesBefore } from "./eslint.sound.js";
 
-/** P402 (D-864, DC-49): the one file that asks Pixabay's file host. */
-export const LINK_FETCH_FILES = [...FETCH_FILES_BEFORE, "src/net/stock.ts"];
+/** P402 (D-864, DC-49): the one file that asks Pixabay's file host. V6.11 (P569, D-1181): the cutout tool's file, from our own address. */
+export const LINK_FETCH_FILES = [...FETCH_FILES_BEFORE, "src/net/stock.ts", "src/workers/bake/cutter.ts"];
 
 /** `to` and `fromFile` are `eslint.config.js`' own helpers. */
 export function soundPolicies(to, fromFile) {

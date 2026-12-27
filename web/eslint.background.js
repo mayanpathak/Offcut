@@ -13,5 +13,8 @@ export function backgroundPolicies(to, fromFile) {
       allow: { to: to("usecases", "toggle-rules-hook.ts"), dependency: { specifiers: ["addedTitleId", "modelTitleId"] } },
     },
     { from: fromFile("usecases", "carry-overrides.test.ts"), allow: { to: to("usecases", "toggle-rules-hook.ts") } },
+    // P569 (D-1181): the bake worker's messages; the development hook that cuts one picture.
+    { from: fromFile("usecases", "dev-faults.ts"), allow: { to: to("workers", "bake/bake-protocol.ts") } },
+    { from: fromFile("usecases", "dev-faults.ts"), allow: { to: to("workers", "bake/bake.worker.ts"), dependency: { kind: "type" } } },
   ];
 }

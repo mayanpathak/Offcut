@@ -477,3 +477,47 @@ export async function visionFrame(budgetMs: number): Promise<FramedClip | { refu
     throw error;
   }
 }
+
+// V6.11 (P569): the cutout tool on one picture, before any job of the bake is built.
+import cutout from "../config/models/cutout.json";
+import { type BakeAnswer, type BakeFailure, type Cutter, makeBakeWorker, type Tool } from "../workers/bake/bake-protocol";
+import type { DevCut, DevCutAnswer } from "../workers/bake/bake.worker";
+
+/** The cutout tool of `cutter`, as `cutout.json` names it; `fake`: its stand-in. */
+export function toolOf(cutter: Cutter, fake = false): Tool {
+  const { path, bytes, sha256 } = cutout[cutter];
+  return { url: `/${path}`, bytes, sha256, ...(fake ? { fake: true } : {}) };
+}
+
+/**
+ * `times` cuts of one picture in a bake worker of its own: the last cutout, each cut's time and the bytes that came
+ * in; or why there is none. `sha256` stands in for the manifest's; `loseAt`: the graphics device is destroyed before that cut.
+ */
+export async function cutOnce(
+  picture: Blob,
+  cutter: Cutter,
+  o: { times?: number; fake?: boolean; sha256?: string; loseAt?: number } = {},
+): Promise<{ png: Blob; ms: number[]; downloaded: number } | { failed: BakeFailure }> {
+  const bitmap = await createImageBitmap(picture);
+  const tool = { ...toolOf(cutter, o.fake), ...(o.sha256 === undefined ? {} : { sha256: o.sha256 }) };
+  const worker = makeBakeWorker();
+  let downloaded = 0;
+  return new Promise((resolve) => {
+    const end = (result: { png: Blob; ms: number[]; downloaded: number } | { failed: BakeFailure }): void => {
+      worker.terminate();
+      resolve(result);
+    };
+    worker.onerror = () => end({ failed: "failed" });
+    worker.onmessage = ({ data }: MessageEvent<BakeAnswer | DevCutAnswer>) => {
+      if (data.type === "progress") {
+        downloaded = data.done;
+      } else if (data.type === "devCut") {
+        end({ png: data.png, ms: data.ms, downloaded });
+      } else if (data.type === "failed") {
+        end({ failed: data.why });
+      }
+    };
+    const ask: DevCut = { type: "devCut", tool, cutter, picture: bitmap, times: o.times ?? 1, ...(o.loseAt === undefined ? {} : { loseAt: o.loseAt }) };
+    worker.postMessage(ask, [bitmap]);
+  });
+}

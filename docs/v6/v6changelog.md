@@ -14938,3 +14938,32 @@ The size we give works: 480 × 270 and 270 × 480. The cutouts were looked at: t
 **Tests.** The comparison above; type check, linter: clean; file tree: ok (one row for the folder). `gate: ok`.
 
 **Batch:** B1. Decided unattended: none. Open: nothing.
+
+## Entry 544 - 2026-12-27 - V6.11 P569: The weights, the worker, the messages: one real frame, or a plain reason
+
+D-1181, D-1182, §6.1. A worker of its own loads the cutout tool, checks it, cuts a real frame, and gives a plain reason for whatever goes wrong. Nothing in the product starts it yet.
+
+- **The two files** (`web/public/models/cutout-v1/`, 22.3 MB together) carry the plan's lengths and hashes; `cutout.json` names them.
+- **`cutter.ts`:** a computer without a graphics chip is told so before anything is fetched; the file is used only at its length and SHA-256; the model is built at the first cut, when the picture's shape is known; that first cut has 20 s; without half precision the same file is widened; a lost device is heard. On every ending the device is given back.
+- **`bake-protocol.ts`:** the types of §6.1 and §6.4 without P597's; `runBake` and `openLook`, which reject never and end their worker.
+
+**Measured** (d1, `dist-room`, port 4186, the host's own headers in force; the real model, a frame of a wide and of a tall test clip, upright, looked at):
+
+| | First cut, model built | Each later cut |
+|---|---|---|
+| Best edges, wide; tall | 1,128 and 666 ms; 774 ms | 115 to 123 ms |
+| Faster, wide; tall | 542 and 511 ms; 504 ms | 48 to 54 ms |
+
+**On the wire:** the tool's file and the worker's own, both from our address, nothing else (besides the page's usual count of events). In a normal Chrome profile the second run costs 300 bytes, also after Chrome was closed; an incognito window fetches it again.
+
+**Each failure made to happen in the browser:** offline, one byte changed, a wrong hash: `weights`; no chip: `no_gpu`, nothing fetched; the device destroyed in the middle: `gpu_lost`, and the next one works.
+
+**The stand-in** (`fake-cutter.ts`, an ellipse where a drawn figure stands) is in test builds only. A first production build did carry its file, never loaded: the constant came from another file, and the build dropped the call but kept the import. Now the constant is asked in the worker itself, and a production build holds neither the stand-in nor the hook (searched). The worker's own file does lie in the build, loaded by nothing.
+
+**Differences from the plan.** `cut(frame, size)` in place of `cut(frame, turned)`: the turn follows the size, so the two cannot disagree. Two answers were added for the job "look" (`look`, `still`): §6.1 names none. The hook of this prompt is `cutOnce` (one picture); `cutRoom` and `bakeRoom` come with their jobs.
+
+**`ALLOW` rows:** two, the list of files that may fetch (D-1181).
+
+**Tests.** `cutter.test.ts` 22, `bake-protocol.test.ts` 11, new. Type check, linter: clean. One `pnpm build`. `gate: ok`.
+
+**Batch:** B1. Decided unattended: the three differences. Open: nothing.

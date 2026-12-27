@@ -941,6 +941,7 @@ offcut/
 │   │   ├── og.png                     the open-graph image of a shared link, 1200 × 630, from the hero clip's poster (designimplementation D-335)
 │   │   ├── models/face-v1/face_detection_yunet_2026may.ebafce4e3c118d65.onnx  (V6.5) the face detector, YuNet, as OpenCV Zoo ships it (MIT); fetched from the app's own origin and checked against config/models/face.json before use (v6.5implementation D-625, D-626; docs/v6.5/face-model.md)
 │   │   ├── models/face-v1/LICENSE.txt  (V6.5) the model's origin, digest and MIT licence text
+│   │   ├── models/cutout-v1/      (V6.11, P569; D-1181) the cutout tool's two weights files (Longpipe, MIT) and their licence; fetched from the page's own origin, only when a person asks for a new background
 │   │   └── ort/                       ONNX Runtime .wasm files copied at build by vite.config.ts
 │   ├── src/
 │   │   ├── main.tsx
@@ -956,6 +957,7 @@ offcut/
 │   │   │   ├── model-manifest.json    model files: path, size, sha256
 │   │   │   ├── models/                (V6.5, V6.11) one manifest per extra model: face, person; the ASR manifest stays above (DC-4)
 │   │   │   ├── models/face.json       (V6.5) the face model: modelId, path, bytes, sha256, licence, origin (no address with a scheme: the network gate reads every built file)
+│   │   │   ├── models/cutout.json     (V6.11, P569) the cutout tool's two files: path, bytes, sha256; licence, origin
 │   │   │   ├── features.ts            [ONLY] FeatureFlags from a Vite define (§41.3): five flags, each with a default (V6.2 adds `ai_plan` and `motion`, off: v6.2implementation D-443); `featureFlags(on, off)` for vite.config.ts (v6.1implementation D-393)
 │   │   │   ├── helper-hosts.ts        (Link release, docs/link D-784 to D-786) the Offcut Helper's three addresses on the person's own computer, its start link, the oldest version the page works with; the CSP (DC-41) and check-hosts.mjs name the same three (helper-hosts.test.ts)
 │   │   │   ├── helper-hosts.test.ts
@@ -1356,6 +1358,12 @@ offcut/
 │   │   │   └── load-render.ts         [ONLY] instantiate offcut_render.wasm
 │   │   ├── workers/
 │   │   │   ├── bake/longpipe/         (V6.11, P568; D-1180) the cutter's code, taken in at a pinned commit (MIT): 74 files, only what its two sizes use on WebGPU; `ORIGIN.md` says from where and which changes are ours (`OFFCUT:`); not linted, not tidied
+│   │   │   ├── bake/bake-protocol.ts      (V6.11, P569; §6.1) the bake worker's messages, `CutFiles`, `Grid`, `TitleRecord`; `runBake`: one job in a worker made for it, ended after it, rejects never; `openLook`: a look that stays open for another wall or place
+│   │   │   ├── bake/bake-protocol.test.ts  (V6.11, P569) answered, refused, dead, hung, stopped; the whole cut told to the page
+│   │   │   ├── bake/bake.worker.ts        (V6.11, P569) the worker: one job, every ending an answer; a test build's one cut of one picture
+│   │   │   ├── bake/cutter.ts             (V6.11, P569; D-1181, D-1182) the cutout tool: its file from our own address, used only at the manifest's length and SHA-256; the model on a device of its own; the first cut within 20 s; whatever goes wrong a `Trouble` with one of §6.1's reasons
+│   │   │   ├── bake/cutter.test.ts        (V6.11, P569) a changed byte, a cut or missing file, no chip, a lost device, 20 s, half precision, the turned network, stopping; the stand-in's figure
+│   │   │   ├── bake/fake-cutter.ts        (V6.11, P569) test builds only: an ellipse where a drawn figure stands
 │   │   │   ├── protocol.ts            [ONLY] message types for all the workers (four; with `vision` on, five: DC-25)
 │   │   │   ├── protocol-sound.ts      (V6.7, P332) the sound's worker entries, merged into protocol.ts' interfaces (new entries only; protocol.ts is at its size limit, D-724): musicLibraryIds
 │   │   │   ├── protocol-control.ts    (V6.9, P433, P436, P440) the types of the control's worker entries (Asked, AskedRequest, AskedCheck, LeftOut and the two inputs; PickInput, PickCheck, PickRefused); protocol.ts holds one method line a door and re-exports them (v6.9implementation §6.3); `sentenceRange`: two places in the master's sentences as the range a wish's part is, the one cast to `SentenceIdx` for a wish

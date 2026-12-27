@@ -1,0 +1,85 @@
+// V6.11 (v6.11implementation §6.1; P569): the worker that makes a short with
+// another room. It takes one job, runs it, answers, lets go of its graphics
+// device and its files, and is ended by the page. It throws nothing out: every
+// ending is an answer. The jobs come with their prompts; one that is not built
+// yet answers `failed`.
+
+import type { BakeAnswer, BakeAsk, BakeFailure, BakeResult, BakeSay, Cutter, Look, Tool } from "./bake-protocol";
+import { type OpenCutter, openCutter, Trouble } from "./cutter";
+
+// Set by vite.config.ts from the build's mode, as in `rpc-worker.ts`. It is asked here by name and not taken from
+// there: only so does a production build drop the import of the stand-in, its file with it (measured, P569).
+declare const __OFFCUT_DEV_FAULTS__: boolean | undefined;
+
+// `self` is typed as a window, because the app is compiled with both libraries.
+type Scope = {
+  postMessage(message: BakeAnswer | DevCutAnswer, transfer?: Transferable[]): void;
+  addEventListener(type: "message", listener: (event: MessageEvent<BakeSay | DevCut>) => void): void;
+};
+const scope: Scope = self;
+const stop = new AbortController();
+
+/** A development build's one cut (`cutOnce` of `dev-faults.ts`): `times` cuts of one picture, then the last as a PNG. `loseAt`: the device is destroyed before that cut. */
+export type DevCut = { type: "devCut"; tool: Tool; cutter: Cutter; picture: ImageBitmap; times: number; loseAt?: number };
+export type DevCutAnswer = { type: "devCut"; png: Blob; ms: number[] };
+
+/** The cutter the ask names, or in a test build its stand-in. */
+export async function cutterFor(tool: Tool, cutter: Cutter, signal: AbortSignal): Promise<OpenCutter> {
+  if (typeof __OFFCUT_DEV_FAULTS__ !== "undefined" && __OFFCUT_DEV_FAULTS__) {
+    if (tool.fake === true) {
+      return (await import("./fake-cutter")).openFakeCutter();
+    }
+  }
+  return openCutter(tool, cutter, { signal, onBytes: (done) => scope.postMessage({ type: "progress", stage: "download", done, total: tool.bytes }) });
+}
+
+function run(ask: BakeAsk): Promise<BakeResult | Look> {
+  return Promise.reject(new Trouble("failed", `${ask.job} is not built`));
+}
+
+async function devCut({ tool, cutter, picture, times, loseAt }: DevCut): Promise<void> {
+  const devices: GPUDevice[] = [];
+  if (loseAt !== undefined) {
+    const { requestDevice: ask } = GPUAdapter.prototype as { requestDevice: (this: GPUAdapter, o?: GPUDeviceDescriptor) => Promise<GPUDevice> };
+    GPUAdapter.prototype.requestDevice = async function (this: GPUAdapter, ...a) {
+      const device = await ask.apply(this, a);
+      devices.push(device);
+      return device;
+    };
+  }
+  const open = await cutterFor(tool, cutter, stop.signal);
+  try {
+    const ms: number[] = [];
+    let canvas: OffscreenCanvas | undefined;
+    for (let i = 0; i < times; i += 1) {
+      if (i === loseAt) {
+        devices.forEach((device) => device.destroy());
+      }
+      const began = performance.now();
+      canvas = await open.cut(picture, { w: picture.width, h: picture.height });
+      await open.settled();
+      ms.push(performance.now() - began);
+    }
+    const png = await canvas?.convertToBlob({ type: "image/png" });
+    if (png !== undefined) {
+      scope.postMessage({ type: "devCut", png, ms });
+    }
+  } finally {
+    open.close();
+  }
+}
+
+const whyOf = (thrown: unknown): BakeFailure => (stop.signal.aborted ? "cancelled" : thrown instanceof Trouble ? thrown.why : "failed");
+
+scope.addEventListener("message", ({ data }) => {
+  const failed = (thrown: unknown): void => scope.postMessage({ type: "failed", why: whyOf(thrown) });
+  if (data.type === "ask") {
+    void run(data.ask).then((result) => {
+      scope.postMessage("job" in result ? { type: "done", result } : { type: "look", look: result });
+    }, failed);
+  } else if (data.type === "cancel") {
+    stop.abort();
+  } else if (typeof __OFFCUT_DEV_FAULTS__ !== "undefined" && __OFFCUT_DEV_FAULTS__ && data.type === "devCut") {
+    devCut(data).catch(failed);
+  }
+});

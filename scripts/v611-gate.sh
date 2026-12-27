@@ -50,6 +50,9 @@ ALLOW=(
   'web/src/usecases/carry-overrides.ts|^  const pairs = switchedIn\(edit, before, kept\)$'  # D-1168
   # P568: the linter leaves the cutter's own code alone
   'web/eslint.config.js|^  globalIgnores\(\["dist/", "src/gen/", "src/wasm/pkg/", "playwright-report/", "test-results/"\]\),$'  # D-1180
+  # P569: the one file of the bake that fetches, the tool from our own address
+  'web/eslint.layers.js|^/\*\* P402 \(D-864, DC-49\): the one file that asks Pixabay.s file host\. \*/$'  # D-1181
+  'web/eslint.layers.js|^export const LINK_FETCH_FILES = \[\.\.\.FETCH_FILES_BEFORE, "src/net/stock\.ts"\];$'  # D-1181
 )
 
 # additive_only <file> <what the failure line calls it>: the file may differ
