@@ -1,0 +1,227 @@
+/* V6.11 (P584): the section "Background" of the Style tab. Every colour, size,
+   space, radius and duration is a token of tokens.css. One column at the
+   panel's width and on a phone. */
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  min-width: 0;
+  padding-top: var(--sp-4);
+  border-top: 1px solid var(--border);
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2);
+}
+
+.title {
+  margin: 0;
+  color: var(--text);
+  font-size: var(--fs-16);
+  font-weight: var(--fw-600);
+  line-height: var(--lh-tight);
+}
+
+.plan {
+  flex: none;
+  padding: 2px var(--sp-2);
+  border: 1px solid var(--border);
+  border-radius: var(--r-control);
+  color: var(--text-2);
+  font-size: var(--fs-12);
+  font-weight: var(--fw-500);
+}
+
+.hint,
+.problem {
+  margin: 0;
+  color: var(--text-2);
+  font-size: var(--fs-13);
+  line-height: var(--lh-body);
+  overflow-wrap: anywhere;
+}
+
+.problem {
+  color: var(--danger);
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* --- The walls ------------------------------------------------------------ */
+
+.walls {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  min-width: 0;
+}
+
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--sp-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tiles li {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 0;
+}
+
+.tile {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text-2);
+  font: inherit;
+  font-size: var(--fs-12);
+  text-align: center;
+  cursor: pointer;
+}
+
+.tile img {
+  width: 100%;
+  aspect-ratio: 9 / 16;
+  border: 1px solid var(--border);
+  border-radius: var(--r-control);
+  background: var(--surface-2);
+  object-fit: cover;
+}
+
+.tile[aria-pressed="true"] {
+  color: var(--text);
+}
+
+.tile[aria-pressed="true"] img {
+  border-color: var(--brand);
+  outline: 1px solid var(--brand);
+}
+
+.tile:focus-visible {
+  outline: none;
+}
+
+.tile:focus-visible img {
+  box-shadow: var(--focus);
+}
+
+.tile:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.textButton {
+  align-self: center;
+  padding: var(--sp-1) var(--sp-2);
+  border: 0;
+  border-radius: var(--r-control);
+  background: transparent;
+  color: var(--text-2);
+  font: inherit;
+  font-size: var(--fs-13);
+  cursor: pointer;
+}
+
+.textButton:hover:not(:disabled) {
+  color: var(--text);
+}
+
+.textButton:focus-visible {
+  outline: none;
+  box-shadow: var(--focus);
+}
+
+.textButton:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* --- The empty room ------------------------------------------------------- */
+
+.room {
+  color: var(--text-2);
+  font-size: var(--fs-13);
+  line-height: var(--lh-body);
+}
+
+.room summary {
+  border-radius: var(--r-control);
+  color: var(--text);
+  cursor: pointer;
+}
+
+.room summary:focus-visible {
+  outline: none;
+  box-shadow: var(--focus);
+}
+
+.steps {
+  margin: var(--sp-2) 0;
+  padding-left: var(--sp-5);
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+  margin-bottom: var(--sp-2);
+}
+
+.byHand {
+  width: 100%;
+  margin-bottom: var(--sp-2);
+  padding: var(--sp-2);
+  border: 1px solid var(--border);
+  border-radius: var(--r-control);
+  background: var(--bg);
+  color: var(--text);
+  font: inherit;
+  resize: vertical;
+}
+
+/* --- The still, and the three sliders -------------------------------------- */
+
+.still {
+  display: block;
+  align-self: center;
+  /* So small that it is seen together with the sliders under it. */
+  width: 62%;
+  height: auto;
+  border-radius: var(--r-card);
+}
+
+.sliders,
+.slider {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+}
+
+.slider {
+  gap: var(--sp-1);
+}
+
+.name {
+  color: var(--text);
+  font-size: var(--fs-14);
+  font-weight: var(--fw-500);
+}

@@ -36,6 +36,8 @@ export const backgroundPanel = {
   gettingReady: "Getting ready…",
   loadingTool: (percent: number): string => `Loading the tool… ${String(percent)}%`,
   cutting: "Cutting you out…",
+  /** For a screen reader. */
+  stillName: "You in the new room",
   stillNote: "Your captions and your title come on top when you apply.",
   sliders: {
     size: "Size",

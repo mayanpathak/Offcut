@@ -1096,6 +1096,8 @@ offcut/
 │   │   │   ├── toggle-rules-hook.ts   (V6.7, QT14, item 19) the switch of the hook title the scene adds to a short planned by the rules (P359): `rulesHookRow` (the title's id, its words, on or off; none where the scene adds no title) and `toggleRulesHook`, the choice written at that id in `event_overrides` through the update rule in mode `scene`
 │   │   │   ├── wall-intake.ts           (V6.11, P582; D-1192, D-1193, §9.2) a picture becomes a wall, or why not; the two ready walls; all the panel needs of walls
 │   │   │   ├── wall-intake.test.ts      (V6.11, P582) each refusal, the size it is kept at, the page in place of a picture
+│   │   │   ├── still-background.ts      (V6.11, P584; §6.9, D-1173, D-1189, D-1215) the one job beside the paused preview, the still or the empty room: what it is asked with, the sliders' sums, everything that ends it
+│   │   │   ├── still-background.test.ts  (V6.11, P584) ten moves draw once more; every event that ends it; the keys of two parts
 │   │   │   ├── save-empty-room.ts       (V6.11, P583; D-1195, §10.4) "Save my empty room": one job of the bake worker, then a download
 │   │   │   ├── save-empty-room.test.ts  (V6.11, P583) the download, and a failure that downloads nothing
 │   │   │   ├── poor-recording.ts      (V6.11, P566; D-1167, DC-91) whether a recording is very poor: its short side, then its bits a pixel; a dropped clip's from its record
@@ -1644,6 +1646,10 @@ offcut/
 │   │       │   ├── link-box.test.ts
 │   │       │   ├── AssetBox.tsx           (V6.8, P397; v6.8implementation §1.4, §12) "Your clips and pictures": the items, adding by button or by dropping, the refusals, the deletion with its count; on the long page and in the picker; a chunk of its own
 │   │       │   ├── asset-box.test.ts
+│   │       │   ├── BackgroundPanel.tsx    (V6.11, P584; v6.11implementation D-1206, §10.1) the section "Background" of the Style tab, loaded with `new_background` on: the still picture and three sliders
+│   │       │   ├── BackgroundWalls.tsx    (V6.11, P584; D-1192, D-1193) the walls to choose from, and a picture of the person's own
+│   │       │   ├── EmptyRoom.tsx          (V6.11, P584; D-1194, D-1195, §10.4) the text for ChatGPT and "Save my empty room"
+│   │       │   ├── background-panel.test.ts  (V6.11, P584) every state of the section, as a person reads it
 │   │       │   ├── BrandForm.tsx          (V6.10, P548; v6.10implementation D-1129, §10.1) the person's brand: colours, font, "Remove my brand"; in the Style tab, loaded with `brand_kit` on
 │   │       │   ├── BrandColorField.tsx    (V6.10, P548) one colour: the picker, six characters, "Remove", eight colours by name (D-1156), and what the shorts show of it; only six valid characters change anything
 │   │       │   ├── BrandLogoField.tsx     (V6.10, P549; D-1126, §10.1) the logo: choosing a picture, both squares, the refusals, the corner, "Show the logo"
@@ -1700,6 +1706,7 @@ offcut/
 │   │           ├── long.module.css        (V6.1) the long page's column, steps and transcript list
 │   │           ├── link.module.css        (Link release) the link box and its cards
 │   │           ├── broll.module.css       (V6.8, P397) the box of clips, the picker and the B-roll rows
+│   │           ├── background.module.css  (V6.11, P584) the section "Background"
 │   │           ├── brand.module.css       (V6.10, P548) the brand's form
 │   │           ├── control.module.css     (V6.9, P438) the wish card and what stands on it
 │   │           ├── picker.module.css      (V6.9, P446) the picker: the transcript's list and its rows (`content-visibility: auto`), the opened words, the marked ones, the found places, the two time boxes

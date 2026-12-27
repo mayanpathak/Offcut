@@ -24,6 +24,8 @@ import { StylePicker } from "./StylePicker";
 // V6.10 (P548, D-1129): the brand's switch and form, fetched only with the flag.
 const BrandSwitch = FEATURES.brand_kit ? lazy(() => import("./BrandSwitch").then((file) => ({ default: file.BrandSwitch }))) : null;
 const BrandForm = FEATURES.brand_kit ? lazy(() => import("./BrandForm").then((file) => ({ default: file.BrandForm }))) : null;
+// V6.11 (P584, D-1206): the new background, the same way.
+const BackgroundPanel = FEATURES.new_background ? lazy(() => import("./BackgroundPanel").then((file) => ({ default: file.BackgroundPanel }))) : null;
 
 export function StylePanel() {
   const edit = useClipStore((state) => state.edit);
@@ -95,6 +97,11 @@ export function StylePanel() {
         <Suspense fallback={null}>
           <BrandSwitch />
           <BrandForm />
+        </Suspense>
+      )}
+      {BackgroundPanel === null ? null : (
+        <Suspense fallback={null}>
+          <BackgroundPanel />
         </Suspense>
       )}
     </PanelSection>

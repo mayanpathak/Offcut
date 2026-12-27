@@ -1,0 +1,180 @@
+// V6.11 (P584, v6.11implementation D-1189, D-1206, §10.1): the section "Background" of the Style tab: the wall, the
+// still picture of the person in front of it, and three sliders that move them. Loaded by `lazy()`, only with
+// `new_background` on. What runs is `still-background.ts`'; it ends when this section goes.
+
+import { useEffect, useRef } from "react";
+
+import { backgroundFailed, backgroundNotes, backgroundPanel as copy } from "../../copy/background";
+import { messages } from "../../copy/messages";
+import type { ClipInfo } from "../../gen/domain";
+import { type Panel, panelOf, type Place, type StillStep, useBackgroundStore } from "../../state/background-store";
+import { effectiveNow } from "../../state/blockers";
+import { useClipStore } from "../../state/clip-store";
+import { useEntitlementStore } from "../../state/entitlement-store";
+import { usePreviewStore } from "../../state/preview-store";
+import { closeStill, isSamePlace, movesAside, moveStill, placeWith, showStill, type Sliders, slidersOf, toolMegabytes } from "../../usecases/still-background";
+import { Button } from "../primitives/Button";
+import { Slider } from "../primitives/Slider";
+import styles from "../styles/background.module.css";
+import { BackgroundWalls } from "./BackgroundWalls";
+import { EmptyRoom } from "./EmptyRoom";
+
+function stepWords(step: StillStep): string {
+  if (step === "reading") {
+    return copy.gettingReady;
+  }
+  return step === "cutting" ? copy.cutting : copy.loadingTool(step.percent);
+}
+
+/** Why there is no picture; nothing for one that the person ended. */
+function problemWords(problem: NonNullable<Panel["problem"]>): string | null {
+  switch (problem) {
+    case "cancelled":
+      return null;
+    case "wall":
+      return copy.refused.unreadable;
+    case "no_gpu":
+      return backgroundNotes.noGraphics;
+    case "weights":
+      return backgroundFailed.tool;
+    case "gpu_lost":
+      return backgroundFailed.gpuLost;
+    case "too_slow":
+      return backgroundNotes.tooSlowAtOnce;
+    case "no_room":
+      return backgroundFailed.noSpace;
+    case "decode":
+    case "encode":
+    case "failed":
+      return backgroundFailed.failed;
+  }
+}
+
+function Picture({ picture }: { picture: ImageBitmap }) {
+  const canvas = useRef<HTMLCanvasElement>(null);
+  useEffect(() => {
+    const el = canvas.current;
+    if (el !== null) {
+      el.width = picture.width;
+      el.height = picture.height;
+      el.getContext("2d")?.drawImage(picture, 0, 0);
+    }
+  }, [picture]);
+  return <canvas ref={canvas} role="img" aria-label={copy.stillName} className={styles.still} data-testid="background-still" />;
+}
+
+/** The value for a screen reader; on the page a slider shows none (D-1189). */
+const percent = (value: number): string => `${String(value)}%`;
+
+function PlaceSliders({ place, auto, video, disabled, reason }: { place: Place; auto: Place | undefined; video: ClipInfo; disabled: boolean; reason: string | undefined }) {
+  const at = slidersOf(place, video);
+  const slider = (key: keyof Sliders, label: string, still = false) => (
+    <div className={styles.slider}>
+      <span className={styles.name} aria-hidden="true">
+        {label}
+      </span>
+      <Slider
+        label={label}
+        labelHidden
+        min={0}
+        max={100}
+        step={1}
+        value={at[key]}
+        format={percent}
+        disabled={disabled || still}
+        {...(reason === undefined ? {} : { disabledReason: reason })}
+        onInput={(value) => {
+          moveStill(placeWith(place, video, { [key]: value }));
+        }}
+        // Each value was sent while the thumb moved.
+        onCommit={() => undefined}
+        data-testid={`background-${key}`}
+      />
+    </div>
+  );
+  return (
+    <div className={styles.sliders}>
+      {slider("size", copy.sliders.size)}
+      {slider("side", copy.sliders.side, !movesAside(place, video))}
+      {slider("bottom", copy.sliders.bottom)}
+      <p className={styles.hint}>{copy.sliders.bottomHint}</p>
+      <button
+        type="button"
+        className={styles.textButton}
+        disabled={disabled || auto === undefined || isSamePlace(auto, place)}
+        onClick={() => {
+          if (auto !== undefined) {
+            moveStill(auto);
+          }
+        }}
+        data-testid="background-automatic"
+      >
+        {copy.sliders.automatic}
+      </button>
+    </div>
+  );
+}
+
+export function BackgroundPanel() {
+  const clipId = useClipStore((state) => state.clipId);
+  const video = useClipStore((state) => state.clipInfo);
+  const locked = usePreviewStore((state) => state.status === "locked");
+  const held = useBackgroundStore((state) => state.panel);
+  // Asked again whenever the token or what was used of it changes.
+  useEntitlementStore((state) => state.claims);
+  const isFree = effectiveNow()?.plan !== "creator";
+
+  // Another tab of the panel, another page: the job ends, the last still stays.
+  useEffect(() => closeStill, []);
+
+  if (clipId === undefined || video === undefined) {
+    return null;
+  }
+  const { wall, cutter, place, auto, still, step, saving, problem, saveProblem } = panelOf(clipId, { panel: held });
+  const runs = step !== undefined || saving !== undefined;
+  const said = problem === undefined ? null : problemWords(problem);
+  const why = locked ? messages.editor.availableAfterExport : wall === null ? copy.sliders.wallGone : undefined;
+  return (
+    <section className={styles.panel} aria-label={copy.title} data-testid="background-panel">
+      <div className={styles.head}>
+        <h2 className={styles.title}>{copy.title}</h2>
+        {isFree ? <span className={styles.plan}>{copy.plan}</span> : null}
+      </div>
+      <p className={styles.hint}>{copy.line}</p>
+      <BackgroundWalls wall={wall} disabled={locked} />
+      <EmptyRoom disabled={locked || runs} step={saving === undefined ? null : stepWords(saving)} problem={saveProblem === undefined ? null : problemWords(saveProblem)} />
+      {still === undefined ? null : (
+        <>
+          <Picture picture={still.picture} />
+          <p className={styles.hint}>{copy.stillNote}</p>
+        </>
+      )}
+      <div role="status">
+        {step === undefined ? null : <p className={styles.hint}>{stepWords(step)}</p>}
+        {said === null ? null : <p className={styles.problem}>{said}</p>}
+      </div>
+      {still !== undefined && problem === undefined ? null : (
+        <>
+          {still === undefined && step === undefined ? <p className={styles.hint}>{copy.toolFirst(toolMegabytes(cutter))}</p> : null}
+          <Button
+            disabled={why !== undefined || runs}
+            {...(why === undefined ? {} : { disabledReason: why })}
+            onClick={() => {
+              if (wall !== null) {
+                void showStill(wall, cutter);
+              }
+            }}
+            data-testid="background-show"
+          >
+            {copy.show}
+          </Button>
+        </>
+      )}
+      {still === undefined || place === undefined ? null : <PlaceSliders place={place} auto={auto} video={video} disabled={why !== undefined || saving !== undefined} reason={why} />}
+      {/* P586 gives it its work. */}
+      <Button variant="primary" disabled data-testid="background-apply">
+        {copy.apply}
+      </Button>
+    </section>
+  );
+}

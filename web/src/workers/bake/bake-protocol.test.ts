@@ -42,8 +42,9 @@ function run(more: Partial<Parameters<typeof runBake>[1]> = {}) {
 function look() {
   const worker = new FakeWorker();
   const stop = new AbortController();
-  const open = openLook({ tool: TOOL } as unknown as LookAsk, stop.signal, () => worker as unknown as Worker);
-  return { worker, stop, open };
+  const steps: unknown[] = [];
+  const open = openLook({ tool: TOOL } as unknown as LookAsk, { signal: stop.signal, make: () => worker as unknown as Worker, onProgress: (step) => steps.push(step) });
+  return { worker, stop, open, steps };
 }
 
 beforeEach(() => {
@@ -120,7 +121,9 @@ describe("runBake", () => {
 
 describe("openLook", () => {
   it("the first look, then one still for each wall or place, in order; closed: the worker lets go, then ends", async () => {
-    const { worker, open } = look();
+    const { worker, open, steps } = look();
+    worker.says({ type: "progress", stage: "download", done: 3, total: 9 });
+    expect(steps).toEqual([{ stage: "download", done: 3, total: 9 }]);
     worker.says({ type: "look", look: LOOK });
     await expect(open.first).resolves.toBe(LOOK);
     const [a, b] = [open.again(WALL, PLACE), open.again(WALL, PLACE)];
@@ -160,7 +163,7 @@ describe("openLook", () => {
     await expect(open.first).resolves.toEqual({ failed: "cancelled" });
     expect(worker.ended).toBe(1);
     const never = new FakeWorker();
-    const none = openLook({ tool: TOOL } as unknown as LookAsk, AbortSignal.abort(), () => never as unknown as Worker);
+    const none = openLook({ tool: TOOL } as unknown as LookAsk, { signal: AbortSignal.abort(), make: () => never as unknown as Worker });
     await expect(none.first).resolves.toEqual({ failed: "cancelled" });
     expect(never.sent).toEqual([]);
   });

@@ -15386,3 +15386,20 @@ A picture of the person's own room without them, taken out of the video, for Cha
 **Tests.** New: `empty-room.test.ts` (7), `save-empty-room.test.ts` (1); `look-job.test.ts` still passes (15).
 
 **Batch:** B2. Decided unattended: the text ships untested (build plan §4).
+
+## Entry 561 - 2026-12-28 - V6.11 P584: The panel: the walls, the still, three sliders
+
+The first thing of the new background a person can see and use. In the Style tab they choose a wall, see themselves in front of it, and move themselves. D-1173, D-1189, D-1194, D-1195, D-1206, D-1215. "Apply" is there and does nothing yet (P586).
+
+- **`BackgroundPanel.tsx`**, lazy, with the flag only. Opened, it asks for the two ready walls and nothing else. "Show me" says what the tool costs before it loads it, then each step.
+- **`still-background.ts`**, the job. The player is paused; the face path is read whole by the three calls of an export (called, not changed); then `openLook`. While one picture is drawn only the newest wish waits. It ends with play, an export, another tab, another short, five minutes of rest; the last still stays, and a slider moved after that starts it again and says so.
+- The sliders are 0 to 100 inside §7.1's own limits; the recording's edge never shows. "Left and right" rests where the recording just fills the width: there is nothing beside it.
+- **`BackgroundWalls.tsx`**: the ready walls, six own pictures with "Remove", each refusal in its words. Any picture may be picked, so that an iPhone's is told why.
+- **`EmptyRoom.tsx`**: three steps, folded in; the text copied, or shown selected where the clipboard refuses.
+- `openLook` hands on how much of the tool is loaded. One word more in `copy/background.ts`: the still's name for a screen reader.
+
+**In a real browser** (Creator, clip 4, the real model): first still after 5.6 s, the face read among them; ten key presses drawn; a photo that lies on its side in its file stands upright; "Show me" while it plays pauses it; play right after works without the short being opened again, so its session was never closed; the worker is gone after play and in another tab. Network before "Show me": the page's own files and two walls. After it: the wall, the worker, the tool. Nothing was sent but the usual events. Looked at at 1440 and 1024 px; the editor has one, dark, look. The still is 62% of the panel, so that it is seen with its sliders.
+
+**Tests.** New: `still-background.test.ts` (18), `background-panel.test.ts` (15); `bake-protocol.test.ts` (11) and `style-cards.test.ts` pass.
+
+**Batch:** B2. Decided unattended: a wall is chosen from the start (the warm shelf); the empty room's steps are folded in; the still's size.

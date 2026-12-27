@@ -154,7 +154,8 @@ export type OpenLook = {
   close: () => void;
 };
 
-export function openLook(ask: LookAsk, signal: AbortSignal, make: () => Worker = makeBakeWorker): OpenLook {
+/** `onProgress`: the tool's bytes while it loads, before the first look. */
+export function openLook(ask: LookAsk, { signal, onProgress, make = makeBakeWorker }: { signal: AbortSignal; onProgress?: (progress: BakeProgress) => void; make?: () => Worker }): OpenLook {
   const worker = make();
   const waiting: { resolve: (still: ImageBitmap) => void; reject: (why: Error) => void }[] = [];
   let answer: (look: Look | { failed: BakeFailure }) => void = () => undefined;
@@ -182,7 +183,11 @@ export function openLook(ask: LookAsk, signal: AbortSignal, make: () => Worker =
     }
   };
   worker.onmessage = ({ data }: MessageEvent<BakeAnswer>) => {
-    if (data.type === "look") {
+    if (data.type === "progress") {
+      if (over === undefined) {
+        onProgress?.({ stage: data.stage, done: data.done, total: data.total });
+      }
+    } else if (data.type === "look") {
       answer(data.look);
     } else if (data.type === "still") {
       waiting.shift()?.resolve(data.still);

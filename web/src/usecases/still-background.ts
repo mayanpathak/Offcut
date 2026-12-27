@@ -1,0 +1,400 @@
+// V6.11 (P584; D-1173, D-1189, D-1215, §6.9): the still picture of the panel "Background": the person in the chosen
+// wall, moved by three sliders. One job at a time beside the paused preview: the still, or the empty room (D-1195). It
+// is closed by play, an export, "Apply", another tab of the panel, another short and five minutes of rest; the last
+// still stays, and a slider moved after that starts the job again. Nothing here throws: every ending is in the store.
+
+import cutout from "../config/models/cutout.json";
+import type { ClipId, ClipInfo, FrameKey } from "../gen/domain";
+import * as clipsRepo from "../persistence/clips-repo";
+import * as frameStore from "../persistence/frame-store";
+import * as opfs from "../persistence/opfs";
+import { readRoom, type WallRef } from "../persistence/room-files";
+import { type Panel, panelOf, setPanel, type StillStep, useBackgroundStore } from "../state/background-store";
+import { useClipStore } from "../state/clip-store";
+import { useExportStore } from "../state/export-store";
+import { usePreviewStore } from "../state/preview-store";
+import { type BakeFailure, type BakePart, type BakeProgress, type Cutter, type LookAsk, type OpenLook, openLook, type PartSpan, type Place, type Tool, type WallAsk } from "../workers/bake/bake-protocol";
+import { PLACE, SHORT } from "../workers/bake/look-numbers";
+import { readTop } from "../workers/render/text-top";
+import { pause } from "./control-preview";
+import { holdReadForExport, readsOf, readWholeForExport } from "./frame-clip";
+import { unreadAsPartial } from "./frame-unread";
+import { saveEmptyRoom } from "./save-empty-room";
+import { wallToDraw } from "./wall-intake";
+
+/** The drawing's graphics device is let go after so long without a slider moved (D-1173). */
+export const REST_MS = 5 * 60_000;
+
+/** The cutout tool of `cutter`, as `cutout.json` names it. */
+export function toolOf(cutter: Cutter): Tool {
+  const { path, bytes, sha256 } = cutout[cutter];
+  return { url: `/${path}`, bytes, sha256 };
+}
+/** What loading it costs, in the megabytes a person reads. */
+export const toolMegabytes = (cutter: Cutter): number => Math.round(cutout[cutter].bytes / 1e6);
+
+// ── The sliders ──────────────────────────────────────────────────────────────
+
+type Shown = Pick<ClipInfo, "display_width" | "display_height">;
+/** Each from 0 to 100. `side`: to the right the person goes right. `bottom`: the further, the higher the cut. */
+export type Sliders = { size: number; side: number; bottom: number };
+/** The cut at the bottom goes up to here, as a share of the recording's height. */
+const FOOT_LEAST = 0.3;
+
+const clamp = (value: number, least: number, most: number): number => Math.min(Math.max(value, least), most);
+
+/** How small and how large the person may be: §7.1's own limits. */
+function sizes({ display_width: w, display_height: h }: Shown): { least: number; most: number } {
+  const cover = SHORT.w / w;
+  const least = Math.max(cover, w > h ? (PLACE.wideMin * SHORT.w) / h : 0);
+  return { least, most: Math.max((PLACE.most * SHORT.w) / Math.min(w, h), least) };
+}
+
+export const isSamePlace = (a: Place, b: Place): boolean => a.s === b.s && a.cx === b.cx && a.foot === b.foot;
+
+/** `place` inside the recording: nothing beside its edges is ever shown. */
+export function heldPlace(place: Place, video: Shown): Place {
+  const { least, most } = sizes(video);
+  const { display_width: w, display_height: h } = video;
+  const s = clamp(place.s, least, most);
+  const half = SHORT.w / 2 / s;
+  return { s, cx: clamp(place.cx, half, Math.max(w - half, half)), foot: clamp(place.foot, FOOT_LEAST * h, h) };
+}
+
+/** The room there is to the sides, in pixels of the recording. */
+const sideRoom = ({ s }: Place, { display_width: w }: Shown): number => Math.max(w - SHORT.w / s, 0);
+/** Whether "Left and right" does anything: a recording that just fills the width cannot be moved. */
+export const movesAside = (place: Place, video: Shown): boolean => sideRoom(place, video) >= 1;
+
+export function slidersOf(place: Place, video: Shown): Sliders {
+  const { least, most } = sizes(video);
+  const { display_width: w, display_height: h } = video;
+  const room = sideRoom(place, video);
+  const share = (part: number, whole: number): number => clamp(Math.round((100 * part) / whole), 0, 100);
+  return {
+    size: most > least ? share(place.s - least, most - least) : 0,
+    side: room >= 1 ? share(w - SHORT.w / 2 / place.s - place.cx, room) : 50,
+    bottom: share(h - place.foot, h * (1 - FOOT_LEAST)),
+  };
+}
+
+/** `place` with one slider moved; what the others say stays, as far as the recording reaches. */
+export function placeWith(place: Place, video: Shown, { size, side, bottom }: Partial<Sliders>): Place {
+  const { least, most } = sizes(video);
+  const { display_width: w, display_height: h } = video;
+  const s = size === undefined ? place.s : least + (size / 100) * (most - least);
+  const cx = side === undefined ? place.cx : w - SHORT.w / 2 / s - (side / 100) * sideRoom(place, video);
+  const foot = bottom === undefined ? place.foot : h - (bottom / 100) * h * (1 - FOOT_LEAST);
+  return heldPlace({ s, cx, foot }, video);
+}
+
+// ── What a job is asked with ─────────────────────────────────────────────────
+
+/** The recording's files of an open clip or short, its own seconds in each, and the stored face path's keys there (4A-4). */
+export type Footage = { parts: BakePart[]; spans: PartSpan[]; at: (keys: readonly FrameKey[]) => LookAsk["keys"] };
+
+/** `null` when the record is gone or its files do not hold its parts. */
+export async function footageOf(clipId: ClipId): Promise<Footage | null> {
+  const record = await clipsRepo.get(clipId);
+  if (record === undefined) {
+    return null;
+  }
+  const { clipInfo, short } = record;
+  const { video_codec_string: codec, display_width: width, display_height: height, rotation } = clipInfo;
+  const paths = short?.partFiles.map(({ path }) => path) ?? [opfs.paths.clipSource(clipId)];
+  const reads = readsOf(clipId, { clipInfo, ...(short === undefined ? {} : { short: { assembly: short.assembly, partFiles: short.partFiles } }) }).files.map((read) => ({ ...read, part: paths.indexOf(read.path) }));
+  if (reads.length === 0) {
+    return null;
+  }
+  return {
+    parts: paths.map((path) => ({ path, codec, width, height, rotation })),
+    spans: reads.map(({ part, startsAt, fromMs, toMs }) => ({ part, fromUs: (fromMs - startsAt) * 1000, toUs: (toMs - startsAt) * 1000 })),
+    // A key's time is the clip's own clock, on which the parts follow each other.
+    at: (keys) =>
+      keys.flatMap((key) => {
+        const read = reads.find(({ at, fromMs, toMs }) => key.at >= at && key.at < at + toMs - fromMs);
+        return read === undefined ? [] : [{ part: read.part, atUs: (key.at - read.at + read.fromMs - read.startsAt) * 1000, key }];
+      }),
+  };
+}
+
+// ── The one job ──────────────────────────────────────────────────────────────
+
+type Job = {
+  kind: "still" | "room";
+  clipId: ClipId;
+  stop: AbortController;
+  cutter: Cutter;
+  /** The still's: open once its first answer is there. */
+  open?: OpenLook;
+  /** The wall that the worker has. It is read again only when it is another object. */
+  wall?: { ref: WallRef; ask: WallAsk };
+  drawing?: true;
+  rest?: ReturnType<typeof setTimeout>;
+  unwatch?: () => void;
+};
+let job: Job | undefined;
+
+const isSame = (a: WallRef, b: WallRef): boolean => JSON.stringify(a) === JSON.stringify(b);
+
+/** Ends whatever runs or is open. The last still and the place stay. */
+export function closeStill(): void {
+  const { clipId, stop, rest, unwatch } = job ?? {};
+  job = undefined;
+  clearTimeout(rest);
+  unwatch?.();
+  stop?.abort();
+  if (clipId !== undefined && useBackgroundStore.getState().panel?.clipId === clipId) {
+    setPanel(clipId, { step: undefined, saving: undefined });
+  }
+}
+
+/** D-1173's list, as far as a store says it; the panel closes the job when it goes, "Apply" before it begins. */
+function watchEvents(mine: Job): () => void {
+  const over = [
+    usePreviewStore.subscribe(({ status }) => {
+      if (status === "playing" || status === "locked") {
+        closeStill();
+      }
+    }),
+    useExportStore.subscribe(({ status }) => {
+      if (!["idle", "done", "failed"].includes(status)) {
+        closeStill();
+      }
+    }),
+    useClipStore.subscribe(({ clipId }) => {
+      if (clipId !== mine.clipId) {
+        closeStill();
+      }
+    }),
+  ];
+  return () => over.forEach((stop) => stop());
+}
+
+function rested(mine: Job): void {
+  clearTimeout(mine.rest);
+  mine.rest = setTimeout(closeStill, REST_MS);
+}
+
+/** The job that runs before, if any, ended; a preview that plays, paused; the events watched. `null`: something else has begun meanwhile. */
+async function begin(kind: Job["kind"], clipId: ClipId, cutter: Cutter, first: Partial<Panel>): Promise<Job | null> {
+  closeStill();
+  const mine: Job = { kind, clipId, cutter, stop: new AbortController() };
+  job = mine;
+  setPanel(clipId, first);
+  await pause();
+  if (job !== mine) {
+    return null;
+  }
+  mine.unwatch = watchEvents(mine);
+  return mine;
+}
+
+const stepOf = ({ stage, done, total }: BakeProgress): StillStep => (stage === "download" && done < total ? { percent: Math.floor((100 * done) / total) } : "cutting");
+
+/** What a job says of its end, if it is still the one that runs. */
+function fails(mine: Job, said: Partial<Panel>): void {
+  if (job === mine) {
+    closeStill();
+    setPanel(mine.clipId, said);
+  }
+}
+
+/** The person in front of `wall`: with the job open one more drawing, else the job from its start. The panel's state says how it goes. */
+export async function showStill(wall: WallRef, cutter: Cutter): Promise<void> {
+  const { clipId, clipInfo } = useClipStore.getState();
+  if (clipId === undefined || clipInfo === undefined) {
+    return;
+  }
+  setPanel(clipId, { wall, cutter, problem: undefined });
+  if (job?.kind === "still" && job.clipId === clipId && job.cutter === cutter) {
+    // Before its first answer the job finds the new wall in the panel by itself.
+    await draw(job);
+    return;
+  }
+  const mine = await begin("still", clipId, cutter, { step: "reading" });
+  if (mine === null) {
+    return;
+  }
+  const { signal } = mine.stop;
+  try {
+    // D-1215: what an export calls first, so that the place is found from the whole path.
+    holdReadForExport(clipId);
+    await unreadAsPartial(clipId);
+    await readWholeForExport(clipId, signal);
+    const [ask, footage, stored, textTop, room] = await Promise.all([wallToDraw(wall), footageOf(clipId), frameStore.read(clipId), readTop(clipId), readRoom(clipId)]);
+    if (job !== mine) {
+      return;
+    }
+    if (ask === null || footage === null) {
+      fails(mine, { problem: ask === null ? "wall" : "failed" });
+      return;
+    }
+    setPanel(clipId, { step: "cutting" });
+    const cut = room?.cuts?.[cutter];
+    const { place: given } = panelOf(clipId);
+    const open = openLook(
+      {
+        tool: toolOf(cutter),
+        parts: footage.parts,
+        spans: footage.spans,
+        keys: footage.at(stored?.keys ?? []),
+        cutter,
+        wall: ask,
+        ...(textTop === undefined ? {} : { textTop }),
+        ...(cut === undefined ? {} : { cut }),
+        ...(given === undefined ? {} : { place: given }),
+      },
+      {
+        signal,
+        onProgress: (progress) => {
+          // With a still on the page the tool was loaded before: it comes from the browser's own store in a moment.
+          if (job === mine && panelOf(clipId).still === undefined) {
+            setPanel(clipId, { step: stepOf(progress) });
+          }
+        },
+      },
+    );
+    const first = await open.first;
+    if (job !== mine) {
+      if (!("failed" in first)) {
+        first.still.close();
+      }
+      return;
+    }
+    if ("failed" in first) {
+      fails(mine, { problem: first.failed });
+      return;
+    }
+    const { still: picture, place, ...found } = first;
+    mine.open = open;
+    mine.wall = { ref: wall, ask };
+    const panel = panelOf(clipId);
+    setPanel(clipId, { step: undefined, still: { ...found, picture, wall, cutter }, place: panel.place ?? place, auto: panel.auto ?? place });
+    rested(mine);
+    // A slider or a wall may have moved while the first picture was made.
+    await draw(mine, given ?? place);
+  } catch {
+    fails(mine, { problem: "failed" });
+  }
+}
+
+/** Draws until the picture is what the panel asks for: while one is drawn only the newest wish waits. `at`: where the picture stands now. */
+async function draw(mine: Job, at?: Place): Promise<void> {
+  const { clipId, open } = mine;
+  if (open === undefined) {
+    return;
+  }
+  rested(mine);
+  if (mine.drawing === true) {
+    return;
+  }
+  mine.drawing = true;
+  let drawn = at;
+  try {
+    for (;;) {
+      const { wall: ref, place, still } = panelOf(clipId);
+      if (job !== mine || ref === null || place === undefined || still === undefined || (place === drawn && isSame(ref, still.wall))) {
+        return;
+      }
+      if (mine.wall === undefined || !isSame(mine.wall.ref, ref)) {
+        const ask = await wallToDraw(ref);
+        if (job !== mine) {
+          return;
+        }
+        if (ask === null) {
+          fails(mine, { problem: "wall" });
+          return;
+        }
+        mine.wall = { ref, ask };
+      }
+      const picture = await open.again(mine.wall.ask, place);
+      const now = panelOf(clipId).still;
+      if (job !== mine || now === undefined) {
+        picture.close();
+        return;
+      }
+      drawn = place;
+      setPanel(clipId, { still: { ...now, picture, wall: ref } });
+    }
+  } catch (thrown) {
+    fails(mine, { problem: thrown instanceof Error ? (thrown.message as BakeFailure) : "failed" });
+  } finally {
+    delete mine.drawing;
+  }
+}
+
+/** A slider: at most one drawing waits. After the job was closed it starts again, and says so (4A-10). */
+export function moveStill(place: Place): void {
+  const { clipId, clipInfo } = useClipStore.getState();
+  if (clipId === undefined || clipInfo === undefined) {
+    return;
+  }
+  const { wall, cutter, still, place: before } = panelOf(clipId);
+  const next = heldPlace(place, clipInfo);
+  if (wall === null || still === undefined || (before !== undefined && isSamePlace(before, next))) {
+    return;
+  }
+  setPanel(clipId, { place: next });
+  void showStill(wall, cutter);
+}
+
+/** Another wall. With a still on the page it is seen at once; without one nothing is loaded yet. */
+export function chooseWall(wall: WallRef): void {
+  const { clipId } = useClipStore.getState();
+  if (clipId === undefined) {
+    return;
+  }
+  const { still, cutter } = panelOf(clipId);
+  setPanel(clipId, { wall, problem: undefined });
+  if (still !== undefined) {
+    void showStill(wall, cutter);
+  }
+}
+
+/** The wall was removed from this device: where it was the chosen one, none is. */
+export function forgetWall(sha16: string): void {
+  const { clipId } = useClipStore.getState();
+  const wall = clipId === undefined ? null : panelOf(clipId).wall;
+  if (clipId !== undefined && wall?.kind === "own" && wall.sha16 === sha16) {
+    closeStill();
+    setPanel(clipId, { wall: null, problem: undefined });
+  }
+}
+
+/** "Save my empty room" (D-1195): the still's job goes first, since only one stands beside the preview. */
+export async function saveRoom(): Promise<void> {
+  const { clipId } = useClipStore.getState();
+  if (clipId === undefined) {
+    return;
+  }
+  const { cutter } = panelOf(clipId);
+  const mine = await begin("room", clipId, cutter, { saving: "cutting", saveProblem: undefined });
+  if (mine === null) {
+    return;
+  }
+  try {
+    const [footage, room] = await Promise.all([footageOf(clipId), readRoom(clipId)]);
+    if (job !== mine) {
+      return;
+    }
+    const cut = room?.cuts?.[cutter];
+    const how: "saved" | BakeFailure =
+      footage === null
+        ? "failed"
+        : await saveEmptyRoom(
+            { tool: toolOf(cutter), parts: footage.parts, spans: footage.spans, cutter, ...(cut === undefined ? {} : { cut }) },
+            {
+              signal: mine.stop.signal,
+              onProgress: (progress) => {
+                if (job === mine) {
+                  setPanel(clipId, { saving: stepOf(progress) });
+                }
+              },
+            },
+          );
+    fails(mine, how === "saved" ? {} : { saveProblem: how });
+  } catch {
+    fails(mine, { saveProblem: "failed" });
+  }
+}

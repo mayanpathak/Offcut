@@ -4,6 +4,8 @@
 import { create } from "zustand";
 
 import type { ClipId, EditState } from "../gen/domain";
+import type { WallRef } from "../persistence/room-files";
+import type { BakeFailure, Cutter, Look, Place } from "../workers/bake/bake-protocol";
 import type { AppFailure } from "../workers/protocol";
 
 /** One bake at a time in a tab. `end` stops it. */
@@ -12,13 +14,37 @@ export type Bake = { clipId: ClipId; stage: "cut" | "compose" | "title"; done: n
 /** What a clip was opened with. `background`: the record's, when one is on, drawn or not (D-1176). `owed`: why the own room is drawn in its place. */
 export type Shown = { clipId: ClipId; background: { id: string } | null; owed?: "plan" | "gone" };
 
+export type { Cutter, Place, WallRef };
+/** The clip's face is read whole (D-1215), the tool is loaded, the person is cut out. */
+export type StillStep = "reading" | { percent: number } | "cutting";
+/** The last still: `wall` is what stands in it. */
+export type Still = Omit<Look, "still" | "place"> & { picture: ImageBitmap; wall: WallRef; cutter: Cutter };
+/**
+ * The panel of one clip (P584). It outlives its job: coming back shows the last still without the model. `wall`: the
+ * chosen one; `null` after it was removed. `place`: where the sliders stand; `auto`: where the first still stood.
+ * `wall` as a problem: its picture is gone or does not come.
+ */
+export type Panel = {
+  clipId: ClipId;
+  wall: WallRef | null;
+  cutter: Cutter;
+  place?: Place;
+  auto?: Place;
+  still?: Still;
+  step?: StillStep | undefined;
+  /** "Save my empty room" runs: how far. */
+  saving?: StillStep | undefined;
+  problem?: BakeFailure | "wall" | undefined;
+  saveProblem?: BakeFailure | undefined;
+};
+
 /**
  * `broken`: for as long as the tab lives, the ids that could not be opened or decoded. `roomsLost`: how many videos of
  * the running batch show the own room, because the new one could not be opened.
  */
-export type BackgroundState = { bake: Bake | null; shown: Shown | null; broken: ReadonlySet<string>; roomsLost: number };
+export type BackgroundState = { bake: Bake | null; shown: Shown | null; broken: ReadonlySet<string>; roomsLost: number; panel: Panel | null };
 
-export const useBackgroundStore = create<BackgroundState>(() => ({ bake: null, shown: null, broken: new Set(), roomsLost: 0 }));
+export const useBackgroundStore = create<BackgroundState>(() => ({ bake: null, shown: null, broken: new Set(), roomsLost: 0, panel: null }));
 
 /** Set at every opening of a clip; `null` when what it shows is not known to have a background. */
 export function show(shown: Shown | null): void {
@@ -54,4 +80,21 @@ export function backgroundedEdit(edit: EditState): EditState {
   }
   const drawn: EditState & { background: { id: string } } = { ...edit, background };
   return drawn;
+}
+
+const WALL_AT_FIRST: WallRef = { kind: "ready", name: "shelf" };
+
+/** The panel of the clip, as it is or as it begins. */
+export function panelOf(clipId: ClipId, { panel }: Pick<BackgroundState, "panel"> = useBackgroundStore.getState()): Panel {
+  return panel?.clipId === clipId ? panel : { clipId, wall: WALL_AT_FIRST, cutter: "best" };
+}
+
+/** Changes the clip's panel. Another clip's goes, and a picture that is not shown any more is let go. */
+export function setPanel(clipId: ClipId, change: Partial<Omit<Panel, "clipId">>): void {
+  const before = useBackgroundStore.getState().panel?.still?.picture;
+  const panel = { ...panelOf(clipId), ...change };
+  useBackgroundStore.setState({ panel });
+  if (before !== panel.still?.picture) {
+    before?.close();
+  }
 }

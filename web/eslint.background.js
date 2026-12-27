@@ -24,6 +24,22 @@ export function backgroundPolicies(to, fromFile) {
     // P582 (D-1192, D-1193): a wall is told by its first bytes, as a logo is; the panel gets the walls from the one use case. The record's and the worker's types.
     { from: fromFile("usecases", "wall-intake.ts"), allow: { to: to("usecases", "brand-logo-intake.ts"), dependency: { specifiers: ["logoKind"] } } },
     { from: fromFile("usecases", "wall-intake.ts"), allow: { to: to("workers", "bake/bake-protocol.ts"), dependency: { kind: "type" } } },
+    // P584 (§6.9): the still picture: the player paused, the face read whole as an export reads it (D-1215), the empty room, the wall; the bake worker and its numbers.
+    { from: fromFile("usecases", "still-background.ts", "still-background.test.ts"), allow: { to: to("usecases", "control-preview.ts"), dependency: { specifiers: ["pause"] } } },
+    { from: fromFile("usecases", "still-background.ts"), allow: { to: to("usecases", "frame-clip.ts"), dependency: { specifiers: ["holdReadForExport", "readsOf", "readWholeForExport"] } } },
+    {
+      from: fromFile("usecases", "still-background.ts"),
+      allow: [
+        { to: to("usecases", "frame-unread.ts") },
+        { to: to("usecases", "save-empty-room.ts") },
+        { to: to("usecases", "wall-intake.ts") },
+        { to: to("workers", "bake/bake-protocol.ts") },
+        { to: to("workers", "bake/look-numbers.ts") },
+        { to: to("workers", "render/text-top.ts") },
+      ],
+    },
+    { from: [fromFile("usecases", "still-background.test.ts"), fromFile("ui", "components/background-panel.test.ts")], allow: { to: to("workers", "bake/bake-protocol.ts"), dependency: { kind: "type" } } },
+    { from: fromFile("state", "background-store.ts"), allow: [{ to: to("persistence", "room-files.ts"), dependency: { kind: "type" } }, { to: to("workers", "bake/bake-protocol.ts"), dependency: { kind: "type" } }] },
     // P583 (D-1195): the empty room is one job of the bake worker.
     { from: fromFile("usecases", "save-empty-room.ts"), allow: { to: to("workers", "bake/bake-protocol.ts") } },
     // P578 (§6.5): what a session opens: the two doors, the file that is loaded when it is needed, the finished files' facts.
