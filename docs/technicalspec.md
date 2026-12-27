@@ -1083,6 +1083,8 @@ offcut/
 │   │   │   ├── edit-word.ts
 │   │   │   ├── toggle-event.ts
 │   │   │   ├── toggle-rules-hook.ts   (V6.7, QT14, item 19) the switch of the hook title the scene adds to a short planned by the rules (P359): `rulesHookRow` (the title's id, its words, on or off; none where the scene adds no title) and `toggleRulesHook`, the choice written at that id in `event_overrides` through the update rule in mode `scene`
+│   │   │   ├── poor-recording.ts      (V6.11, P566; D-1167, DC-91) whether a recording is very poor: its short side, then its bits a pixel; a dropped clip's from its record
+│   │   │   ├── poor-recording.test.ts  (V6.11, P566)
 │   │   │   ├── toggle-rules-hook.test.ts  (V6.7, QT14) the row only where the scene adds the title; off and on write the title's id and keep the other choices; a choice already made changes nothing
 │   │   │   ├── set-style.ts
 │   │   │   ├── set-crop-offset.ts
@@ -1531,6 +1533,8 @@ offcut/
 │   │       │   ├── ConvertingNote.tsx     (V6.6b, QT30) the card's line while an AV1 or VP9 clip converts: the percent and, after 5 s, the time left (`convertProgress`); nothing without the store's `converting`
 │   │       │   ├── converting-note.test.ts  (V6.6b, QT30) the percent, the time left after 5 s, the words, the refusal in the founder's words (N2-Q1)
 │   │       │   ├── FirstRunNote.tsx       (V6.5, P286; D-647) "Setting up framing (once)": one line under the stage while the face model and its runtime are fetched for the first time (the long page's stages, the shorts list's stage line, the processing card)
+│   │       │   ├── PoorRecording.tsx      (V6.11, P566; DC-91) one quiet line for a very poor recording, in the processing card and above Start
+│   │       │   ├── poor-recording-line.test.ts  (V6.11, P566) the line in both places, and where it is not
 │   │       │   ├── processing-steps.ts  (V6.3, D-521) the card's steps and where each is; "Planning the edit" after the four while a plan is asked for
 │   │       │   ├── processing-steps.test.ts  (V6.3) the four steps unchanged without a plan; the plan's step running, then done
 │   │       │   ├── plan-fallback.ts       (V6.2, D-501) the AI plan's fallback toast; signed out, its "Sign in" opens SignInDialog over the editor

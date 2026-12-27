@@ -46,6 +46,8 @@ export type SourceState = {
   replaces: { count: number; since: number } | null;
   /** V6.4 (D-591): the gate's line on the month's long video, at the gate and above "Make shorts from it". */
   allowance: AllowanceLine | null;
+  /** V6.11 (P566, D-1167): the file at the gate is a very poor recording; one quiet line says so above Start. */
+  poor: boolean;
   send(event: SourceEvent): void;
   patch(change: Partial<Omit<SourceState, "status" | "send" | "patch" | "clear">>): void;
   /** Back to `idle` with nothing held, through the machine's `reset` where it allows one. */
@@ -65,6 +67,7 @@ const EMPTY = {
   differentFile: false,
   replaces: null,
   allowance: null,
+  poor: false,
 } as const;
 
 export const useSourceStore = create<SourceState>()((set, get) => ({

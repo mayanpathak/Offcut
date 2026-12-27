@@ -3,6 +3,9 @@
 // edge is refused without its row; each prompt adds its own (the SAB, "During implementation" 12).
 
 /** `to` and `fromFile` are `eslint.config.js`' own helpers. */
-export function backgroundPolicies(_to, _fromFile) {
-  return [];
+export function backgroundPolicies(to, fromFile) {
+  return [
+    // P566 (D-1167): the rule of a very poor recording.
+    { from: fromFile("usecases", "import-source.ts"), allow: { to: to("usecases", "poor-recording.ts") } },
+  ];
 }

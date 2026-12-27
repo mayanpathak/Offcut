@@ -14854,3 +14854,21 @@ The two are `look-identity.spec.ts`' cases that compare `dist-look` with `dist-v
 **Tests.** `features.test.ts`: 17 passed, 3 of them new. The type checks of the page and of the browser tests, `eslint`: clean. The build: exit 0, its key unset afterwards. `gate: ok`.
 
 **Batch:** B1. Decided unattended: none. Open: nothing. Found, not fixed: nothing.
+
+## Entry 540 - 2026-12-27 - V6.11 P566: The line for a very poor recording
+
+**DECLARED CHANGE DC-91** (D-1167, AC-37), on for everybody, no flag. A person who brings in a very poor recording reads one quiet line while it starts: "This video is low quality, so your short will look soft too. A better recording gives a better short." A dropped clip: in the processing card. A long video: above Start. Nobody is stopped.
+
+**The rule** (`usecases/poor-recording.ts`, three named constants): the short side is under 480 pixels; or it is under 720 and the file has under 0.045 bits a pixel, its sound counted in. A long video's own frame rate is used; a dropped clip's is not known, so 30 is. An unknown size or no length says nothing. A short of a long video says nothing, without a read: its bytes are its parts'.
+
+**The numbers stand as planned.** None of the 14 long recordings is poor (their sizes, bytes and lengths are a table in the test, without a name). 640 × 360 is; 854 × 480 at 0.03 is, at 0.08 it is not; 1920 × 1080 at 0.01 is not.
+
+**Looked at in a browser on the flags-off build** (`dist-brand`, port 4185, a server of this run's own): a 640 × 360 file at 70 kb/s dropped, one of 12 minutes on the long page, a good one on each. The line is there, there, not there and not there; Start works beside it. The repo's `long_12min.mp4` is 320 × 180, so it has the line, as it should; the good long one was L08.
+
+**Differences from the plan.** `ProcessingCard` and `SourceGate` each gain one import and one line. The component file has two small components (`PoorDrop`, `PoorSource`), one for each place.
+
+**`ALLOW` rows:** none.
+
+**Tests.** `poor-recording.test.ts` 21 and `poor-recording-line.test.ts` 5, new; `import-source` (both files), `processing-steps`, `audio-quota-card`, `more-card`, `control-legal` with them: 102 passed. Type check, linter: clean. `gate: ok`.
+
+**Batch:** B1. Decided unattended: none. Open: nothing. Found, not fixed: nothing.
