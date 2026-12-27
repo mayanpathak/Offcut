@@ -15370,3 +15370,19 @@ What the panel will offer (P584). D-1192, D-1193, plan §15.3.
 **Tests.** New: `wall-intake.test.ts` (18), `walls-repo.test.ts` (4); `account.test.ts` gained one case. With `opfs.test.ts`' neighbours: 45 pass. **Not run here:** a photo that says it is turned, in a real browser: P584, through the panel's own button.
 
 **Batch:** B2. Decided unattended: the size a wide picture is kept at; the fifth refusal.
+
+## Entry 560 - 2026-12-28 - V6.11 P583: The empty room
+
+A picture of the person's own room without them, taken out of the video, for ChatGPT. D-1194, D-1195, AC-38. The button comes with the panel (P584).
+
+- **`empty-room.ts`**: 24 pictures spread over the short, each cut out alone, or with its stored cutout and no model. At every pixel the middle one of those that surely showed the room; a whole pixel is taken, so no colour is made up. Where nobody ever saw it, a soft fill from around it. A PNG in the recording's shape, at most 1920 long.
+- **`save-empty-room.ts`**: the download, `offcut-empty-room.png`, as the page saves its other files. It ends with the same signal as the still picture.
+- `look-job.ts` hands on what both need: which pictures are taken, the parts read, one stored pair.
+
+**Looked at** (real model): clips 4, 6, 2 and the turned one, 8 to 14 s each. A sofa stays sharp beside a soft smudge where the person sat; a plain wall comes out clean.
+
+**Not run: TE-92,** the text for ChatGPT in five rooms. There was no photo. The text ships as it is written; the build plan's row (U).
+
+**Tests.** New: `empty-room.test.ts` (7), `save-empty-room.test.ts` (1); `look-job.test.ts` still passes (15).
+
+**Batch:** B2. Decided unattended: the text ships untested (build plan §4).

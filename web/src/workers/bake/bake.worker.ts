@@ -1,8 +1,7 @@
 // V6.11 (v6.11implementation §6.1; P569): the worker that makes a short with
 // another room. It takes one job, runs it, answers, lets go of its graphics
 // device and its files, and is ended by the page. It throws nothing out: every
-// ending is an answer. The jobs come with their prompts; one that is not built
-// yet answers `failed`.
+// ending is an answer.
 
 import { OpfsError } from "../../persistence/opfs";
 import { loadCore } from "../../wasm/load-core";
@@ -10,6 +9,7 @@ import { applyJob } from "./apply-job";
 import type { BakeAnswer, BakeAsk, BakeFailure, BakeResult, BakeSay, Cutter, Look, Tool } from "./bake-protocol";
 import { cutShort, holdOriginals } from "./cut-short";
 import { type OpenCutter, openCutter, Trouble } from "./cutter";
+import { emptyRoomJob } from "./empty-room";
 import { type OpenedLook, openLookJob } from "./look-job";
 
 // Set by vite.config.ts from the build's mode, as in `rpc-worker.ts`. It is asked here by name and not taken from
@@ -85,7 +85,12 @@ function run(ask: BakeAsk): Promise<BakeResult | Look> {
         }),
     });
   }
-  return Promise.reject(new Trouble("failed", `${ask.job} is not built`));
+  return emptyRoomJob(ask, {
+    signal: stop.signal,
+    core: loadCore,
+    cutter: () => cutterFor(ask.tool, ask.cutter, stop.signal),
+    onProgress: (done, total) => scope.postMessage({ type: "progress", stage: "cut", done, total }),
+  });
 }
 
 async function devCut({ tool, cutter, picture, times, loseAt }: DevCut): Promise<void> {

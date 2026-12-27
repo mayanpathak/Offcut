@@ -246,6 +246,10 @@ The places set by hand in TE-85 (pixels of the short per pixel of the recording)
 |---|---|---|---|
 | | | | |
 
+**Not run (P583, 2026-12-28).** No photo of a room was there. The text of plan §9.1 ships untested unless the founder tries it before the flag goes on; the build plan's row for this (U). The agent did not put pictures into ChatGPT itself: nothing of a video or a room is sent anywhere by a test.
+
+**"Save my empty room", looked at (P583, real model).** Clip 4 (a sofa, curtains; the person hardly moves): the room is sharp up to about 50 px beside the person, and a soft brown smudge stands where they sat. Clip 6 (a dark plain wall): clean, the outline is just seen. Clips 2 and the turned one: made. 8 to 14 s each; from a stored cut 7.6 s. **So the page may promise nothing about smudges,** as plan §10.4 has it.
+
 ## TE-93 — Long runs: time, memory, a hidden tab, battery (P594)
 
 **Question.** Does a long short go through, and is the time that the page shows true?

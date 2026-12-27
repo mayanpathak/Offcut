@@ -9,7 +9,7 @@ import type { CoreApi } from "../../wasm/load-core";
 import type { BakePart, Fact, Light, Look, LookAsk, Place, WallAsk } from "./bake-protocol";
 import { type From as ComposeFrom, matteOf, own as ownCompose, SAMPLES, taking } from "./compose-short";
 import type { Compositor } from "./compositor";
-import { cutFrames, watch } from "./cut-frames";
+import { cutFrames, type Watch, watch } from "./cut-frames";
 import { matteSize, smallSize, takenOf } from "./cut-short";
 import { type OpenCutter, Trouble } from "./cutter";
 import { findFacts, isAgainst } from "./facts";
@@ -49,7 +49,10 @@ type Sample = {
   cutout: SmallCutout;
   room: Room;
 };
-type Pick6 = { part: number; run: Taken[]; last: Taken; n: number };
+/** A part with its file and the pictures that are taken of it. */
+export type Read = { part: BakePart; file: Blob; taken: Taken[] };
+/** One picture of the short: `n` is its number among the part's. */
+export type Moment = { part: number; n: number; last: Taken };
 
 export type OpenedLook = {
   look: Look;
@@ -59,12 +62,44 @@ export type OpenedLook = {
   close: () => void;
 };
 
-/** Six pictures spread over the short's own seconds, each with the three taken before it in its part's file. */
-function pickSix(all: readonly { taken: readonly Taken[] }[], spans: LookAsk["spans"]): Pick6[] {
+/** `count` pictures spread over the short's own seconds. */
+export function spreadOver(all: readonly Pick<Read, "taken">[], spans: LookAsk["spans"], count: number): Moment[] {
   const inside = spans.flatMap(({ part, fromUs, toUs }) => (all[part]?.taken ?? []).flatMap((one, n) => (one.atUs >= fromUs && one.atUs < toUs ? [{ part, n, last: one }] : [])));
-  return Array.from({ length: SAMPLES }, (_, i) => inside[Math.floor(((i + 0.5) * inside.length) / SAMPLES)]).flatMap((one) =>
-    one === undefined ? [] : [{ ...one, run: (all[one.part]?.taken ?? []).slice(Math.max(0, one.n - RUN + 1), one.n + 1) }],
+  return Array.from({ length: count }, (_, i) => inside[Math.floor(((i + 0.5) * inside.length) / count)]).filter((one) => one !== undefined);
+}
+
+export const readParts = (core: CoreApi, parts: readonly BakePart[], from: Pick<From, "getFile" | "takenOf">): Promise<Read[]> =>
+  Promise.all(
+    parts.map(async (part) => {
+      const file = await from.getFile(part.path);
+      return { part, file, taken: from.takenOf(core, file) };
+    }),
   );
+
+/** One picture and its cutout out of a stored cut. Both are the caller's to close. */
+export async function storedPair(core: CoreApi, { part, file }: Read, path: string, last: Taken, within: Watch["within"], from: Pick<From, "getFile" | "openPart" | "matteOf">): Promise<{ picture: VideoFrame; matte: VideoFrame }> {
+  const matte = await within(from.getFile(path));
+  const only = (): Taken[] => [last];
+  const readers = [from.openPart(core, file, part, only)];
+  const both: VideoFrame[] = [];
+  try {
+    readers.push(from.openPart(core, matte, from.matteOf(core, matte, path, part), only));
+    for (const reader of readers) {
+      const found = await taking(within, reader.next());
+      if (found !== undefined) {
+        both.push(found.frame);
+      }
+    }
+    const [picture, cutout] = both;
+    if (picture === undefined || cutout === undefined) {
+      throw new Trouble("failed", "no sample");
+    }
+    both.length = 0;
+    return { picture, matte: cutout };
+  } finally {
+    both.forEach((frame) => frame.close());
+    readers.forEach((reader) => reader.close());
+  }
 }
 
 /** Where the clean-up's plane has no loose patch: beside the person the room is compared. */
@@ -137,15 +172,8 @@ export async function openLookJob(
 
   try {
     const core = await within(load());
-    const all = await within(
-      Promise.all(
-        parts.map(async (part) => {
-          const file = await from.getFile(part.path);
-          return { part, file, taken: from.takenOf(core, file) };
-        }),
-      ),
-    );
-    const six = pickSix(all, spans);
+    const all = await within(readParts(core, parts, from));
+    const six = spreadOver(all, spans, SAMPLES);
     if (six.length === 0) {
       throw new Trouble("decode", "no picture");
     }
@@ -154,8 +182,9 @@ export async function openLookJob(
     if (cut === undefined) {
       cutter = await within(o.cutter());
       const open = cutter;
-      for (const { part: n, run, last } of six) {
-        const { part, file } = all[n] as (typeof all)[number];
+      for (const { part: n, n: at, last } of six) {
+        const { part, file, taken } = all[n] as Read;
+        const run = taken.slice(Math.max(0, at - RUN + 1), at + 1);
         const ms: number[] = [];
         const reader = from.openPart(core, file, part, () => run);
         try {
@@ -193,37 +222,16 @@ export async function openLookJob(
       cutter = undefined;
     } else {
       for (const { part: n, last, n: at } of six) {
-        const { part, file } = all[n] as (typeof all)[number];
         const stored = cut.parts[n];
-        const [matte, fix] = await within(Promise.all([from.getFile(stored?.matte ?? ""), from.getFile(stored?.fix ?? "").then(async (one) => unpackPlanes(new Uint8Array(await one.arrayBuffer())))]));
+        const packedFile = await within(from.getFile(stored?.fix ?? ""));
+        const fix = unpackPlanes(new Uint8Array(await within(packedFile.arrayBuffer())));
         const packed = fix?.frames.find(({ timeUs }) => timeUs === last.atUs)?.data;
         const plane = { w: fix?.width ?? 0, h: fix?.height ?? 0, data: new Uint8Array((fix?.width ?? 0) * (fix?.height ?? 0)) };
         if (packed === undefined || !unpackPlane(packed, plane.data)) {
           throw new Trouble("failed", `no repair plane at ${String(last.atUs)}`);
         }
-        const only = (): Taken[] => [last];
-        const readers = [from.openPart(core, file, part, only)];
-        try {
-          readers.push(from.openPart(core, matte, from.matteOf(core, matte, stored?.matte ?? "", part), only));
-          const both: VideoFrame[] = [];
-          for (const reader of readers) {
-            const found = await taking(within, reader.next()).catch((thrown: unknown) => {
-              both.forEach((frame) => frame.close());
-              throw thrown;
-            });
-            if (found !== undefined) {
-              both.push(found.frame);
-            }
-          }
-          const [picture, cutout] = both;
-          if (picture === undefined || cutout === undefined) {
-            picture?.close();
-            throw new Trouble("failed", "no sample");
-          }
-          await keep({ part: n, atUs: last.atUs, picture, matte: cutout, plane, shift: stored?.shift[at] ?? [0, 0] });
-        } finally {
-          readers.forEach((reader) => reader.close());
-        }
+        const pair = await storedPair(core, all[n] as Read, stored?.matte ?? "", last, within, from);
+        await keep({ part: n, atUs: last.atUs, ...pair, plane, shift: stored?.shift[at] ?? [0, 0] });
         moved();
       }
     }

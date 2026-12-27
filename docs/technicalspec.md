@@ -1096,6 +1096,8 @@ offcut/
 │   │   │   ├── toggle-rules-hook.ts   (V6.7, QT14, item 19) the switch of the hook title the scene adds to a short planned by the rules (P359): `rulesHookRow` (the title's id, its words, on or off; none where the scene adds no title) and `toggleRulesHook`, the choice written at that id in `event_overrides` through the update rule in mode `scene`
 │   │   │   ├── wall-intake.ts           (V6.11, P582; D-1192, D-1193, §9.2) a picture becomes a wall, or why not; the two ready walls; all the panel needs of walls
 │   │   │   ├── wall-intake.test.ts      (V6.11, P582) each refusal, the size it is kept at, the page in place of a picture
+│   │   │   ├── save-empty-room.ts       (V6.11, P583; D-1195, §10.4) "Save my empty room": one job of the bake worker, then a download
+│   │   │   ├── save-empty-room.test.ts  (V6.11, P583) the download, and a failure that downloads nothing
 │   │   │   ├── poor-recording.ts      (V6.11, P566; D-1167, DC-91) whether a recording is very poor: its short side, then its bits a pixel; a dropped clip's from its record
 │   │   │   ├── poor-recording.test.ts  (V6.11, P566)
 │   │   │   ├── toggle-rules-hook.test.ts  (V6.7, QT14) the row only where the scene adds the title; off and on write the title's id and keep the other choices; a choice already made changes nothing
@@ -1388,6 +1390,8 @@ offcut/
 │   │   │   ├── bake/compose-short.ts       (V6.11, P576; D-1169, D-1171, D-1188) the drawing of a whole short, no model: a picture and its cutout found by the time, never by counting; the part written at the times of `framesTaken`; the old wall's light over six pictures unless it is handed in
 │   │   │   ├── bake/compose-short.test.ts  (V6.11, P576) on the real core and real files: the times at 60, 50, 25 and uneven, parts as long as their recordings, a second wall without a model, the codec's text of the file, what every ending leaves
 │   │   │   ├── bake/apply-job.ts           (V6.11, P576; D-1170, D-1209) "Apply": the cut when there is none, told to the page and waited for, then the drawing; the recordings held from the first step to the last
+│   │   │   ├── bake/empty-room.ts           (V6.11, P583; D-1195) the room without the person, from 24 pictures: the middle one where it was seen, a soft fill where it never was
+│   │   │   ├── bake/empty-room.test.ts      (V6.11, P583) who moves is gone, who never moves is filled; a stored cut asks no model
 │   │   │   ├── bake/facts.ts                (V6.11, P580; D-1190, §7.5) what six samples say of a video: two people, a cut-off head, nobody, far, a desk, a moving camera, another one; pure
 │   │   │   ├── bake/facts.test.ts           (V6.11, P580) each limit from both sides; someone at a desk is one person; a bare wall does not move
 │   │   │   ├── bake/look-numbers.ts        (V6.11, P574; D-1185, D-1214, §7.1, §7.3) the approved look in numbers; pure: where a pixel of the short lies in the recording and in the wall, the old wall's light, the new one's, the wall's gain and tint
