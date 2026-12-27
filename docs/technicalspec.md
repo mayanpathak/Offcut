@@ -1585,6 +1585,7 @@ offcut/
 │   │       │   ├── PhoneStyle.tsx              (App, P485, P486) the Style tab: the chosen card in sight, the surface of the track list
 │   │       │   ├── PhoneBrand.tsx              (App, P488b; D-1096) the row "Your brand" and the top of its surface
 │   │       │   ├── PhoneBrollButton.tsx        (App, P497; D-1021) "B-roll" under the video: the picker for the words being said, or a message that says why not
+│   │       │   ├── PhoneBrollSources.tsx       (App, P498; D-1021, D-1246) the picker's first step on a phone: Stock or My clips, large; then the website's box and search
 │   │       │   ├── PhoneVisuals.tsx            (App, P487; D-1034, D-1077) the Visuals tab: the question before a new plan
 │   │       │   ├── PhoneAppBar.tsx         (App, P474; P475) back, whether the work is saved, Export
 │   │       │   ├── PhoneExportButton.tsx   (App, P474; plan §21) Export with its blockers, its counter and its gates, as sheets
@@ -1605,6 +1606,8 @@ offcut/
 │   │       │   ├── phone-brand.test.ts         (App, P488b) the row, its ways out, the bar's line on Free
 │   │       │   ├── phone-account.test.ts       (App, P491) every state of the account, one read, and the visit without phone screens
 │   │       │   ├── phone-broll-button.test.ts  (App, P497) every tap on "B-roll" has an answer; two quick taps are one; off during an export, with the reason
+│   │       │   ├── phone-broll.test.ts         (App, P498) one picker from each of the four ways in, on any tab; the two choices; a computer's two mounts as before
+│   │       │   ├── phone-broll.module.css      (App, P498) the phone's own parts of B-roll: the two choices, the timing
 │   │       │   ├── phone-chrome.test.ts        (App, P491) the page's name; back by the bar and by Android, also from a page opened directly
 │   │       │   ├── phone-batch-prices.test.ts  (App, P492) a finished batch with shorts left out for the month's limit: no offer on a phone
 │   │       │   ├── phone-preview-touch.test.ts  (App, P484) hit rules, snaps, one change a drag, what drops it

@@ -85,6 +85,12 @@ export const phoneWords = {
     button: "B-roll",
     /** Said after a tap on the end card (D-1245): it has no room on the button. */
     endCard: "Move back into the video.",
+    /** The picker's first step: where the clip comes from. */
+    choose: "Where the clip comes from",
+    stock: "Stock",
+    stockHint: "Free clips to search",
+    own: "My clips",
+    ownHint: "From your phone",
   },
   /** §9.3: the list of tracks; the brand (P488b). */
   style: { close: "Close the list", closeBrand: "Close your brand" },

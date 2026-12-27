@@ -6,10 +6,11 @@
 // `SidePanel.tsx`, without the card that names a price; from `Stage.tsx` (`ReadyStage`) the
 // preview's key, in `PhoneVideo.tsx`; its failure stands in the sheet instead of over the small video.
 
-import { type ReactNode, useEffect, useRef, useState } from "react";
+import { lazy, type ReactNode, Suspense, useEffect, useRef, useState } from "react";
 
 import { FEATURES } from "../../config/features";
 import { phoneWords } from "../../copy/phone-words";
+import { useBrollStore } from "../../state/broll-store";
 import { useClipStore } from "../../state/clip-store";
 import { type Tab, useUiStore } from "../../state/ui-store";
 import { CaptionEditor } from "../components/CaptionEditor";
@@ -30,6 +31,9 @@ import { PhoneVisuals } from "./PhoneVisuals";
 import { nearWord, PhoneWordSheet, useWordDetent } from "./PhoneWordSheet";
 import { useStayOpen } from "./stay-open";
 import { useRest } from "./use-rest";
+
+// The one B-roll picker (D-1021), over whatever tab is open; its code is fetched when it first opens.
+const PhoneBrollPicker = FEATURES.layers ? lazy(() => import("../components/BrollPicker").then((file) => ({ default: file.PhoneBrollPicker }))) : null;
 
 const PANELS: Readonly<Record<Tab, () => ReactNode>> = {
   captions: () => <CaptionEditor />,
@@ -60,6 +64,7 @@ export function PhoneEditor({ onBack, toList }: { onBack: () => void; /** The cl
   const top = useRef<HTMLDivElement>(null);
   const rest = useRest();
   useStayOpen();
+  const picking = useBrollStore((s) => s.picking !== null);
   const height = useWordDetent(detent);
   // A failure that has just come must be seen.
   const news = useClipStore((s) => s.failure?.code ?? "");
@@ -96,6 +101,7 @@ export function PhoneEditor({ onBack, toList }: { onBack: () => void; /** The cl
         <div ref={top}><Notices /></div>
         <div key={tab} role="tabpanel" id={TAB_PANEL_ID} aria-labelledby={`phone-tab-${tab}`} className={styles.panel} data-tab={tab} onClick={tab === "captions" ? nearWord : undefined}>{PANELS[tab]()}</div>
       </BottomSheet>
+      {PhoneBrollPicker !== null && picking ? <Suspense fallback={null}><PhoneBrollPicker /></Suspense> : null}
     </div>
   );
 }

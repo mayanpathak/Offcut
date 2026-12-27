@@ -14,6 +14,7 @@ import { FEATURES } from "../../config/features";
 import { broll } from "../../copy/broll";
 import type { BrollFit } from "../../gen/domain";
 import { type BoxItem, type BrollSpot, useBrollStore } from "../../state/broll-store";
+import { phoneState } from "../../state/phone-store"; // App (P498)
 import { fileOf, loadBox } from "../../usecases/asset-box";
 import { addBroll, changeBroll, defaultFit } from "../../usecases/edit-broll";
 import { useBlobUrl } from "../hooks/use-blob-url";
@@ -28,6 +29,8 @@ import editor from "../styles/editor.module.css";
 import { AssetBox } from "./AssetBox";
 
 const StockTab = FEATURES.stock_broll ? lazy(() => import("./StockTab").then((file) => ({ default: file.StockTab }))) : null;
+// App (P498, D-1057): the phone's first step, two large choices; no computer fetches it.
+const PhoneBrollSources = FEATURES.phone ? lazy(() => import("../phone/PhoneBrollSources").then((file) => ({ default: file.PhoneBrollSources }))) : null;
 
 const copy = broll.picker;
 const MS = 1_000;
@@ -163,6 +166,9 @@ function Sources({ words, search, clicked, onChoose, Stock }: ChooseProps & Sear
   const [tab, setTab] = useState<"own" | "stock">(search === undefined ? "own" : "stock");
   // Opened once, it stays: its results are there again after "Choose another", without another search.
   const [opened, setOpened] = useState(search !== undefined);
+  if (PhoneBrollSources !== null && phoneState().phone) {
+    return <Suspense fallback={null}><PhoneBrollSources words={words} search={search} clicked={clicked} onChoose={onChoose} Stock={Stock} /></Suspense>;
+  }
   return (
     <Tabs
       label={copy.tabs}
@@ -254,5 +260,12 @@ function Picker({ spot }: { spot: BrollSpot }) {
 /** The picker while the store has words for it. */
 export function BrollPicker() {
   const spot = useBrollStore((state) => state.picking);
+  if (phoneState().phone) return null; // App (P498, D-1021): a phone has one picker, below, whatever tab is open.
   return spot === null ? null : <Picker key={spot.changes?.id ?? "new"} spot={spot} />;
+}
+
+/** App (P498, D-1021): the one picker of a phone, mounted once by `PhoneEditor`; nothing anywhere else. */
+export function PhoneBrollPicker() {
+  const spot = useBrollStore((state) => state.picking);
+  return spot === null || !phoneState().phone ? null : <Picker key={spot.changes?.id ?? "new"} spot={spot} />;
 }

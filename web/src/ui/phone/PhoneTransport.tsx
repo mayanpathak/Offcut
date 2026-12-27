@@ -1,9 +1,10 @@
 // App (docs/app §7 "Transport", §8.4, D-1080; P480): what stands under the video, in two rows: the scrub bar between its
-// two times; play, one frame back and forward, undo and redo, and at the right end the place of the B-roll button (P498).
+// two times; play, one frame back and forward, undo and redo, and at the right end the B-roll button (P498).
 // In place of `PreviewTransport` on a phone; the watermark is said in the bar above.
 
 import { type PointerEvent, type ReactNode, useEffect, useRef, useState } from "react";
 
+import { FEATURES } from "../../config/features";
 import { messages } from "../../copy/messages";
 import { phoneWords } from "../../copy/phone-words";
 import { programLength, useClipStore } from "../../state/clip-store";
@@ -11,6 +12,7 @@ import { usePreviewStore } from "../../state/preview-store";
 import { stepFrame } from "../../usecases/control-preview";
 import { IconButton } from "../primitives/IconButton";
 import { ChevronIcon, PauseIcon, PlayIcon } from "./phone-icons";
+import { PhoneBrollButton } from "./PhoneBrollButton";
 import { PhoneScrub } from "./PhoneScrub";
 import { PhoneUndo } from "./PhoneUndo";
 import styles from "./transport.module.css";
@@ -107,8 +109,8 @@ export function PhoneTransport() {
         <StepButton by={-1} label={phoneWords.editor.frameBack} off={away} icon={<ChevronIcon />} />
         <StepButton by={1} label={phoneWords.editor.frameForward} off={away} icon={<ChevronIcon />} />
         <PhoneUndo />
-        {/* The B-roll button's place (D-1021), kept free until P498. */}
-        <span className={styles.place} data-testid="broll-place" />
+        {/* D-1021: always there, in every kind of video. */}
+        <span className={styles.place}>{FEATURES.layers ? <PhoneBrollButton /> : null}</span>
       </div>
     </div>
   );

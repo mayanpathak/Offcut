@@ -1,0 +1,66 @@
+/* App (docs/app §7, §9.4, D-1088): the phone's own parts of B-roll. The picker they stand in, the box and the search are
+   the website's, at a phone's size (`broll.module.css`, its last block). */
+
+.choices {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-top: var(--ph-gap);
+}
+
+.choice {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--ph-side);
+  min-height: 96px;
+  padding: var(--ph-side);
+  overflow: hidden;
+  border: 0;
+  border-radius: var(--ph-r-card);
+  background: var(--ph-fill);
+  color: var(--ph-text);
+  font: inherit;
+  text-align: left;
+}
+
+.choice:focus-visible {
+  outline: 2px solid var(--ph-text);
+  outline-offset: 2px;
+}
+
+.choiceIcon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: var(--ph-pill);
+}
+
+.choiceWords {
+  display: flex;
+  flex-direction: column;
+  color: var(--ph-text-2);
+  font-size: var(--ph-fs-second);
+  line-height: var(--ph-lh-second);
+}
+
+.choiceWords b {
+  color: var(--ph-text);
+  font-size: var(--ph-fs-body);
+  font-weight: var(--ph-fw-title);
+  line-height: var(--ph-lh-body);
+}
+
+.chosen {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ph-side);
+  padding-top: var(--ph-gap);
+}
+
+.chosen:focus {
+  outline: none;
+}

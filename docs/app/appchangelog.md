@@ -894,3 +894,19 @@ The founder's yes from B4. "Stop" in the first seconds of an export took 6 to 10
 **A computer:** nothing; no file it loads was changed. No closed file was touched.
 
 **Tests.** New: 33 (22 for the moment, 11 for the button); the copy's word scan passes. Type check and linter clean; `gate: ok`. **Real calls:** none.
+
+## Entry 56 - 2026-12-28 - P498: The picker's one mount
+
+**"B-roll" stands under the video, always, and one tap on it opens Stock or My clips over the words being said.** `PhoneEditor` mounts the one picker of a phone, over whatever tab is open; its code is fetched when it first opens. In phone mode the two old mounts draw nothing.
+
+- **Four ways in, one picker:** the button, "Add B-roll" on a word, "Change" on a row, a suggestion's "Find a clip on Pixabay". The first two begin with the two large choices, the third on its clip, the last on Stock with its search made.
+- **Between Stock and My clips** one tap leads, without closing (D-1246). The field starts with the word being said; nothing is searched by itself.
+- **Old file, added lines only:** `BrollPicker.tsx`: two imports' lines, the phone's part as `lazy`, three lines in `Sources`, one in `BrollPicker()`, the new export.
+- **Looked at (P497's question):** right after opening the recorded 30-second clip, a tap on the button opens the picker for the first sentence; no refusal. With an opening title the answer can still be "Too close to the start."
+- **Words ★ for CP B:** "Stock", "Free clips to search", "My clips", "From your phone".
+
+**Walked by touch** at both sizes with a stand-in for Pixabay: the button at the start and while the video played (it stops, the time and the words agree); Stock, a search, My clips, back to what was found. Nothing wider than the screen, nothing under 48 px, no text under 13 px in the picker (measured). Android's back over the native dialog is for the real phone (P502).
+
+**A computer:** the two old mounts draw the picker with today's tabs, and the phone's file is not asked for (tested).
+
+**Tests.** New: 6 (`phone-broll`); the older files around the picker, the rows, the transport and the editor pass (52). Type check and linter clean; `gate: ok`. **Real calls:** none.
