@@ -108,7 +108,7 @@ function Sheet({ label, tall = false, leaving, onClose, onGone, children, testId
   return (
     <div ref={layer} className={styles.modalLayer} data-theme="dark" data-leaving={leaving ? "" : undefined}>
       <div ref={scrim} className={styles.scrim} data-testid="sheet-scrim" onClick={() => { if (!leaving) onClose(); }} />
-      <div ref={sheet} role="dialog" aria-modal="true" aria-label={label} tabIndex={-1} className={tall ? styles.modalTall : styles.modal} data-testid={testId}>
+      <div ref={sheet} role="dialog" data-foot="" aria-modal="true" aria-label={label} tabIndex={-1} className={tall ? styles.modalTall : styles.modal} data-testid={testId}>
         <div ref={grip} className={styles.modalGrip}><span className={styles.gripBar} /></div>
         <div className={styles.modalContent}>{children}</div>
       </div>

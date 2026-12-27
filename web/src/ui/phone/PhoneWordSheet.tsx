@@ -93,7 +93,7 @@ export function PhoneWordSheet() {
   };
   return (
     // A tap on a button must not take the focus from the field: the keyboard would go, and with it what was typed.
-    <div className={styles.word} role="group" aria-label={words.title} data-testid="phone-word" onMouseDown={(e) => { e.preventDefault(); }}>
+    <div className={styles.word} role="group" data-foot="" aria-label={words.title} data-testid="phone-word" onMouseDown={(e) => { e.preventDefault(); }}>
       <div className={styles.wordMore}>
         <Button disabled={edit === ""} onClick={() => { send("Enter", ""); }} data-testid="word-hide">{words.hide}</Button>
         <Button disabled={edit === undefined} onClick={() => { send("Enter", heard); }} data-testid="word-restore">{words.restore}</Button>

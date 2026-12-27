@@ -153,7 +153,7 @@ function Working({ onCancel, stopping }: { onCancel: () => void; stopping: boole
         <div className={styles.track} data-waits={begun ? undefined : ""} role="progressbar" aria-label={words.title} aria-valuetext={stage} aria-valuemin={0} aria-valuemax={PERCENT} aria-valuenow={percent} data-testid="export-progress"><i ref={bar} /></div>
         <p className={styles.small}><span className={styles.number}>{left === null ? "" : messages.export.timeLeft(left)}</span>{upright720Only() ? <span>{words.size720}</span> : null}</p>
       </div>
-      <p className={styles.keep}>{phoneWords.work.keepOpen}</p>
+      <p className={styles.keep} data-foot="">{phoneWords.work.keepOpen}</p>
       <div className={styles.foot}>
         <Button variant="ghost" busy={stopping} disabled={stopping || !stoppable(status)} onClick={onCancel} data-testid="export-cancel">{messages.cancel.button}</Button>
       </div>
@@ -211,7 +211,7 @@ function Ready({ short }: { short: ReadyShort }) {
       <h1 className={styles.moment} data-testid="export-ready">{words.ready}</h1>
       <p className={styles.facts}>{facts.join(" · ")}</p>
       {shares ? null : <p className={styles.large} data-testid="export-too-large">{words.tooLarge}</p>}
-      <div className={styles.actions}>
+      <div className={styles.actions} data-foot="">
         {shares ? <Button variant="primary" onClick={share} data-testid="export-share">{words.share}</Button> : null}
         <Button variant={shares ? "secondary" : "primary"} disabled={done} {...(done && { icon: <CheckIcon /> })} onClick={() => { saveToPhone(); setSaved(true); setAgain(false); }} data-testid="export-save">{done ? words.saved : saved ? words.saveAgain : words.save}</Button>
         <p className={styles.said} role="status">{saved ? words.look : ""}</p>
@@ -252,7 +252,7 @@ function Failed() {
         <h1 className={styles.title}>{refused === undefined ? words.failed : (known?.title ?? words.failed)}</h1>
         {lines.map((line) => <p key={line} className={styles.facts}>{line}</p>)}
       </div>
-      <div className={styles.choices}>
+      <div className={styles.choices} data-foot="">
         <Button variant="primary" busy={trying} disabled={clipId === undefined} onClick={() => { if (clipId !== undefined) { setTrying(true); void startExport(clipId).finally(() => { setTrying(false); }); } }} data-testid="export-again">{messages.recovery.tryAgain}</Button>
         <Button onClick={dismissExport} data-testid="export-close">{messages.recovery.close}</Button>
       </div>

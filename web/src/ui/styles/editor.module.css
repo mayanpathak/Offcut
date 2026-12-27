@@ -291,5 +291,5 @@ dialog.sheet:focus-visible {
   bottom: calc(var(--ph-side) + var(--ph-safe-bottom));
   left: var(--ph-side);
   align-items: stretch;
-  translate: none;
+  translate: 0 calc(-1 * var(--ph-lift, 0px));
 }

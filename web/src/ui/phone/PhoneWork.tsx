@@ -86,7 +86,7 @@ function Working() {
         </div>
       </div>
       <ol className={styles.steps}>{steps.map((one) => <StepRow key={one.step} {...one} />)}</ol>
-      <p className={styles.keep}>{words.keepOpen}</p>
+      <p className={styles.keep} data-foot="">{words.keepOpen}</p>
       <div className={styles.foot}>
         <Button variant="ghost" busy={stopping} onClick={() => { setStopping(true); void cancelJob(importing ? "import" : "pipeline").finally(() => { setStopping(false); }); }} data-testid="cancel-job">
           {messages.cancel.button}
@@ -105,7 +105,7 @@ function Stopped({ title, lines, children, testId, code }: { title: string; line
         <h1 className={styles.title}>{title}</h1>
         {lines.map((line) => <p key={line}>{line}</p>)}
       </div>
-      <div className={styles.choices}>{children}</div>
+      <div className={styles.choices} data-foot="">{children}</div>
     </section>
   );
 }

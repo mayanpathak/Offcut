@@ -1585,6 +1585,7 @@ offcut/
 │   │       │   ├── phone-work.test.ts      (App, P473) every state and its ways on
 │   │       │   ├── phone-word.test.ts          (App, P483) each button's edit and toast equal to the desktop's key; leaving changes nothing
 │   │       │   ├── phone-panels.test.ts        (App, P485 to P487) what the phone adds around the reused panels
+│   │       │   ├── phone-says.test.ts          (App, P489) messages: said once, over sheets and buttons, sign-in
 │   │       │   ├── phone-brand.test.ts         (App, P488b) the row, its ways out, the bar's line on Free
 │   │       │   ├── phone-preview-touch.test.ts  (App, P484) hit rules, snaps, one change a drag, what drops it
 │   │       │   ├── phone-export.test.ts        (App, P478) every state, the wake lock, back, Share and Save from the tap

@@ -651,3 +651,18 @@ The founder's yes from B4. "Stop" in the first seconds of an export took 6 to 10
 **Decided unattended (reversible):** the row and the surface; the line in the bar in place of "Saved".
 
 **Tests.** New: 2 (`phone-brand`): the row's place, both ways out, the bar's line on Free, on Creator and on a short without the brand. Type check and linter clean; `gate: ok`. **Real calls:** none. **Owed on the real phone:** Android's picker over the surface.
+
+## Entry 43 - 2026-12-27 - P489: Messages, part 1
+
+**A short message is never under a sheet and never over a button** (`PhoneSays.tsx`, D-1097). Three faults were there before: a message sent while a question was open lay under it, dimmed, and could not be tapped or read out; while a word was fixed, "“clips” hidden. Undo" lay on "Next word" and "Done"; and a tap on "Undo" there would have thrown away what was being typed.
+
+- **Where it stands now:** 16 px over the bottom edge; over an open sheet; over the word's surface, also with the keyboard up; over the last lines of the work and export screens.
+- **Said once:** one live region, there before the message.
+- **Undo and Redo** in a message work from each of these places.
+- **The message that asks to sign in** opens the phone's sheet, and the sheet goes by itself once signed in.
+
+**Tried by touch** at 360 px: a word hidden, the next one opened, a keyboard's height taken away, Undo tapped with the field open (the field stays), a question opened over a message, an export begun under one.
+
+**A computer:** nothing.
+
+**Tests.** New: 5 (`phone-says`). Type check and linter clean; `gate: ok`. **Real calls:** none. **Owed on the real phone:** that a tap on Undo leaves the real keyboard up.

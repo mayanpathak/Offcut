@@ -211,6 +211,15 @@
 
 /* --- What is said without being asked --------------------------------------- */
 
+/* The page's messages: beside it, over an open sheet, and over the buttons at the bottom edge (`PhoneSays.tsx`). */
+.says {
+  position: fixed;
+  z-index: 30;
+  color: var(--ph-text);
+  font-size: var(--ph-fs-body);
+  line-height: var(--ph-lh-body);
+}
+
 .unseen {
   position: absolute;
   width: 1px;
