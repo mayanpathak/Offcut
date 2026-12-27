@@ -14991,3 +14991,33 @@ D-1172, plan §1A. The page can write a video file picture by picture, each with
 **Tests.** `tests/picture_part.rs`, 9 new, with pictures of plain bytes: 300 uneven pictures back with bytes, times, lengths and keys; size, codec, no sound, upright; the four colours; decoded out of order and back in it; a recording that began late; one picture; a stopped file, and one cut short, do not open; what is refused, and a full disk at each write. `offcut-mp4` whole: 185 pass. The four page tests that load the module: 31 pass. Clippy of both crates, type check, linter: clean. `gate: ok`.
 
 **Batch:** B1. Open: nothing.
+
+## Entry 546 - 2026-12-27 - V6.11 P571: A stretch of video through the cutter
+
+D-1171, D-1172, D-1184, D-1211, D-1213. Any recording that Offcut opens comes out of the cutter upright, in order, each picture once and with its own time, at most 30 a second. Nothing in the product starts it yet.
+
+- **`read-part.ts`:** `framesTaken(table)` says which pictures are taken and when each is written; everything after it asks this one function. Up to 30 a second, 60 and uneven recordings go by time (D-1172); even ones of 31 to 59 get even steps (D-1211). `openPart` reads H.264 and HEVC, pictures stored out of order, a full-range recording set up again from its first picture as the render worker does it (D-70), and stands a turned recording up.
+- **`cut-frames.ts`:** the loop: at most three pictures wait; after every second one the graphics chip is waited for; the flicker control is set back at a part's start and at each of the camera's cuts, before that picture is cut. A cancel ends it within one picture; a lost chip says so; 30 s with nothing finished, counted as six ticks of 5 s, ends it as `failed`.
+
+**The real model on real recordings** (d1, Chrome, "Best edges"; the tenth picture of each looked at: upright, the person cut out; `$KIT/te87/`):
+
+| Recording | Pictures in, out | Times against ffprobe's | ms a picture |
+|---|---|---|---|
+| A turned phone file, 1080 × 1920 | 240, 240 | the same | 119 |
+| HEVC, stored out of order | 394, 394 | the same | 111 |
+| H.264 with B-frames | 394, 394 | the same | 112 |
+| With dropped frames | 256, 256 | the same | 111 |
+| 50 a second | 394, 237 | each the time of a real picture, 20 or 40 ms apart, written every 33.3 | 112 |
+| 60 a second | 394, 197 | every second one | 111 |
+
+**Found on the way.** The first version let up to 8 decoded pictures wait: the decoder's own queue says nothing of what is already inside it. Now what went in and did not come out is counted, and a decoder that wants to hold some pictures back is given one more at a time. Three wait; once, at the start of the two recordings with pictures out of order, four.
+
+**As read.** A step of D-1211 shorter than 4 ms at the very end is none. Where 24 a second becomes 60 there is one picture more than 30 in that second: the plan's 31. Pictures that cannot be decoded before the first good one are left out, and the first good one stands from the beginning; one that is missing later is a fault (`decode`), not a silent gap.
+
+**Differences from the plan.** None.
+
+**Not run on a real file:** full range (none of the six says so); tested with the injected decoder, and measured with the colour chart in P576.
+
+**Tests.** `read-part.test.ts` 36, `cut-frames.test.ts` 9, new. Type check, linter: clean. `gate: ok`.
+
+**Batch:** B1. Open: nothing.

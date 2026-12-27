@@ -1367,6 +1367,10 @@ offcut/
 │   │   │   ├── bake/cutter.ts             (V6.11, P569; D-1181, D-1182) the cutout tool: its file from our own address, used only at the manifest's length and SHA-256; the model on a device of its own; the first cut within 20 s; whatever goes wrong a `Trouble` with one of §6.1's reasons
 │   │   │   ├── bake/cutter.test.ts        (V6.11, P569) a changed byte, a cut or missing file, no chip, a lost device, 20 s, half precision, the turned network, stopping; the stand-in's figure
 │   │   │   ├── bake/fake-cutter.ts        (V6.11, P569) test builds only: an ellipse where a drawn figure stands
+│   │   │   ├── bake/read-part.ts           (V6.11, P571; D-1172, D-1211) `framesTaken`: which pictures of a file are taken and when each is written, at most 30 a second; `openPart`: them, decoded, in order, upright, at most three waiting
+│   │   │   ├── bake/read-part.test.ts      (V6.11, P571) every rate, even steps, holes; order, B-frames, full range, turned, HEVC, missing pictures, closing
+│   │   │   ├── bake/cut-frames.ts          (V6.11, P571; D-1184, D-1213) one part's pictures through the cutter; the flicker control set back at each cut; cancel, a lost chip, 30 s standing still
+│   │   │   ├── bake/cut-frames.test.ts     (V6.11, P571) once each and in order; where it is set back; every ending
 │   │   │   ├── protocol.ts            [ONLY] message types for all the workers (four; with `vision` on, five: DC-25)
 │   │   │   ├── protocol-sound.ts      (V6.7, P332) the sound's worker entries, merged into protocol.ts' interfaces (new entries only; protocol.ts is at its size limit, D-724): musicLibraryIds
 │   │   │   ├── protocol-control.ts    (V6.9, P433, P436, P440) the types of the control's worker entries (Asked, AskedRequest, AskedCheck, LeftOut and the two inputs; PickInput, PickCheck, PickRefused); protocol.ts holds one method line a door and re-exports them (v6.9implementation §6.3); `sentenceRange`: two places in the master's sentences as the range a wish's part is, the one cast to `SentenceIdx` for a wish
