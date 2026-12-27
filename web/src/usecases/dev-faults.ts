@@ -480,7 +480,8 @@ export async function visionFrame(budgetMs: number): Promise<FramedClip | { refu
 
 // V6.11 (P569): the cutout tool on one picture, before any job of the bake is built.
 import cutout from "../config/models/cutout.json";
-import { type BakeAnswer, type BakeFailure, type Cutter, makeBakeWorker, type Tool } from "../workers/bake/bake-protocol";
+import { reloadPreview } from "./control-preview";
+import { type BakeAnswer, type BakeFailure, type BakePart, type BakeProgress, type BakeResult, type Cutter, makeBakeWorker, runBake, type Tool } from "../workers/bake/bake-protocol";
 import type { DevCut, DevCutAnswer } from "../workers/bake/bake.worker";
 
 /** The cutout tool of `cutter`, as `cutout.json` names it; `fake`: its stand-in. */
@@ -520,4 +521,45 @@ export async function cutOnce(
     const ask: DevCut = { type: "devCut", tool, cutter, picture: bitmap, times: o.times ?? 1, ...(o.loseAt === undefined ? {} : { loseAt: o.loseAt }) };
     worker.postMessage(ask, [bitmap]);
   });
+}
+
+/** The files a clip or a short is made of, as the bake reads them. */
+async function bakeParts(clipId: ClipId): Promise<BakePart[]> {
+  const record = await clipsRepo.get(clipId);
+  if (record === undefined) {
+    throw new Error("no such clip");
+  }
+  const { video_codec_string: codec, display_width: width, display_height: height, rotation } = record.clipInfo;
+  const files = record.short?.partFiles.map(({ path }) => path) ?? [opfs.paths.clipSource(clipId)];
+  return files.map((path) => ({ path, codec, width, height, rotation }));
+}
+
+/**
+ * V6.11 (P573): the cut of a clip or a short, alone: its files under `room/`, which no record names, so the next sweep
+ * may take them. The preview is closed for it and opened again. `cancelAt`: a cancel once so many pictures are done.
+ */
+export async function cutRoom(o: { clipId: ClipId; cutter: Cutter; fake?: boolean; cancelAt?: number }): Promise<{ result: BakeResult | { failed: BakeFailure }; ms: number; last: BakeProgress | undefined }> {
+  const parts = await bakeParts(o.clipId);
+  // A preview that was just opened still draws, and would refuse the close: the original would stay locked.
+  await whenFree(() => pool.render.closeSession());
+  const stop = new AbortController();
+  const began = performance.now();
+  let last: BakeProgress | undefined;
+  try {
+    const result = await runBake(
+      { job: "cut", tool: toolOf(o.cutter, o.fake), parts, cuts: parts.map(() => []), cutter: o.cutter, intoCut: opfs.paths.roomCut(o.clipId, o.cutter) },
+      {
+        signal: stop.signal,
+        onProgress: (progress) => {
+          last = progress;
+          if (progress.stage === "cut" && progress.done >= (o.cancelAt ?? Infinity)) {
+            stop.abort();
+          }
+        },
+      },
+    );
+    return { result, ms: performance.now() - began, last };
+  } finally {
+    await reloadPreview();
+  }
 }

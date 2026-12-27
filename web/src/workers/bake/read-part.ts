@@ -137,8 +137,8 @@ function turner(): From["standUp"] {
 
 const own = (): From => ({ VideoDecoder, EncodedVideoChunk, standUp: turner() });
 
-/** Opens `file`, the file of `part`. Throws a `Trouble` ("decode") when it holds no picture that can be read. */
-export function openPart(core: CoreApi, file: Blob, part: BakePart, from: From = own()): PartReader {
+/** Opens `file`, the file of `part`. `waitingMax`: decoded pictures that may wait here. Throws a `Trouble` ("decode") when it holds no picture that can be read. */
+export function openPart(core: CoreApi, file: Blob, part: BakePart, from: From = own(), waitingMax = WAITING_MAX): PartReader {
   const demuxer = core.openDemuxerReader(fileRandomAccess(file));
   if ("rejected" in demuxer) {
     throw new Trouble("decode", demuxer.rejected);
@@ -223,7 +223,7 @@ export function openPart(core: CoreApi, file: Blob, part: BakePart, from: From =
       return;
     }
     try {
-      while (sample < count && waiting.length + inside < WAITING_MAX + hold) {
+      while (sample < count && waiting.length + inside < waitingMax + hold) {
         const data = demuxer.readVideoSample(sample);
         const [timestamp = 0, duration = 0, key = 0] = table.subarray(sample * 3, sample * 3 + 3);
         sample += 1;

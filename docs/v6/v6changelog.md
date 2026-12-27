@@ -15050,3 +15050,27 @@ The line is 1%: clip 5 stands just under it, because it leaves out what the scri
 **Tests.** `repair.test.ts` 28, `shift.test.ts` 14, `runs.test.ts` 14, new, with drawn figures only; the test of the afterglow fails without its step. Type check, linter: clean. `gate: ok`.
 
 **Batch:** B1. Open: nothing.
+
+## Entry 548 - 2026-12-27 - V6.11 P573: The cut of a whole short
+
+D-1169, D-1170, D-1184, D-1209, §6.2 to §6.4. "Apply"'s first step works on whole recordings: every part of a short becomes a grey video of the person's shape, its repair planes and the camera's shift, under one count. Only the development hook `cutRoom` starts it.
+
+- **`cut-short.ts`:** part after part: cutter, clean-up, encoder, `picture_part`, file. Any end before the last part is whole (cancel, a full disk, an encoder that fails or is silent) deletes what this run wrote and the empty folder. `openPictureFile`, an encoder with its file, is made for the drawn parts too (P576).
+- **`holdOriginals`:** the exclusive handles of the short's own files, from the first step to the last; they are only read, through `getFile`.
+- **Two pictures at a time.** Reading a picture back holds the worker until the graphics chip is done (**measured**). So two are read at once, and our own work on the two before runs while the chip cuts. Hence `Repair.push` takes the blurred picture, and `openPart` how many may wait.
+
+**In the product** (`dist-room`, a clip of 432 pictures, `$KIT/logs/p573-whole3.log`): while it runs the original cannot be removed (`NoModificationAllowedError`); 432 of 432 pictures; a cancel ends in 0.1 s and leaves nothing of its own; the real model runs; the original's bytes, size and date are the same; the preview comes back and plays.
+
+**TE-87 (a) passes** on clips 2, 6 and 9 and the turned one: mean at most 0.0007 (line 0.01), share 0.002% in the middle picture (0.5%) and 0.814% in the worst (1.5%), every picture at its own time. **TE-88, first half:** 2, 4 and 8 Mb/s all pass, so the matte takes **2 Mb/s** instead of the assumed 4 (52 to 62 dB, 3 to 10 MB a minute, hardware encoder).
+
+**The time is over the plan's:** 146 to 153 ms a picture on the quiet computer (d1), the cutter alone 113 to 128 at the same moments; the plan expected 118 to 135. By that, a short of 30 s with 30 pictures a second takes about 2 min 15 s for this step (**calculated**).
+
+**Found on the way.** Just after the preview has opened it still draws and refuses to be closed, once for more than 2 s on the busy computer: the original then stays locked and the cut answers `failed`. The hook closes it through `whenFree`, as D-1173 says for "Apply"; P578 must meet the same case.
+
+**Decided unattended (reversible).** The jump check takes the person's place from a few pictures before. `cutRoom` passes no known camera cuts: the jump check alone finds them there.
+
+**Differences from the plan.** The matte's rate, by TE-88. `read-part.ts`, `repair.ts` and the row in `eslint.background.js` are changed too.
+
+**Tests.** `cut-short.test.ts` 20, new; `repair.test.ts` 28, its drawing made quicker, no check changed. Type check, linter: clean. `gate: ok`.
+
+**Batch:** B1. Open: nothing.

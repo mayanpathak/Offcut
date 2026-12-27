@@ -16,5 +16,7 @@ export function backgroundPolicies(to, fromFile) {
     // P569 (D-1181): the bake worker's messages; the development hook that cuts one picture.
     { from: fromFile("usecases", "dev-faults.ts"), allow: { to: to("workers", "bake/bake-protocol.ts") } },
     { from: fromFile("usecases", "dev-faults.ts"), allow: { to: to("workers", "bake/bake.worker.ts"), dependency: { kind: "type" } } },
+    // P573: the development hook that cuts a whole clip opens the preview again after it.
+    { from: fromFile("usecases", "dev-faults.ts"), allow: { to: to("usecases", "control-preview.ts"), dependency: { specifiers: ["reloadPreview"] } } },
   ];
 }

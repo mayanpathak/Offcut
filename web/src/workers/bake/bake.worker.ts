@@ -4,7 +4,10 @@
 // ending is an answer. The jobs come with their prompts; one that is not built
 // yet answers `failed`.
 
+import { OpfsError } from "../../persistence/opfs";
+import { loadCore } from "../../wasm/load-core";
 import type { BakeAnswer, BakeAsk, BakeFailure, BakeResult, BakeSay, Cutter, Look, Tool } from "./bake-protocol";
+import { cutShort, holdOriginals } from "./cut-short";
 import { type OpenCutter, openCutter, Trouble } from "./cutter";
 
 // Set by vite.config.ts from the build's mode, as in `rpc-worker.ts`. It is asked here by name and not taken from
@@ -33,7 +36,27 @@ export async function cutterFor(tool: Tool, cutter: Cutter, signal: AbortSignal)
   return openCutter(tool, cutter, { signal, onBytes: (done) => scope.postMessage({ type: "progress", stage: "download", done, total: tool.bytes }) });
 }
 
+/** Step 1 alone (P573's checks). */
+async function cut({ tool, parts, cuts, cutter, intoCut }: Extract<BakeAsk, { job: "cut" }>): Promise<BakeResult> {
+  const letGo = await holdOriginals(parts);
+  try {
+    const core = await loadCore();
+    const open = await cutterFor(tool, cutter, stop.signal);
+    try {
+      const made = await cutShort(core, open, { parts, cuts, cutter, into: intoCut }, { signal: stop.signal, onProgress: (done, total) => scope.postMessage({ type: "progress", stage: "cut", done, total }) }); // prettier-ignore
+      return { job: "cut", cut: made };
+    } finally {
+      open.close();
+    }
+  } finally {
+    letGo();
+  }
+}
+
 function run(ask: BakeAsk): Promise<BakeResult | Look> {
+  if (ask.job === "cut") {
+    return cut(ask);
+  }
   return Promise.reject(new Trouble("failed", `${ask.job} is not built`));
 }
 
@@ -69,7 +92,15 @@ async function devCut({ tool, cutter, picture, times, loseAt }: DevCut): Promise
   }
 }
 
-const whyOf = (thrown: unknown): BakeFailure => (stop.signal.aborted ? "cancelled" : thrown instanceof Trouble ? thrown.why : "failed");
+function whyOf(thrown: unknown): BakeFailure {
+  if (stop.signal.aborted) {
+    return "cancelled";
+  }
+  if (thrown instanceof OpfsError && thrown.kind === "quota") {
+    return "no_room";
+  }
+  return thrown instanceof Trouble ? thrown.why : "failed";
+}
 
 scope.addEventListener("message", ({ data }) => {
   const failed = (thrown: unknown): void => scope.postMessage({ type: "failed", why: whyOf(thrown) });

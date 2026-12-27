@@ -319,10 +319,10 @@ function dropGlow(size: number): (cutout: Uint8Array, picture: Uint32Array, seen
 
 export type Repair = {
   /**
-   * The next frame of the part: its small cutout and its small picture (RGBA), both `w` x `h`. Answers the blurred
-   * picture and where the person is (loose patches out, 4 pixels wider): the camera's shift is measured beside it.
+   * The next frame of the part: its small cutout and its small picture (`blurred`; it is kept), both `w` x `h`.
+   * Answers where the person is (loose patches out, 4 pixels wider): the camera's shift is measured beside it.
    */
-  push: (cutout: Uint8Array, picture: Uint8ClampedArray | Uint8Array) => { picture: Uint32Array; near: Bits };
+  push: (cutout: Uint8Array, picture: Uint32Array) => Bits;
   /** The part has ended: what is held goes out. */
   end: () => void;
   /** How many small planes are held. */
@@ -404,7 +404,7 @@ export function openRepair(w: number, h: number, onPlane: (plane: Uint8Array) =>
   };
 
   return {
-    push: (cutout, rgba) => {
+    push: (cutout, picture) => {
       const near = widen(bigPatches(over(cutout, w, h, PATCH_OVER), PATCH_SHARE), NEAR);
       const seen = new Uint8Array(size);
       for (let y = 0; y < h; y += 1) {
@@ -416,7 +416,6 @@ export function openRepair(w: number, h: number, onPlane: (plane: Uint8Array) =>
           }
         }
       }
-      const picture = blurred(rgba, w, h);
       withoutGlow(cutout, picture, seen);
       held.push({ seen, near, picture });
       if (held.length === 2 * BLOCK) {
@@ -424,7 +423,7 @@ export function openRepair(w: number, h: number, onPlane: (plane: Uint8Array) =>
         held.splice(0, BLOCK);
         first += BLOCK;
       }
-      return { picture, near };
+      return near;
     },
     end: () => {
       // At most two blocks are left; the second one's look back goes on where the first one's ended.

@@ -62,7 +62,12 @@ What it gave: the rule of plan §8 (aim 22%, never over 35%).
 
 | Clip | (a) mean | (a) share, middle / worst | Time shift | (b) person / wall / edge |
 |---|---|---|---|---|
-| | | | | |
+| 2 (tall, 192 pictures) | 0.0007 | 0.002% / 0.814% | none: 192 of 192 at their own time | P576 |
+| 6 (wide, 200) | 0.0001 | 0.000% / 0.068% | none: 200 of 200 | P576 |
+| 9 (full range, 120) | 0.0006 | 0.001% / 0.062% | none: 120 of 120 | P576 |
+| The turned one (240) | against the same video stored upright | | none: own time 0.029, one picture off 0.143 (line error at the edge) | |
+
+**(a), P573, 2026-12-27: passes** (matte at 4 Mb/s; at 2 and 8 Mb/s too, see TE-88). The time match is read on the matte alone. With the repair planes on it, 7 pictures of clip 2 fit a neighbour better: a patch is closed a picture sooner or later than in the reference; nothing is shifted. The turned one has no reference of its own: its file starts 24 pictures earlier than clip 2, so it was compared with the same video stored upright; the two differ only in a leaf, the laptop and the table.
 
 ## TE-88 — The bitrates (P573, P576, P579)
 
@@ -76,7 +81,11 @@ What it gave: the rule of plan §8 (aim 22%, never over 35%).
 
 | Rate | Clip 2 | Clip 6 | Clip 9 | MB a minute |
 |---|---|---|---|---|
-| | | | | |
+| Matte, 2 Mb/s | 52.2 dB (worst 46.5) | 62.3 | 58.1 | 10.4 / 4.6 / 3.2 |
+| Matte, 4 Mb/s | 55.9 (52.0) | 62.7 | 60.3 | 19.7 / 5.6 / 4.5 |
+| Matte, 8 Mb/s | 56.4 (54.3) | 62.7 | 61.6 | 25.4 / 5.5 / 5.1 |
+
+**First half, P573, 2026-12-27.** PSNR of the matte against the cutout before it was encoded, middle picture; sizes at 25 pictures a second. The hardware encoder took all of them (`avc1.640028`). TE-87 (a) passes at all three, so **2 Mb/s is taken** (by area, for 1920 × 1080). The repair planes add about 10 MB a minute.
 
 ## TE-89 — The clean-up and the passes: right, at what cost, and at which size? (P572, P575, P576)
 
@@ -94,6 +103,7 @@ What it gave: the rule of plan §8 (aim 22%, never over 35%).
 |---|---|
 | The clean-up (P572, d1, Node) | 7.5 to 8.7: over the line of 4 (U) |
 | The camera's shift and the jump (P572, d1, Node) | 6.5 to 7.4 |
+| The whole cut of a short: cut, clean-up, shift, encoder, both files (P573, d1, Chrome) | 146 to 153 on the quiet computer, taking turns with the cutter alone (113 to 128); 150 to 165 busy; 135 at best. The plan expected 118 to 135 |
 
 **First half, P572, 2026-12-27.** Planes against `clean-60.py`, worst frame: clip 2 0.593%, clip 4 0.815%, clip 5 0.996%, clip 6 0.336%; loose patches the same everywhere. Clip 5's sweep, frame by frame: no solid trail, once the cutter's afterglow is left out (D-1218); before it a patch of wall stayed for about five frames, as in the approved script (then 0.235, 0.037, 0.282 and 0.117%). **Passes.**
 

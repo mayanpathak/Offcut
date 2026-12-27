@@ -16,18 +16,19 @@ type Box = { x0: number; y0: number; x1: number; y1: number; colour?: Rgb; value
 const WALL: Rgb = [90, 100, 110];
 const SHIRT: Rgb = [200, 60, 40];
 const SKIN: Rgb = [220, 170, 140];
+/** The four bytes of a pixel in one number. */
+const packed = ([r, g, b]: Rgb): number => (255 * 2 ** 24 + (b << 16) + (g << 8) + r) >>> 0;
 function draw(boxes: readonly Box[], wall: Rgb = WALL): Frame {
   const cutout = new Uint8Array(W * H);
   const picture = new Uint8ClampedArray(W * H * 4);
-  for (let i = 0; i < W * H; i += 1) {
-    picture.set([...wall, 255], i * 4);
-  }
+  const pixels = new Uint32Array(picture.buffer);
+  pixels.fill(packed(wall));
   for (const { x0, y0, x1, y1, colour, value } of boxes) {
     for (let y = Math.max(0, y0); y < Math.min(H, y1); y += 1) {
       for (let x = Math.max(0, x0); x < Math.min(W, x1); x += 1) {
         const i = y * W + x;
         if (colour !== undefined) {
-          picture.set([...colour, 255], i * 4);
+          pixels[i] = packed(colour);
         }
         if (value !== undefined) {
           cutout[i] = value;
@@ -50,7 +51,7 @@ function run(frames: readonly Frame[]): { planes: Uint8Array[]; most: number; ou
   });
   for (const { cutout, picture } of frames) {
     n += 1;
-    repair.push(cutout, picture);
+    repair.push(cutout, blurred(picture, W, H));
     most = Math.max(most, repair.held());
   }
   repair.end();
