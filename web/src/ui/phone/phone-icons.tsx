@@ -23,6 +23,7 @@ export const RedoIcon = ({ size = 24 }: IconProps) => <Shape size={size} d="M648
 export const CheckIcon = ({ size = 24 }: IconProps) => <Shape size={size} d="m382-354 339-339q12-12 28-12t28 12q12 12 12 28.5T777-636L410-268q-12 12-28 12t-28-12L182-440q-12-12-11.5-28.5T183-497q12-12 28.5-12t28.5 12l142 143Z" />;
 export const ChevronIcon = ({ size = 24 }: IconProps) => <Shape size={size} d="M504-480 348-636q-11-11-11-28t11-28q11-11 28-11t28 11l184 184q6 6 8.5 13t2.5 15q0 8-2.5 15t-8.5 13L404-268q-11 11-28 11t-28-11q-11-11-11-28t11-28l156-156Z" />;
 export const CloseIcon = ({ size = 24 }: IconProps) => <Shape size={size} d="M480-424 284-228q-11 11-28 11t-28-11q-11-11-11-28t11-28l196-196-196-196q-11-11-11-28t11-28q11-11 28-11t28 11l196 196 196-196q11-11 28-11t28 11q11 11 11 28t-11 28L536-480l196 196q11 11 11 28t-11 28q-11 11-28 11t-28-11L480-424Z" />;
+export const AddIcon = ({ size = 24 }: IconProps) => <Shape size={size} d="M440-440H240q-17 0-28.5-11.5T200-480q0-17 11.5-28.5T240-520h200v-200q0-17 11.5-28.5T480-760q17 0 28.5 11.5T520-720v200h200q17 0 28.5 11.5T760-480q0 17-11.5 28.5T720-440H520v200q0 17-11.5 28.5T480-200q-17 0-28.5-11.5T440-240v-200Z" />;
 
 /** The five tabs, each as it stands and as it stands chosen. */
 const TABS = {

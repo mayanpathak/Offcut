@@ -80,6 +80,12 @@ export const phoneWords = {
     next: "Next word",
     done: "Done",
   },
+  /** §12.3a ★: B-roll in front. */
+  broll: {
+    button: "B-roll",
+    /** Said after a tap on the end card (D-1245): it has no room on the button. */
+    endCard: "Move back into the video.",
+  },
   /** §9.3: the list of tracks; the brand (P488b). */
   style: { close: "Close the list", closeBrand: "Close your brand" },
   /** §12.3. */

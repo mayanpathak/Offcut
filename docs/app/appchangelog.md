@@ -881,3 +881,16 @@ The founder's yes from B4. "Stop" in the first seconds of an export took 6 to 10
 **A computer:** nothing. The styles stand under the phone's mark, the words are laid over by a phone's boot alone.
 
 **Tests.** New: 3 (`stay-open`); with the six older files around it 60 pass. Type check and linter clean; `gate: ok`. **Real calls:** none.
+
+## Entry 55 - 2026-12-28 - P497: The button and the watched moment
+
+**"Here" is the word being said right now.** `usecases/broll-at-time.ts` stops the video, takes the last played word that began (the first one before any did), and hands it to today's `brollHere`, which offers that word's part of its sentence. `PhoneBrollButton.tsx` is a plus and the word "B-roll"; it is put into its place under the video in P498.
+
+- **Every tap has an answer (D-1245):** the picker, or a message: one of the six reasons, "Move back into the video." on the end card, "That did not work. Try again." when nobody can say now. During an export it is off, with the reason the other controls give. Two quick taps are one.
+- **Cut words are passed over,** hidden ones are not: a hidden word is a moment of the video.
+- **Before the first word** the first clause is taken, as the plan says. With an opening title that is often "Too close to the start."; looked at in P498.
+- **Words ★ for CP B:** "B-roll"; "Move back into the video."
+
+**A computer:** nothing; no file it loads was changed. No closed file was touched.
+
+**Tests.** New: 33 (22 for the moment, 11 for the button); the copy's word scan passes. Type check and linter clean; `gate: ok`. **Real calls:** none.

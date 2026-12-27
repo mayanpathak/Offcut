@@ -1160,6 +1160,8 @@ offcut/
 │   │   │   ├── edit-broll.test.ts
 │   │   │   ├── plan-broll.ts          (V6.8, P405; v6.8implementation §6.6, D-868, D-871 to D-873, D-880) the B-roll ask on the AI plan's request: the person's own labelled clips under aliases, stock with `stock_broll`; the answer's rows to the AI's B-rolls and suggestions; withAiBroll keeps the person's rows; reached by a dynamic import behind `layers`
 │   │   │   ├── broll-ask.ts           (V6.8, P408; experiments.md TE-62) `ASK_BROLL`: whether the page asks the AI for B-roll; off in this release, as TE-62 failed twice
+│   │   │   ├── broll-at-time.test.ts       (App, P497) which word is meant: in a word, a gap, before the first, in a cut, in a hold, on the end card
+│   │   │   ├── broll-at-time.ts            (App, P497; D-1022, D-1245) `brollAtWatch`: stops the video, finds the word being said, then today's `brollHere`
 │   │   │   ├── plan-broll.test.ts     (P405) planForLook against a fake server: all accepted, `broll` refused, `broll` and music refused, the catalog too; today's body without a labelled clip
 │   │   │   ├── plan-broll-steps.test.ts  (P405) the pipeline after choosePlan: a new short, one in the background, one prepared again, the rules' plan, a stored plan
 │   │   │   ├── regenerate-broll.test.ts  (P406) "Regenerate plan" and the late plan with the AI's B-rolls: swaps and keeps, saved before the scene, a failed save, a failed scene after the save, an edit made meanwhile, undo, at once and by the button
@@ -1582,6 +1584,7 @@ offcut/
 │   │       │   ├── PhoneTabs.tsx           (App, P474) the tabs on the sheet's edge
 │   │       │   ├── PhoneStyle.tsx              (App, P485, P486) the Style tab: the chosen card in sight, the surface of the track list
 │   │       │   ├── PhoneBrand.tsx              (App, P488b; D-1096) the row "Your brand" and the top of its surface
+│   │       │   ├── PhoneBrollButton.tsx        (App, P497; D-1021) "B-roll" under the video: the picker for the words being said, or a message that says why not
 │   │       │   ├── PhoneVisuals.tsx            (App, P487; D-1034, D-1077) the Visuals tab: the question before a new plan
 │   │       │   ├── PhoneAppBar.tsx         (App, P474; P475) back, whether the work is saved, Export
 │   │       │   ├── PhoneExportButton.tsx   (App, P474; plan §21) Export with its blockers, its counter and its gates, as sheets
@@ -1601,6 +1604,7 @@ offcut/
 │   │       │   ├── phone-says.test.ts          (App, P489) messages: said once, over sheets and buttons, sign-in
 │   │       │   ├── phone-brand.test.ts         (App, P488b) the row, its ways out, the bar's line on Free
 │   │       │   ├── phone-account.test.ts       (App, P491) every state of the account, one read, and the visit without phone screens
+│   │       │   ├── phone-broll-button.test.ts  (App, P497) every tap on "B-roll" has an answer; two quick taps are one; off during an export, with the reason
 │   │       │   ├── phone-chrome.test.ts        (App, P491) the page's name; back by the bar and by Android, also from a page opened directly
 │   │       │   ├── phone-batch-prices.test.ts  (App, P492) a finished batch with shorts left out for the month's limit: no offer on a phone
 │   │       │   ├── phone-preview-touch.test.ts  (App, P484) hit rules, snaps, one change a drag, what drops it

@@ -28,6 +28,15 @@ export function phonePolicies(to, fromFile) {
     // P478: the export's screen keeps the phone awake and opens Android's share sheet, both from the page (D-1038, D-999).
     { from: fromFile("ui", "phone/PhoneExport.tsx", "phone/phone-export.test.ts"), allow: [{ to: to("platform", "phone-share.ts") }, { to: to("platform", "phone.ts"), dependency: { specifiers: ["upright720Only"] } }, { to: to("platform", "wake-lock.ts"), dependency: { specifiers: ["holdAwake"] } }] },
     { from: fromFile("ui", "phone/PhoneExportButton.tsx"), allow: { to: to("platform", "phone.ts"), dependency: { specifiers: ["upright720Only"] } } },
+    // P497: "B-roll" at the moment being watched is today's "Add B-roll here" on its word (D-1022).
+    {
+      from: fromFile("usecases", "broll-at-time.ts", "broll-at-time.test.ts"),
+      allow: [
+        { to: to("usecases", "control-preview.ts"), dependency: { specifiers: ["pause"] } },
+        { to: to("usecases", "edit-broll.ts"), dependency: { specifiers: ["brollHere"] } },
+        { to: to("usecases", "replace-all.ts"), dependency: { specifiers: ["wordAt"] } },
+      ],
+    },
     // P472: the way back from the mail's link asks whether another window has the video.
     {
       from: fromFile("usecases", "phone-signin-return.ts"),

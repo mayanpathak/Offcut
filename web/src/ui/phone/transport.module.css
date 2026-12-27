@@ -122,3 +122,10 @@
   flex: none;
   width: 72px;
 }
+
+/* B-roll's button fills its place; drawn 40 high, 48 for a finger, as every small button. */
+.place button {
+  width: 100%;
+  padding: 0;
+  white-space: nowrap;
+}
