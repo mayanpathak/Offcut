@@ -29,7 +29,7 @@ const DECODED_AHEAD = 3;
 const ENCODE_QUEUE_MAX = 3;
 /** Looked at again this soon while the worker is busy. */
 const BUSY_STEP_MS = 40;
-/** Busy for longer than this: the video hardware is given back until the worker is free again. */
+/** Busy for longer than this, an export most of all: the decoder, the encoder and the canvas are given back until the worker is free again. */
 const LET_GO_MS = 300;
 /** Nothing came from the decoder in this time: looked at again. */
 const NO_PICTURE_MS = 250;
@@ -131,11 +131,20 @@ export class SmallCopy {
     let canvas: OffscreenCanvas | undefined;
     let lastUs = Number.NEGATIVE_INFINITY;
     let count = 0;
-    const letGo = (): void => {
+    const letGo = async (): Promise<void> => {
       decoder?.close();
       decoder = undefined;
       for (const frame of got.splice(0)) {
         frame.close();
+      }
+      canvas = undefined;
+      const ended = encoder;
+      encoder = undefined;
+      // The encoder that comes after it starts with a picture of its own.
+      count = 0;
+      if (ended !== undefined && ended.state !== "closed") {
+        await ended.flush().catch(() => undefined);
+        ended.close();
       }
     };
     const begin = (): FrameDecoder => {
@@ -171,7 +180,7 @@ export class SmallCopy {
         if (this.#busy()) {
           busySince ??= performance.now();
           if (performance.now() - busySince > LET_GO_MS) {
-            letGo();
+            await letGo();
           }
           await wait(BUSY_STEP_MS);
           continue;
@@ -226,11 +235,7 @@ export class SmallCopy {
         await wait(0);
       }
     } finally {
-      letGo();
-      if (encoder !== undefined && encoder.state !== "closed") {
-        await encoder.flush().catch(() => undefined);
-        encoder.close();
-      }
+      await letGo();
     }
   }
 

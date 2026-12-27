@@ -443,3 +443,13 @@ The founder accepts up to 3,200 MB in the last row (2026-12-27).
 | The captions dragged on the video | they follow, and stay at the new height |
 | The 11 style cards | their pictures are there within 0.9 s of the tap on Style |
 | A brand colour | Android's own colour window opens over the brand surface; back closes the window alone, a second back the surface |
+
+### B5: two 90-second videos made and exported in one page, with the small copy and without (2026-12-27; the same phone)
+
+| Build | First export: seconds, most memory | Second export: seconds, most memory | Largest free block before the second |
+|---|---|---|---|
+| With the copy, as first committed | 194, 3,100 MB | 200, 3,256 MB | 240 MB |
+| With the copy, its encoder given back during an export (kept) | 190, 3,101 MB | 201, 3,244 MB | 240 MB |
+| The same build, no copy made | 198, 3,059 MB | 202, 3,140 MB | 240 MB |
+
+All six exports were finished; no crash. The copy costs about 100 MB in this case. The founder accepts up to 3,250 MB for it (2026-12-27). Another try had the phone's screen turned off as it began: on the hidden page the export stood at "Getting ready" for the six minutes it was watched.

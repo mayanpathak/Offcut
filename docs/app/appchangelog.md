@@ -720,3 +720,15 @@ The founder's yes from B4. "Stop" in the first seconds of an export took 6 to 10
 **A computer:** nothing.
 
 **Tests.** No new ones; `phone.spec.ts` passes on the new build; `gate: ok`. **Real calls:** none. **Memory:** with `te73-90s` on this build, 8 openings with an export begun: no crash, 3,082 MB at the highest (the line is 3,200); 3 exports after a reload: 3 of 3 got past the mix. **Owed:** two whole exports in one page. The phone's screen was turned off and locked as that check began; its export stood at "Getting ready" for the six minutes it was watched, on a hidden page. What such an export does once the phone is unlocked was not seen.
+
+## Entry 47 - 2026-12-27 - B5: the small copy gives back its encoder during an export; B5 closes
+
+- **While an export runs, the copying holds nothing** but the pictures it has written: its decoder, encoder and canvas are given back after 300 ms, and made again when the phone is free. Before, the encoder and canvas stayed.
+- **Memory,** two 90-second videos made and exported in one page: 3,244 MB at the highest, 3,140 without the copy. All exports were finished, as fast as before. The founder accepts up to 3,250 MB for this case (3,200 before).
+- **The founder watched the video play on their phone: "Smooth now".** That closes what they named after B3 and B4.
+
+**Owed after B5:** an export while the phone is locked and unlocked again (a locked one stood still); the 3-second pause in some openings; a real HDR clip; the parts of a short (B8).
+
+**A computer:** nothing.
+
+**Tests.** `phone-copy` (8) now also checks that the encoder is given back and that no picture is lost over a pause; the workers' 442 pass; `phone.spec.ts` passes; `gate: ok`. **Real calls in B5:** none.

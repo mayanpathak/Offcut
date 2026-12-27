@@ -4574,7 +4574,7 @@ Memory and GPU objects are the scarce resources: the minimum supported device re
 | `EncodedVideoChunk` / `EncodedAudioChunk` | Copied into the muxer immediately; not retained | `encoders.ts` |
 | `VideoEncoder` queue | Feed only while `encodeQueueSize <= 4` | `export-loop.ts` |
 | `VideoDecoder` / `AudioDecoder` | One of each per worker; closed on session close, cancel and failure | `video-source.ts`, `audio-decode.ts` |
-| A phone's small copy of the clip (App, D-1099) | Its own frames are closed by it and are not in the preview's count; its decoder is given back when the worker has been busy for 300 ms, and it stops at 40 MB; forgotten at session close | `phone-copy.ts` |
+| A phone's small copy of the clip (App, D-1099) | Its own frames are closed by it and are not in the preview's count; its decoder, encoder and canvas are given back when the worker has been busy for 300 ms, and it stops at 40 MB; forgotten at session close | `phone-copy.ts` |
 | ASR session | Loaded for the ASR stage only; disposed before the render session opens | `asr.worker` |
 | wgpu device, Vello renderer, textures | One device per `RenderSession`; overlay and target textures reallocated only on resize | `RenderSession` |
 | PCM buffers | Transferred between threads, never copied; `pcm16` dropped after ASR; `pcm48` dropped after `runChain` | producing worker → main → consuming worker |

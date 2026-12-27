@@ -21,6 +21,7 @@ const copies: Copy[] = [];
 let transfer = "bt709";
 let vp8Decodes = true;
 const decoders: Decoder[] = [];
+const encoders: Encoder[] = [];
 
 class Frame {
   readonly timestamp: number;
@@ -87,7 +88,9 @@ class Encoder {
   static readonly isConfigSupported = (config: VideoEncoderConfig) => Promise.resolve({ supported: true, config });
   state = "unconfigured";
   encodeQueueSize = 0;
-  constructor(readonly init: { output: (chunk: unknown, meta?: unknown) => void }) {}
+  constructor(readonly init: { output: (chunk: unknown, meta?: unknown) => void }) {
+    encoders.push(this);
+  }
   configure(): void {
     this.state = "configured";
   }
@@ -142,6 +145,7 @@ beforeEach(() => {
   transfer = "bt709";
   vp8Decodes = true;
   decoders.length = 0;
+  encoders.length = 0;
   liveFrames.count = 0;
   vi.stubGlobal("VideoDecoder", Decoder);
   vi.stubGlobal("VideoEncoder", Encoder);
@@ -210,7 +214,7 @@ describe("a play on a phone", () => {
   it("goes over to the clip itself where the copy ends, which is made ready before", async () => {
     let busy = false;
     const { copy, own, media, read } = copied(200, () => busy);
-    await vi.waitFor(() => expect(read.length).toBeGreaterThan(60));
+    await vi.waitFor(() => { expect(read.length).toBeGreaterThan(90); }, { timeout: 4_000 });
     busy = true;
     const { length } = read;
     const play = copy.play(own, media);
@@ -245,22 +249,28 @@ describe("a play on a phone", () => {
 });
 
 describe("the copying", () => {
-  it("reads nothing while the worker is busy, gives the video hardware back, and goes on where it was", async () => {
+  it("reads nothing while the worker is busy, gives back what it holds, and goes on where it was", async () => {
     let busy = false;
     const { copy, own, media, read } = copied(90, () => busy);
     await vi.waitFor(() => expect(read.length).toBeGreaterThan(20));
     busy = true;
     const { length } = read;
     await vi.waitFor(() => expect(decoders.every((d) => d.state !== "configured")).toBe(true));
+    await vi.waitFor(() => expect(encoders.map((e) => e.state)).toEqual(["closed"]));
     expect([read.length, openFrames]).toEqual([length, 0]);
     busy = false;
     await vi.waitFor(() => expect(read.at(-1)).toBe(89));
-    // Every picture is in it once, those from before the wait and those from after.
+    // Every picture is in it once, across the wait.
     await vi.waitFor(() => expect(openFrames).toBe(0));
     decoders.length = 0;
     const whole = copy.play(own, media);
-    await shown(whole?.source, at(88), (f) => f.small);
-    expect(decoders[0]?.fed.slice(0, 3)).toEqual([60, 61, 62].map((n) => n * FRAME_US));
+    // Read from its first keyframe on, over the place where the worker was busy.
+    for (let n = 0; n < 89; n += 1) {
+      await shown(whole?.source, at(n), (f) => f.small && f.timestamp === n * FRAME_US);
+    }
+    const fed = (decoders[0]?.fed ?? []).map((us) => Math.round(us / FRAME_US));
+    expect(fed.length).toBeGreaterThan(1);
+    expect(fed).toEqual(fed.map((_, i) => (fed[0] ?? 0) + i));
     whole?.close();
     own.close();
   });
