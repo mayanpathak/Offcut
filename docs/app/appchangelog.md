@@ -590,3 +590,14 @@ The founder's yes from B4. "Stop" in the first seconds of an export took 6 to 10
 **A computer:** the same page as before. `PreviewGestures.tsx` returns nothing on a phone only (one line and its import); `PreviewPlayer.tsx` mounts the phone's layer on a phone only, from a chunk of its own.
 
 **Tests.** New: 13 (`phone-preview-touch`): the hit rules, 7 and 8 px, the snap at 15 px and not at 19, the ends, one stored change a drag, what drops it, and that the mouse's layer is there on a computer. The controls' tests (P480) tap through the new layer. In real Chrome as an emulated phone (`b5-shots.mjs touch`): an upright clip at 360 and 412 px and a wide one; the page does not scroll under a drag. Type check and linter clean; `gate: ok`. **Real calls:** none. **Owed on the real phone:** a drag by a real finger, and the keyboard after a tap on a word of the video.
+
+## Entry 38 - 2026-12-27 - P485: Style
+
+**The chosen style is always in sight** (`PhoneStyle.tsx`). The styles stand in one row that is pushed sideways (B3's look, AP-25), so the seventh of eleven could be chosen and not seen. The row brings the chosen card to its middle when the tab opens, and glides there after a tap or an Undo; without movement where the phone asks for less.
+
+- **The cards, the progress bar, the numbers, voice cleanup and motion** are today's panels in B3's rules. Each was tried by touch: the video changes with it, and Undo takes it back.
+- **Differs from the plan's words:** cards in one row, not two in a row (AP-25 came after it). The Style tab has no popover, so there was no list to turn into a sheet; the one it has, the tracks, is P486's.
+
+**A computer:** nothing. Phone files only.
+
+**Tests.** New: 1 (`phone-panels`): the row's place at once, then by a glide, and only when the style changes. In real Chrome as an emulated phone at 360 and 412 px (`b5-shots.mjs style`). **Real calls:** none. **Owed on the real phone:** how long the eleven live cards take there; they are drawn only while the video stands still.

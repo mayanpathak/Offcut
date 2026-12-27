@@ -14,18 +14,17 @@ import { useClipStore } from "../../state/clip-store";
 import { type Tab, useUiStore } from "../../state/ui-store";
 import { CaptionEditor } from "../components/CaptionEditor";
 import { CutsList } from "../components/CutsList";
-import { EnhancePanel } from "../components/EnhancePanel";
 import { ErrorPanel, readyContext } from "../components/ErrorPanel";
 import { FramingPanel } from "../components/FramingPanel";
 import { LatePlanTrigger } from "../components/LatePlan";
 import { PartsList } from "../components/PartsList";
 import { PlanItemList } from "../components/PlanItemList";
-import { StylePanel } from "../components/StylePanel";
 import { TextExtrasPanel } from "../components/TextExtrasPanel";
 import { BottomSheet, type Detent } from "./BottomSheet";
 import styles from "./editor.module.css";
 import { PhoneAppBar } from "./PhoneAppBar";
 import { KeptShort } from "./PhoneExportButton";
+import { PhoneStyle } from "./PhoneStyle";
 import { PhoneTabs, TAB_PANEL_ID } from "./PhoneTabs";
 import { PhoneTransport } from "./PhoneTransport";
 import { PhoneVideo } from "./PhoneVideo";
@@ -34,7 +33,7 @@ import { useRest } from "./use-rest";
 
 const PANELS: Readonly<Record<Tab, () => ReactNode>> = {
   captions: () => <CaptionEditor />,
-  style: () => <><StylePanel />{FEATURES.motion ? <EnhancePanel /> : null}</>,
+  style: () => <PhoneStyle />,
   visuals: () => <><PlanItemList /><TextExtrasPanel /></>,
   framing: () => <FramingPanel />,
   cuts: () => <><PartsList /><CutsList /></>,

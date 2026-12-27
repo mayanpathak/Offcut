@@ -1569,6 +1569,7 @@ offcut/
 │   │       │   ├── PhoneSays.tsx           (App, P473; §9.8) the live region, the toasts and the sign-in they open, for the phone's screens
 │   │       │   ├── PhoneEditor.tsx         (App, P474; §8.4) the editor: the video above, two rows, the sheet with the five tabs and today's panels
 │   │       │   ├── PhoneTabs.tsx           (App, P474) the tabs on the sheet's edge
+│   │       │   ├── PhoneStyle.tsx              (App, P485, P486) the Style tab: the chosen card in sight, the surface of the track list
 │   │       │   ├── PhoneAppBar.tsx         (App, P474; P475) back, whether the work is saved, Export
 │   │       │   ├── PhoneExportButton.tsx   (App, P474; plan §21) Export with its blockers, its counter and its gates, as sheets
 │   │       │   ├── PhoneTransport.tsx          (App, P480; §8.4, D-1080) the two rows under the video: the times and the scrub bar; play, one frame back and forward, undo, redo, the B-roll button's place
@@ -1581,6 +1582,7 @@ offcut/
 │   │       │   ├── phone-editor.test.ts    (App, P474) one canvas through every tab, the notices, Export's gates
 │   │       │   ├── phone-work.test.ts      (App, P473) every state and its ways on
 │   │       │   ├── phone-word.test.ts          (App, P483) each button's edit and toast equal to the desktop's key; leaving changes nothing
+│   │       │   ├── phone-panels.test.ts        (App, P485 to P487) what the phone adds around the reused panels
 │   │       │   ├── phone-preview-touch.test.ts  (App, P484) hit rules, snaps, one change a drag, what drops it
 │   │       │   ├── phone-export.test.ts        (App, P478) every state, the wake lock, back, Share and Save from the tap
 │   │       │   ├── phone-doors.test.ts         (App, P479) the five starts of an export, each ends on the ready screen; the used-up limit

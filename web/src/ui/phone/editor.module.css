@@ -227,7 +227,8 @@
 }
 
 /* The tab above has said it already. */
-.panel:not([data-tab="framing"]) > section:first-child > h2 {
+.panel:not([data-tab="framing"]) > section:first-child > h2,
+.panel > div:first-child > section:first-child > h2 {
   position: absolute;
   width: 1px;
   height: 1px;

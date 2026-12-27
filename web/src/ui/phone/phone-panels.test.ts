@@ -1,0 +1,52 @@
+// @vitest-environment jsdom
+// App (docs/app P485): what the phone adds around today's panels: the chosen style is brought into sight.
+import { act, createElement } from "react";
+import { createRoot, type Root } from "react-dom/client";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+
+vi.mock("../../config/features", () => ({ FEATURES: { ai_plan: true, finished_look: true, motion: false, layers: false, cuts: false } }));
+vi.mock("../../usecases/style-thumbnails", async (real) => ({ ...(await real<object>()), refreshThumbnails: vi.fn(), forgetThumbnails: vi.fn() }));
+vi.mock("../../workers/pool", () => ({ pool: {}, WorkerCallError: class extends Error {} }));
+
+import { useClipStore } from "../../state/clip-store";
+import { usePreviewStore } from "../../state/preview-store";
+import { PhoneStyle } from "./PhoneStyle";
+
+let root: Root;
+const scrolls: ScrollToOptions[] = [];
+const tick = (ms = 0) => act(async () => { await new Promise((r) => setTimeout(r, ms)); });
+const draw = async (what: () => React.ReactNode) => { act(() => { root.render(createElement(what)); }); await tick(20); };
+
+beforeEach(() => {
+  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+  scrolls.length = 0;
+  vi.stubGlobal("matchMedia", () => ({ matches: false, addEventListener: vi.fn(), removeEventListener: vi.fn() }));
+  Element.prototype.scrollTo = (to?: ScrollToOptions | number) => { if (typeof to === "object") scrolls.push(to); };
+  // The row is 360 wide; each card 76 with 12 between, the first at 16.
+  vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(function box(this: Element) {
+    const li = this.closest("li");
+    const at = li === null ? -1 : [...(li.parentElement?.children ?? [])].indexOf(li);
+    return (at < 0 ? { left: 0, width: 360, top: 0, height: 100 } : { left: 16 + at * 88, width: 76, top: 0, height: 100 }) as DOMRect;
+  });
+  useClipStore.setState({ ...useClipStore.getInitialState(), status: "ready", clipId: "c" as never }, true);
+  usePreviewStore.setState({ ...usePreviewStore.getInitialState(), status: "paused", position: 0 as never }, true);
+  document.body.innerHTML = '<div id="root"></div>';
+  root = createRoot(document.getElementById("root") as HTMLElement);
+});
+afterEach(async () => {
+  act(() => { root.unmount(); });
+  await tick();
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+});
+
+it("the chosen style stands in the middle at once, and glides there when another is chosen", async () => {
+  useClipStore.setState((s) => ({ edit: { ...s.edit, style: "silk" } }));
+  await draw(PhoneStyle);
+  // The eleventh of eleven: 16 + 10 x 88 + 38 - 180.
+  expect(scrolls).toEqual([{ left: 754, behavior: "instant" }]);
+  act(() => { useClipStore.setState((s) => ({ edit: { ...s.edit, style: "bold" } })); });
+  expect(scrolls.at(-1)).toEqual({ left: -38, behavior: "smooth" });
+  act(() => { useClipStore.setState((s) => ({ edit: { ...s.edit, highlight_numbers: !s.edit.highlight_numbers } })); });
+  expect(scrolls).toHaveLength(2);
+});
