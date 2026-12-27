@@ -15074,3 +15074,31 @@ D-1169, D-1170, D-1184, D-1209, §6.2 to §6.4. "Apply"'s first step works on wh
 **Tests.** `cut-short.test.ts` 20, new; `repair.test.ts` 28, its drawing made quicker, no check changed. Type check, linter: clean. `gate: ok`.
 
 **Batch:** B1. Open: nothing.
+
+## Entry 549 - 2026-12-27 - V6.11 P574: The compositor: the wall and the place
+
+D-1185, D-1214, §6.1's `Place`, §7.1, §7.3. The graphics chip draws a person, cut out of the recording, at a given place in front of a new wall. Nothing in the product calls it yet; the edge, the light, the shadow and the grain are P575's.
+
+- **`look-numbers.ts`:** §7.1's and §7.3's numbers by name; where a pixel of the short lies in the recording and in the wall; the old wall's light (the middle value of what is surely room), the new wall's, and from both the gain and the tint. Pure. **The size of the baked picture and its scale are an argument of every function.**
+- **`compositor.ts`, `look.wgsl.ts`:** the wall is filled (3% to spare, cubic), blurred by 4 and kept in linear light, once. A frame is two passes: the person in the recording's own pixels, from the picture, the matte and the clean-up's plane (its two parts scaled up smoothly each by itself); then the join, the person scaled up with the cubic filter or down with the average. What lies under the foot is not read, not even by the filter: it may be the recording's own captions.
+
+**Against the approved script** (`look.py` in a copy whose steps can be switched off, `$KIT/look-ref/`; both on the same pictures; d1, Chrome):
+
+| Case | Flat areas, most of 255 | Whole picture shifted by, px (x, y) | PSNR |
+|---|---|---|---|
+| Drawn figure × 1.25 | 1 | 0.11, 0.02 | 51.2 dB |
+| × 2, not in the middle | 1 | 0.07, 0.01 | 52.0 |
+| × 1.69, cut at row 900 of 1080 | 1 | 0.08, 0.08 | 51.5 |
+| A 4K one × 0.6 (the average) | 1 | 0.11, 0.02 | 51.2 |
+| With a loose patch and a closed hole | 1 | 0.11, 0.02 | 51.2 |
+| A frame of clip 2, 6, 9 | 1, 1, 1 | at most 0.20, 0.06 | 56.6, 52.3, 51.0 |
+
+The line: 2 of 255 on flat areas, half a pixel at edges. The small shift is the wall's: the script rounds its size to whole pixels (**read**). At places where the script rounds its window too, the two lie up to 0.6 px apart, so places were taken where it does not. The person is the same, within 1 of 255, at 1088 × 1920 as at the script's 1080 (**measured**); at 1080 × 1904 the picture was only looked at in numbers (P576 decides).
+
+**As read.** `WallAsk.area`: shares of the filled picture, since §7.3 gives its rows and columns there. "Fewer than 500 pixels" of room: for a picture 1080 on its short side; fewer count in a smaller sample.
+
+**Differences from the plan.** No development hook: the plan names none for this prompt, and its page test runs from the kit.
+
+**Tests.** `look-numbers.test.ts` 19, new. The page test above. Type check, linter: clean. `gate: ok`.
+
+**Batch:** B1. Open: nothing.

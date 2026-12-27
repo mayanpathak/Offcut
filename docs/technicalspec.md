@@ -1373,6 +1373,10 @@ offcut/
 │   │   │   ├── bake/cut-frames.test.ts     (V6.11, P571) once each and in order; where it is set back; every ending
 │   │   │   ├── bake/cut-short.ts           (V6.11, P573; D-1169, D-1170, D-1209) the cut of a whole short: every part a grey video, its repair planes and the camera's shift; `openPictureFile`: an encoder and its file, also for the drawn part; the originals held, never written; before the last part is whole every ending but the good one leaves no file
 │   │   │   ├── bake/cut-short.test.ts      (V6.11, P573) the parts in order under one count; cancel, full disk, a broken or silent encoder; the originals' handles; sizes
+│   │   │   ├── bake/look-numbers.ts        (V6.11, P574; D-1185, D-1214, §7.1, §7.3) the approved look in numbers; pure: where a pixel of the short lies in the recording and in the wall, the old wall's light, the new one's, the wall's gain and tint
+│   │   │   ├── bake/look-numbers.test.ts   (V6.11, P574) the places at both sizes of the baked picture; the lights; the gain's limits; the tint by the old wall's chroma
+│   │   │   ├── bake/look.wgsl.ts           (V6.11, P574) the shaders: the wall filled and blurred, the person cut out, the two joined, in linear light
+│   │   │   ├── bake/compositor.ts          (V6.11, P574; D-1185) the drawing on a graphics device of its own: a wall prepared once, a person at a place; compared with the approved script from the kit
 │   │   │   ├── bake/repair.ts              (V6.11, P572; D-1186, D-1218) the clean-up on small planes: loose patches out, the inside solid where the cutter saw it and the picture did not change, the cutter's afterglow left out; at most 120 planes held
 │   │   │   ├── bake/repair.test.ts         (V6.11, P572) no trail, a cutter that lags, the laptop, gaps, blocks, the picture's edge, black and white planes
 │   │   │   ├── bake/shift.ts               (V6.11, P572; D-1187) how far the camera has moved since the part's first picture, from the wall's detail; the jump
