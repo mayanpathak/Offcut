@@ -39,13 +39,15 @@ export function readyFile(): File | undefined {
 
 /** From a tap: Android puts it in the gallery (TE-76). */
 export function saveToPhone(): void {
-  if (held === undefined) {
-    return;
-  }
-  const url = URL.createObjectURL(held);
+  if (held !== undefined) handToPhone(held);
+}
+
+/** Chrome saves `file` under its name; it may ask where. */
+export function handToPhone(file: File): void {
+  const url = URL.createObjectURL(file);
   const anchor = document.createElement("a");
   anchor.href = url;
-  anchor.download = held.name;
+  anchor.download = file.name;
   document.body.append(anchor);
   anchor.click();
   anchor.remove();

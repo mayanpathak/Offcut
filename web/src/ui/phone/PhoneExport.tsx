@@ -136,10 +136,13 @@ function useTimeLeft(percent: number, rendering: boolean): number | null {
   return shown;
 }
 
-function Working({ onCancel, stopping }: { onCancel: () => void; stopping: boolean }) {
+/** `title`: of kept shorts, which one it is; then it can be stopped at every moment, also between two of them. */
+export function Working({ onCancel, stopping, title }: { onCancel: () => void; stopping: boolean; title?: string }) {
   const status = useExportStore((s) => s.status);
   const music = useExportStore((s) => s.gettingMusic === true);
-  const percent = usePercent();
+  const far = usePercent();
+  // Between two kept shorts the last one's numbers still stand in the store.
+  const percent = exportRunning(status) ? far : 0;
   const left = useTimeLeft(percent, status === "rendering");
   const bar = useRef<HTMLElement>(null);
   // Through a custom property: the page's rules allow no style attribute.
@@ -148,7 +151,7 @@ function Working({ onCancel, stopping }: { onCancel: () => void; stopping: boole
   const stage = stopping ? words.stopping : status === "muxing" || status === "saving" ? words.finishing : music ? soundCopy.export.gettingMusic : begun ? words.making : words.preparing;
   return (
     <>
-      <h1 className={styles.title}>{words.title}</h1>
+      <h1 className={styles.title}>{title ?? words.title}</h1>
       <div className={styles.how}>
         <p className={styles.howLine}><span data-testid="export-stage">{stage}</span><span className={styles.number}>{begun ? messages.export.percent(percent) : ""}</span></p>
         <div className={styles.track} data-waits={begun ? undefined : ""} role="progressbar" aria-label={words.title} aria-valuetext={stage} aria-valuemin={0} aria-valuemax={PERCENT} aria-valuenow={percent} data-testid="export-progress"><i ref={bar} /></div>
@@ -156,7 +159,7 @@ function Working({ onCancel, stopping }: { onCancel: () => void; stopping: boole
       </div>
       <p className={styles.keep} data-foot="">{phoneWords.work.keepOpen}</p>
       <div className={styles.foot}>
-        <Button variant="ghost" busy={stopping} disabled={stopping || !stoppable(status)} onClick={onCancel} data-testid="export-cancel">{messages.cancel.button}</Button>
+        <Button variant="ghost" busy={stopping} disabled={stopping || (title === undefined && !stoppable(status))} onClick={onCancel} data-testid="export-cancel">{messages.cancel.button}</Button>
       </div>
     </>
   );

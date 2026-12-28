@@ -167,8 +167,8 @@ function useHomeWhenEmpty(empty: boolean, appPath: string): void {
     // A page that was loaded again reads its video from the phone first.
     let live = true;
     void restoreSource().finally(() => {
-      const { status, resumable } = useSourceStore.getState();
-      if (live && status === "idle" && resumable === null) goHome();
+      const { status, resumable, sourceId } = useSourceStore.getState();
+      if (live && status === "idle" && resumable === null && sourceId === null) goHome();
     });
     return () => { live = false; };
   }, [empty, goHome]);
@@ -180,13 +180,15 @@ export function PhoneLongPage({ appPath }: { appPath: string }) {
   const failure = useSourceStore((s) => s.failure);
   const paused = useSourceStore((s) => s.paused);
   const resumable = useSourceStore((s) => s.resumable !== null);
+  const known = useSourceStore((s) => s.sourceId !== null);
   const signedIn = useAuthStore((s) => s.status === "signed_in");
   const noShort = useShortsStore((s) => s.rows.length === 0);
   const [signingIn, setSigningIn] = useState(false);
   const signIn = (): void => { setSigningIn(true); };
 
   useAwakeForMore();
-  useHomeWhenEmpty(status === "idle" && !resumable, appPath);
+  // `resumeSource()` lets go of `resumable` a moment before the stage is set: the video is known by its id then.
+  useHomeWhenEmpty(status === "idle" && !resumable && !known, appPath);
   // "Continue" was tapped on Home: the video goes on, and is not asked about a second time.
   useEffect(() => { void resumeSource(); }, []);
 

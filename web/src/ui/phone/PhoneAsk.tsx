@@ -20,10 +20,11 @@ export function PhoneTell({ open, title, body, close, onClose }: { open: boolean
   );
 }
 
-export type Question = "startOver" | "leaveList" | "stopExport" | "newPlan" | "lastExport";
+export type Question = "startOver" | "leaveList" | "stopExport" | "stopKept" | "newPlan" | "lastExport";
 
-export function PhoneAsk({ question, open, onYes, onNo }: { question: Question; open: boolean; onYes: () => void; onNo: () => void }) {
-  const words = phoneWords.ask[question];
+/** `says`: its own title and body, where they count something. */
+export function PhoneAsk({ question, says, open, onYes, onNo }: { question: Question; says?: { title: string; body: string }; open: boolean; onYes: () => void; onNo: () => void }) {
+  const words = { ...phoneWords.ask[question], ...says };
   return (
     <ModalSheet open={open} onClose={onNo} label={words.title} data-testid="phone-ask">
       <div className={styles.ask}>

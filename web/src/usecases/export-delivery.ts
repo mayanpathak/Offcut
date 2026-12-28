@@ -69,3 +69,17 @@ export function downloadWaiting(): boolean {
 export function isWaiting(): boolean {
   return waiting !== null;
 }
+
+// App (P507, D-1056): a phone shares the waiting file or saves it its own way, so it needs the file and the way on.
+
+/** The file that waits, under the name it is saved with; `null` when none waits. */
+export function waitingFile(): File | null {
+  return waiting === null ? null : new File([waiting.file], waiting.name, { type: "video/mp4" });
+}
+
+/** The batch goes on, and nothing is downloaded here. */
+export function letGoWaiting(): void {
+  const held = waiting;
+  waiting = null;
+  held?.resolve();
+}

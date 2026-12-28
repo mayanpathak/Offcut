@@ -1023,6 +1023,7 @@ offcut/
 │   │   │   ├── wake-lock.ts           (V6.1) the screen wake lock and the title while a long source works (D-418)
 │   │   │   ├── save-folder.ts         (V6.4) chooseFolder (showDirectoryPicker, feature-detected: Chrome and Edge, PS §9.3), saveInto; a cancel or refusal is no folder (v6.4implementation D-590, P265)
 │   │   │   ├── save-folder.test.ts    (V6.4) no picker, chosen, cancelled or refused, a write closed, a failed write aborted
+│   │   │   ├── save-folder.phone.test.ts   (App, P507) no folder on a phone, the folder as before on a computer
 │   │   │   └── broadcast.ts           BroadcastChannel "offcut-auth"
 │   │   ├── sound/
 │   │   │   ├── library.ts             (V6.7, P332) the library manifest's types and reads: SOUND_LIBRARY, libraryTrackIds, libraryTrack, librarySound (v6.7implementation D-732)
@@ -1100,6 +1101,7 @@ offcut/
 │   │   │   ├── phone-waiting.test.ts   (App, P472) two pages, a page closed in between, every way the copy goes
 │   │   │   ├── phone-deliver.ts            (App, P477; D-1030) a finished export is kept on a phone in place of the download, while a screen shows it; saved from a tap; let go of with its file
 │   │   │   ├── phone-deliver.test.ts       (App, P477) a computer, a phone, no screen; every way it is let go of
+│   │   │   ├── phone-batch.ts              (App, P507; D-1254, D-1255) the kept short that waits: copied, saved, shared or left out; and how the rest is stopped
 │   │   │   ├── phone-signin-return.ts  (App, P472; D-995) the session asked for as the page comes forward; from the link's page to Home
 │   │   │   ├── phone-signin-return.test.ts  (App, P472)
 │   │   │   ├── import-clip.ts
@@ -1582,6 +1584,9 @@ offcut/
 │   │       │   ├── PhoneHome.tsx           (App, P471; §8.1) Record, Choose, the large card, the month's counter
 │   │       │   ├── PhoneLongPage.tsx           (App, P503; §8.6) a long video from its gate to its list: the website's screens in the phone's frame
 │   │       │   ├── long-video.module.css       (App, P503) that page's frame
+│   │       │   ├── PhoneExportShorts.tsx       (App, P507; D-1056) the kept shorts, one after the other: Save, Share or skip
+│   │       │   ├── phone-export-shorts.test.ts  (App, P507) a tap each, a share, a skip, a stop, Free's question and limit, one tried again
+│   │       │   ├── use-poster-file.ts          (App, P471, P507) a short's own picture, by its file
 │   │       │   ├── phone-long.test.ts          (App, P503) each screen by its state, the way Home, the phone kept awake
 │   │       │   ├── IntakeSheets.tsx        (App, P471) why a video was not taken
 │   │       │   ├── PhoneSignIn.tsx         (App, P472; §8.2) signing in, over Home with the video's picture

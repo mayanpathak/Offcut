@@ -174,7 +174,8 @@ export const phoneOverlay: Overlay<typeof COPY> = {
   transcriptionCopy: { processingCloud: "Your captions are being written in the cloud. Your video stays on your phone." },
   // P493 (§12.1): today's words of the long path; its screens are B8's.
   longCopy: {
-    dropTitle: "Choose a video (up to 45 minutes, English, one speaker).",
+    // Seen where the same video is asked for again (P507): Home has a button of its own for a new one.
+    dropTitle: "Choose the video",
     dropHint: "The video stays on your phone. Its sound is sent to write the transcript.",
     gate: { sends: "Its sound is sent to be transcribed and is not kept. The video stays on your phone." },
     keepOpen: phoneWords.work.keepOpen,

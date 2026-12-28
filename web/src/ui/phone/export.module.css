@@ -214,3 +214,31 @@
 .rows svg {
   flex: none;
 }
+
+/* --- Kept shorts (P507) ------------------------------------------------------ */
+
+/* At the thumb while something is kept, over the end of the list. */
+.keptBar {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  display: grid;
+  gap: 4px;
+  margin: var(--ph-side) calc(-1 * var(--ph-side)) calc(-1 * (var(--ph-side) + var(--ph-safe-bottom)));
+  padding: var(--ph-action-pad) var(--ph-side) calc(var(--ph-action-pad) + var(--ph-safe-bottom));
+  background: var(--ph-page);
+  box-shadow: 0 -1px 0 var(--ph-rim);
+}
+
+/* The screen that makes them stands over the list and its bar, which stay as they are. */
+.over {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  overflow: clip;
+  pointer-events: none;
+}
+
+.over > * {
+  pointer-events: auto;
+}

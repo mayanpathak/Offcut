@@ -1045,3 +1045,18 @@ The founder's yes from B4. "Stop" in the first seconds of an export took 6 to 10
 - **Walked on the emulated phone:** a word searched (9 places), one of them opened, a first and a last word chosen (1:33 to 1:57, 23 s), a title, "Make this short": the seventh short stands in the list.
 
 **Tests.** New: 2 (the picker's keys on a phone and on a computer). The picker's 20 older tests pass. Pictures at 360 and 412 px: nothing to tap under 48 px. Type check and linter clean. **Real calls:** none.
+
+## Entry 66 - 2026-12-28 - P507: kept shorts reach the gallery, one tap each
+
+**"Export kept shorts" on a phone makes one short after the other on a screen of its own and waits at each for Save or Share. A video that has to be chosen again is asked for in the phone's own way.**
+
+- While something is kept, one button stands at the bottom of the list, with Free's count under it; for Creator also "Faster: 720p", except on a phone that makes 720p anyway.
+- The screen shows the short's picture, "Short 2 of 5", how far it is, and Cancel. When it is ready: **Save to phone** (and on to the next), **Share** (stays, so the same short can also be saved), or "Skip this short". At the end it says how many were saved, how many could not be made ("Try again"), and that the month's exports are used up, with no price.
+- Cancel and Android's back ask "Stop here?" first. The screen is kept awake meanwhile.
+- No folder is ever asked for on a phone (`canChooseFolder()`); a computer keeps its folder, its bar and its words.
+- **Fault of P503 found and mended:** "Continue your video" showed the page and left for Home at once. The website's code lets go of its mark a moment before the video's stage is set, and the page read that moment as "nothing here". The video's id decides now.
+- The same video again (after Offcut was closed in the middle): the website's frame to drop into is one button at the thumb, "Choose the video".
+
+**Walked on the emulated phone:** two of six kept, Free with 3 left: the question, the first saved after 30 s as a 10 MB file, the second skipped, "1 short saved", 1 left. A stop while one is made: closed after 0.9 s. A wrong file refused, the right one goes on. A piece picked by hand asks for the video, takes it, and is the seventh card.
+
+**Tests.** New: 11 on the screen, 1 on the folder, 1 on "Continue". The older tests of every changed file pass (batch, deliveries, folder, bar, Home, export screen, words). Pictures at 360 and 412 px: nothing too wide, too small or out of reach. **Real calls:** none.

@@ -12,7 +12,6 @@ import { useIntakeStore } from "../../state/phone-intake-store";
 import { useShortsStore } from "../../state/shorts-store";
 import { useSourceStore } from "../../state/source-store";
 import { canTake, closedOver, homeShown, recordingBack, recordingLost, recordingOpened, takeSample, takeVideo, workIsKept } from "../../usecases/phone-intake";
-import { posterUrl } from "../../usecases/short-poster";
 import { MeterLine } from "../components/MeterLine";
 import { useBlobUrl } from "../hooks/use-blob-url";
 import { Button } from "../primitives/Button";
@@ -22,6 +21,7 @@ import styles from "./home.module.css";
 import { PhoneAsk } from "./PhoneAsk";
 import { PersonIcon, PictureIcon, VideocamIcon } from "./phone-icons";
 import { SampleVideo } from "./SampleVideo";
+import { usePosterFile } from "./use-poster-file";
 
 const words = phoneWords.home;
 /** After this long a wait is the server's, and Home says so. */
@@ -104,27 +104,6 @@ function WaysIn() {
       <PhoneAsk question="startOver" open={asking !== null} onNo={() => { setAsking(null); }} onYes={() => { setAsking(null); if (asking !== null) openField(asking); }} />
     </div>
   );
-}
-
-function usePosterFile(path: string | undefined): string | undefined {
-  const [url, setUrl] = useState<string>();
-  useEffect(() => {
-    let live = true;
-    let made: string | undefined;
-    if (path !== undefined) {
-      void posterUrl(path).then((u) => {
-        made = u;
-        if (live) setUrl(u);
-        else if (u !== undefined) URL.revokeObjectURL(u);
-      });
-    }
-    return () => {
-      live = false;
-      setUrl(undefined);
-      if (made !== undefined) URL.revokeObjectURL(made);
-    };
-  }, [path]);
-  return url;
 }
 
 function Card({ picture, title, line, working, children, testId }: { picture: string | undefined; title: string; line: string; working: boolean; children?: ReactNode; testId: string }) {

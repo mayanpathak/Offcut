@@ -82,6 +82,15 @@ it("a video found on the phone stays, and one that was let go of leads Home with
   expect(did.restore).toHaveBeenCalledOnce();
 });
 
+it("the moment between 'Continue' and the video's stage is not an empty page", async () => {
+  const id = "s-1" as unknown as NonNullable<ReturnType<typeof useSourceStore.getState>["sourceId"]>;
+  await draw("idle", { resumable: { sourceId: id, stage: "extracting_audio" } });
+  await source({ sourceId: id, resumable: null });
+  expect(router.state.location.pathname).toBe("/app/long");
+  await source({ status: "awaiting_file" });
+  expect(get("source-progress")).not.toBeNull();
+});
+
 it("'Continue' on Home is enough: the video goes on by itself", async () => {
   await draw("idle", { resumable: { sourceId: "s1" as never, stage: "transcribing" } });
   expect(did.resume).toHaveBeenCalledOnce();

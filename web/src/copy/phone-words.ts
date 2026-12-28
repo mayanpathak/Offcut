@@ -135,6 +135,17 @@ export const phoneWords = {
     failed: "The export stopped",
     failedBody: "Start it again.",
   },
+  /** §8.6, D-1056: the shorts kept in the list, one after the other. */
+  kept: {
+    making: (n: number, of: number): string => `Short ${String(n)} of ${String(of)}`,
+    ready: (n: number, of: number): string => `Short ${String(n)} of ${String(of)} is ready`,
+    skip: "Skip this short",
+    next: "Next short",
+    finish: "Finish",
+    saved: (n: number): string => (n === 0 ? "No short was saved" : `${String(n)} ${n === 1 ? "short" : "shorts"} saved or shared`),
+    failed: (n: number): string => `${String(n)} ${n === 1 ? "short" : "shorts"} could not be made.`,
+    stopping: "Stopping",
+  },
   sheet: {
     larger: "Show more of this panel",
     smaller: "Show more of the video",
@@ -187,6 +198,13 @@ export const phoneWords = {
     stopExport: {
       title: "Stop the export?",
       body: "The export starts from the beginning next time.",
+      yes: "Stop",
+      no: "Keep going",
+    },
+    /** P507: while kept shorts are made. */
+    stopKept: {
+      title: "Stop here?",
+      body: "What you saved stays in your gallery.",
       yes: "Stop",
       no: "Keep going",
     },

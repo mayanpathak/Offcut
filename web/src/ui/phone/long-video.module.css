@@ -68,3 +68,56 @@
   clip-path: inset(50%);
   white-space: nowrap;
 }
+
+/* --- The same video again (P507) --------------------------------------------- */
+
+/* The website draws a frame to drop into; here it is one button at the thumb, with what is said of the video over it. */
+.page :global([data-testid="source-awaiting-file"] [data-kind="long"]) {
+  display: flex;
+  flex: 1;
+  flex-direction: column-reverse;
+  justify-content: flex-start;
+  gap: var(--ph-action-pad);
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+
+.page :global([data-testid="source-awaiting-file"] [data-kind="long"]) > p {
+  order: 1;
+  max-width: none;
+  margin: 0;
+  color: var(--ph-text-2);
+  font-size: var(--ph-fs-second);
+  line-height: var(--ph-lh-second);
+  text-align: center;
+}
+
+.page :global([data-testid="source-awaiting-file"] [data-kind="long"]) > p:empty {
+  display: none;
+}
+
+.page :global([data-testid="source-awaiting-file"] [data-testid="drop-zone"]) {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 100%;
+  min-height: var(--ph-button-h);
+  padding: 0 var(--ph-group);
+  border: 0;
+  border-radius: calc(var(--ph-button-h) / 2);
+  background: var(--ph-main);
+  color: var(--ph-on-main);
+  font-size: var(--ph-fs-body);
+  font-weight: var(--ph-fw-button);
+}
+
+.page :global([data-testid="source-awaiting-file"] [data-testid="drop-zone"]) > span {
+  display: none;
+}
+
+.page :global([data-testid="source-awaiting-file"]) > div:has(> :global([data-kind="long"])) {
+  flex: 1;
+  min-height: 0;
+}
