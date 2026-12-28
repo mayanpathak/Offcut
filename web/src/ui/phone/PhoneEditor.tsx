@@ -30,6 +30,7 @@ import { PhoneVideo } from "./PhoneVideo";
 import { PhoneVisuals } from "./PhoneVisuals";
 import { nearWord, PhoneWordSheet, useWordDetent } from "./PhoneWordSheet";
 import { useStayOpen } from "./stay-open";
+import { useBack } from "./use-back";
 import { useRest } from "./use-rest";
 
 // The one B-roll picker (D-1021), over whatever tab is open; its code is fetched when it first opens.
@@ -65,6 +66,8 @@ export function PhoneEditor({ onBack, toList }: { onBack: () => void; /** The cl
   const rest = useRest();
   useStayOpen();
   const picking = useBrollStore((s) => s.picking !== null);
+  // Its dialog has no entry of its own (D-1250): back would leave the video under it.
+  useBack(picking, () => { useBrollStore.getState().pick(null); });
   const height = useWordDetent(detent);
   // A failure that has just come must be seen.
   const news = useClipStore((s) => s.failure?.code ?? "");

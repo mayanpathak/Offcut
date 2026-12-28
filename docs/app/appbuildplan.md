@@ -111,9 +111,9 @@ A prompt marked "Milestone M<n>" ends by running that list and writing each line
 
 **M5 (P502)**
 
-- [ ] The spec's B-roll path: add at the watched moment, set the timing, change it, remove it; a refusal shows inside the sheet and leaves no empty undo step.
-- [ ] §9.4's B-roll rows reached by touch.
-- [ ] (phone) A stock clip and the founder's own best-quality clip, added and re-timed, both in the exported short; `brollsMissing` = 0.
+- [x] The spec's B-roll path: add at the watched moment, set the timing, change it, remove it; a refusal shows inside the sheet and leaves no empty undo step. *`phone.spec.ts` at 360 px, 13 of 13 twice in a row on the final build (P502); the B-roll is in the finished file where its row says.*
+- [x] §9.4's B-roll rows reached by touch. *In the same test; the fit, the box with its deletion and the empty tab's button in the touch walks of P496 and P500 at 360 and 412 px; the suggestions' button by its unit tests only: the AI's suggestions are off.*
+- [ ] (phone) A stock clip and the founder's own best-quality clip, added and re-timed, both in the exported short; `brollsMissing` = 0. *Owed: the phone was locked. Done on it so far (P501): two B-rolls in one exported short, nothing missing; the own 4K clip is refused with the 1080p sentence, the own 1080p clip is taken. The person's own hands: `sheets/b7.html`.*
 - [ ] `gate: ok`; push 5.
 
 **M6 (P510)**

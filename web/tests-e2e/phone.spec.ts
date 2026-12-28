@@ -5,7 +5,8 @@
 // Every screen on the way is held to the four checks of `helpers/phone.ts`, and the checks to a screen that is wrong on
 // purpose. Later batches add their steps here, each a small function with a name.
 
-import { readFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
 import path from "node:path";
 
 import { expect, type Page, test } from "@playwright/test";
@@ -15,6 +16,7 @@ import type { TranscribeResponse } from "../src/gen/api";
 import { type FakeApi, type FakePlan, installFakeApi } from "./helpers/fake-api";
 import { genFixture, patient, routeAssets } from "./helpers/fixtures";
 import { faultsOf, SMALL_FOR_NOW } from "./helpers/phone";
+import { addOwnFromWord, addStockWhileWatching, changeAndRemove, makeClips, onTheEndCard, standInForStock, standsWhere, timeIt } from "./helpers/phone-broll";
 import { CONTROLS, tab, walkControls } from "./helpers/phone-controls";
 import { type Visit, walkClip, walkPages } from "./helpers/phone-states";
 import { LOOK_PLAN_ANSWER, PLAN_ANSWER } from "./helpers/plan-fixtures";
@@ -184,6 +186,40 @@ for (const size of SIZES) {
     expect([...excused].sort(), "an exception that is not met any more must go from the list").toEqual(SMALL_FOR_NOW.map(({ what }) => what).sort());
   });
 }
+
+/** M5: a picture over what is being said, from the button to the finished file, and each way to change one's mind. */
+test("B-roll at the moment that is watched, timed, changed, removed, in the file", async ({ page }) => {
+  test.setTimeout(patient(600_000));
+  const folder = mkdtempSync(path.join(tmpdir(), "offcut-phone-broll-"));
+  try {
+    const clips = makeClips(folder);
+    const none = new Set<string>();
+    const api = await openHome(page, SIZES[0]);
+    const asked = await standInForStock(page, clips);
+    await chooseVideo(page);
+    await signIn(page, api);
+    await waitForEditor(page);
+    // A step that cannot be taken says so, long before the test is out of time.
+    page.setDefaultTimeout(20_000);
+    await addStockWhileWatching(page, asked);
+    await holds(page, "a B-roll's row", none);
+    await timeIt(page);
+    await addOwnFromWord(page, 60, clips.own);
+    await changeAndRemove(page);
+    const said = await page.getByTestId("broll-when").innerText();
+    await onTheEndCard(page);
+    await page.getByTestId("export").tap();
+    await expect(page.getByTestId("phone-export")).toHaveAttribute("data-state", "working");
+    await expect(page.getByTestId("broll-button"), "during an export").toBeDisabled();
+    await expect(page.getByTestId("phone-export")).toHaveAttribute("data-state", "ready", { timeout: patient(300_000) });
+    const [file] = await Promise.all([page.waitForEvent("download", { timeout: 60_000 }), page.getByTestId("export-save").tap()]);
+    const saved = path.join(folder, "short.mp4");
+    await file.saveAs(saved);
+    standsWhere(saved, said);
+  } finally {
+    rmSync(folder, { recursive: true, force: true });
+  }
+});
 
 /** M4: the rows of §9 that exist by now, on a wide clip, at the smaller size. */
 for (const [part, rows] of Object.entries(CONTROLS)) {

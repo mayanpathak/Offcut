@@ -963,3 +963,19 @@ The founder's yes from B4. "Stop" in the first seconds of an export took 6 to 10
 **Decided unattended (reversible):** committed with what is proven, so that the night goes on without the phone.
 
 **Tests.** New: 3 (`phone-hevc`, `asset.worker.phone`): refused only where the hardware says no, Full HD and a computer never asked, the phone's own words. The picker's, the box's and the words' older tests pass. Type check and linter clean. **Real calls:** none to the AI; five searches at Pixabay with the founder's yes.
+
+## Entry 60 - 2026-12-28 - P502: B-roll tested from the button to the finished file; push 5
+
+**The whole B-roll path is in the phone's spec, green twice in a row, and it found one fault, which is cured. The same path by hand on the real phone is owed: the phone is locked.**
+
+- **`phone.spec.ts` has 13 tests now.** The new one, at 360 px and by touch: the video plays, "B-roll" stops it and opens the picker for the words being said; Stock is asked only after "Search"; Add; the row's times; its words moved; a refusal inside the sheet with Undo and Redo exactly as they were; an own clip from a word's sheet; "Change clip"; "Remove"; the end card's message; the button off during an export; and in the saved file every frame of the B-roll stands where its row says, in one piece, the speaker before and after, nothing of the removed one.
+- **Found and cured (D-1250):** the browser's back left the editor and kept the picker open over Home. Android may well close the dialog by itself, but that was assumed and could not be tried on a locked phone. The picker is now registered like every other sheet; the spec and a unit test hold it.
+- **Seen, and right as it is:** words pushed to the very beginning are taken and shown from 0:02, the earliest place the scene gives; the row says 0:02.
+- **A computer** (`b7-computer.mjs`, signed in as Free): the old picker with its two tabs, a clip added, the row's three small buttons and no times, "Change", "Done", the export downloaded, prices and buttons as today; no phone screen was asked for.
+- **For the founder's hands:** `sheets/b7.html`. Its first question stands alone until it is answered.
+
+**M5:** the spec's path and §9.4's rows: green. The phone's line and the founder's hands: owed.
+
+**Owed:** the walk in the test app (one stock, one own, re-timed, changed, one removed, exported, saved, looked at); P501's second part.
+
+**Tests.** New: 1 in the browser, 1 for back. 73 in the 7 files around the picker pass; type check and linter clean; `gate: ok`. **Real calls:** none.

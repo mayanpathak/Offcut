@@ -112,6 +112,16 @@ describe("one picker, from each way in", () => {
     await opened();
     expect([pickers(), choices(), useBrollStore.getState().picking?.clicked]).toEqual([1, 2, 5]);
   });
+  it("Android's back closes the picker, whichever step it is at, and nothing under it (P502)", async () => {
+    for (const step of ["choices", "own"] as const) {
+      await tap(all("broll-button")[0]);
+      await opened();
+      if (step === "own") await tap(all("broll-choice-own")[0]);
+      act(() => { window.history.back(); });
+      await vi.waitFor(async () => { await wait(10); expect(pickers()).toBe(0); }, { timeout: 5_000 });
+      expect([step, all("broll-button").length, useBrollStore.getState().picking]).toEqual([step, 1, null]);
+    }
+  });
   it("Change on a row: straight to its clip; Choose another leads to the choices", async () => {
     act(() => { useUiStore.getState().selectTab("visuals"); });
     await wait();
