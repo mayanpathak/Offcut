@@ -15683,3 +15683,41 @@ None is open above "small". Not reached by the reader: `repair.ts`, the look's s
 **Tests.** `background.spec.ts` whole on a new `dist-room`: 5 of 5 pass (four in one run; the fifth, a minute of recording, needed 6 minutes instead of 3 beside other work and passed in a run of its own). Its first runs found faults of the spec itself and none of the product: a field read that does not exist; a 40 MB file asked for in one answer; two chart fields on the edge of the figure (moved inside, the tolerance unchanged); and the panel refused the chart as a screen, rightly, so that case now runs without the face pass. `background-off.spec.ts` on `dist-brand`: 1 passed. Unit tests: `src/workers/bake` and the five page files, 410 pass.
 
 **Batch:** B3. Decided unattended: a cut is dropped at the second failure, not the first (reversible).
+
+## Entry 573 - 2026-12-28 - V6.11 P596: The flag off is today's product; the CP 2 page
+
+**Milestone M3.** No code of the product changed here. The measures below are of the build with P594's condition and P595's repairs. After them P595's 30 lines for a late graphics device moved, unchanged, from a file of their own into `bake/cutter.ts` (the gate's list, from plan §4, does not know the first). Both builds were made again, and on them ran: `background-off.spec.ts`, the longest case of `background.spec.ts`, and the founder's way below with the real cutter; all passed. The six exports were not repeated: with the flags off nothing of `bake/` is loaded.
+
+**Plan §15.1, for `new_background`, against `$KIT/base/`.**
+
+| # | Line | Result |
+|---|---|---|
+| 1 | No sentence of the background in what a page loads | holds: its sentences sit in one file of their own, which `background-off.spec.ts` proves is not asked for |
+| 2 | The drawing lists | 14 films, 2,111 lists: **all equal** |
+| 3 | Two exports, six new ones against six of the base | the sound identical in all. The clip: every frame of all six is one of the base's own. The stitched short: 0 to 10 frames of an export stand in no export of the base (between the base's own exports: 0 to 43), lowest 52.4 dB, the base's own lowest: holds |
+| 4 | The export key | the same but for the renderer's version |
+| 5 | The bodies of `/shorts` and `/plan` | the same |
+| 6 | IndexedDB, folders | version 6; `clips` and `sources` only |
+| 7 | Requests for `cutout-v1`, `walls/` | none |
+| 8 | Golden pictures; `background-off.spec.ts` | no Rust file changed in this batch, CI runs them; the spec: green on `dist-brand` and on the base's own build |
+
+**TE-96: 6 of 10 by the agent's reading, under the line of 8 (S).** Four have the captions on the mouth, one cause: the table and the way out in `experiments.md`. The founder judges on the page; the first question of the report is this one.
+
+**The founder's own way was tried, and did not work at first.** On a plain local page the speech model can not be loaded: its host answers only two local addresses. The test copy now stands on http://localhost:4173/try, with a local server, a test account, and the model and music from this computer (`$KIT/stack/try-start.sh`). Signed in, 24 s video, words, still, "Apply", export: worked in 2.4 minutes, no error of the page.
+
+**The pages** (on this computer only): `cp2/index.html`, `te95/index.html` with `for-you.html`.
+
+**M3's lines.**
+
+- `background.spec.ts` whole on `dist-room`: 5 of 5 (four in one run, the fifth in its own).
+- Every row of plan §15.4 and §15.5 that is the background's: P593 and P595.
+- G-17: the first line holds (export with the flags off +0.4% and +0.2%, line 1%). TE-93 in Entry 571. Missed: the first still once 10.7 s (line 8), the shown time for "Faster".
+- The audit has no open fault above "small": Entry 572.
+- Plan §15.1's lines: above.
+- A background that could not be opened is said beside a single export and counted in a batch: P593.
+- The CP 2 page with the ten, the words, the privacy row, the three stills; TE-95's page; players checked.
+- `gate: ok`; `cargo deny check`; push 3: below in the report.
+
+**Decided unattended (reversible).** Old recordings for the ten, on the founder's word. The test copy's address. "Best edges" for all ten; the four weak ones a second time with the size slider and the captions' switch, shown beside.
+
+**Not run.** TE-92 (no photo in `rooms/`), TE-95 (needs five people), the battery, an 89 s wide one with the best cutter.

@@ -350,6 +350,8 @@ In brackets: what the bake added to the page's memory. **Not run:** the wide one
 |---|---|---|
 | | | |
 
+**2026-12-28 (P596): the page is ready, no stranger was asked yet.**
+
 ## TE-96 — 8 of 10, the background (CP 2)
 
 **Question.** Would the founder post them?
@@ -360,9 +362,22 @@ In brackets: what the bake added to the page's memory. **Not run:** the wide one
 
 **If it fails.** (S). The page names what failed on each, and what could be done for it at what cost.
 
-| # | Case | Postable | What was wrong |
+| # | Case | Postable (the agent's reading; the founder's stands on the CP 2 page) | What was wrong |
 |---|---|---|---|
-| | | | |
+| 1 | Green shirt, white room | no | captions on the mouth |
+| 2 | Very bright room | no | captions on the mouth |
+| 3 | Striped shirt | yes | captions on the hair, as at CP 1 |
+| 4 | Holding the earphone cable | yes | the thin cable stays; captions on the hair |
+| 5 | Sitting low | yes | captions on the hair |
+| 6 | The cable again, more movement | yes | captions on the hair; "Best edges" on a free computer (made with "Faster" before) |
+| 7 | A dark, blurry recording | yes | at 0:05 a hand comes in loose from the side, as in the recording itself |
+| 8 | Leaning to the camera | no | captions on the mouth |
+| 9 | Close, blurry, quick movement | no | captions on the mouth |
+| 10 | The cable, a third time | yes | captions on the hair |
+
+**Read 2026-12-28 (P596): 6 of 10, under the line; the founder has not judged yet.** Old recordings of the founder's stand in for the ten of plan §18.2 (the founder's word): not covered are standing, further from the camera, an evening lamp, a headset, a phone recording, 30 to 60 s. Three more were refused, rightly: the head is cut off at the top.
+
+**What failed, one cause for all four.** The older rule that finds the face (V5, a closed crate) is not sure of a close, restless webcam face and stores none. So the person gets the middle size, and the captions stay at their usual place, which is the mouth. By hand it is good today: smallest size, captions on "Middle" (made for all four and shown beside). **What could be done:** find the head in the cut-out itself, which is there anyway, and give the captions their place from it: one or two prompts, no closed file touched. Not built: it is not in the plan, and it is the founder's to say.
 
 ## TE-97 — 8 of 10, the title behind the head (CP 3)
 
