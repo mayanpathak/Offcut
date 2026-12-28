@@ -1,5 +1,5 @@
 // App (docs/app §8.8; D-1052, D-1231): the bar over the plain pages (the account, Settings, the legal pages, the sign-in's
-// return): back, and the page's name. It stands outside the router's tree and reads `router.state`. Back leads to where
+// return) and a long video: back, and the page's name. It stands outside the router's tree and reads `router.state`. Back leads to where
 // the person came from; a page that was opened directly has nothing of ours behind it, and leads to Home, by the bar and by
 // Android's own back alike. And it says which way the pages move, for `phone-shell.css`.
 
@@ -14,6 +14,7 @@ import { useBack } from "./use-back";
 
 const HOME = "/app";
 const CALLBACK = "/auth/callback";
+const LONG = "/app/long";
 
 /** `own`: the page has a heading of its own, which says more than the bar. */
 function nameOf(path: string): { name: string; own: boolean } | null {
@@ -22,6 +23,8 @@ function nameOf(path: string): { name: string; own: boolean } | null {
       return { name: messages.account.title, own: false };
     case "/settings":
       return { name: messages.settings.title, own: false };
+    case LONG:
+      return { name: phoneWords.home.longTitle, own: false };
     case CALLBACK:
       return { name: phoneWords.account.signIn, own: true };
     default: {
@@ -37,7 +40,7 @@ function entry(): { idx?: unknown; offcutBack?: unknown } {
 }
 
 /** The router counts its entries from the first page of this window. */
-const cameFromOurs = (): boolean => Number(entry().idx ?? 0) > 0;
+export const cameFromOurs = (): boolean => Number(entry().idx ?? 0) > 0;
 
 /** Which way the page that comes now moves; one that the phone moved itself, under the finger, does not move again. */
 function useWay(router: DataRouter, path: string): void {

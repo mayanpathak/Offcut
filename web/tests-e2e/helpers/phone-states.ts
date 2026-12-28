@@ -64,8 +64,8 @@ export const PAGES: readonly State[] = [
   { name: "Home, signed out", path: "/app", go: seen("phone-home"), only: PHONE },
   { name: "Home, Free", path: "/app", options: { session: FREE, meter: METER }, go: async (page) => { await seen("phone-home")(page); await seen("meter-line")(page); }, only: PHONE },
   { name: "the editor's address", path: "/app", go: async (page) => { await expect(page.getByRole("heading", { level: 1 })).toBeVisible({ timeout: SEEN_MS }); }, only: ["denied"] },
-  // §8.9: a phone has no box for a link.
-  { name: "the long page", path: "/app/long", options: { session: FREE, meter: METER }, go: async (page) => { await seen("drop-zone")(page); await expect(page.getByTestId("link-box")).toBeAttached({ timeout: SEEN_MS }); await expect(page.getByTestId("link-box")).toBeHidden(); }, only: PHONE },
+  // P503 (D-1252): a long page with no video leads to Home, where a video is chosen; there is no box for a link (§8.9).
+  { name: "the long page without a video", path: "/app/long", options: { session: FREE, meter: METER }, go: async (page) => { await seen("phone-home")(page); await expect(page.getByTestId("link-box")).toHaveCount(0); }, only: PHONE },
   { name: "the long page without phone screens", path: "/app/long", options: { session: FREE, meter: METER }, go: async (page) => { await expect(page.locator("main").first()).toBeVisible({ timeout: SEEN_MS }); }, only: ["denied"] },
   { name: "the long page, the month used up", path: "/app", options: { healthz: { cloudTranscribe: true }, session: FREE, shorts: { response: {}, allowance: { long_videos_remaining: 0, this_source_granted: false } } }, go: toTheGate, only: PHONE },
   { name: "the sign-in's return without a token", path: "/auth/callback", go: seen("callback-failed") },

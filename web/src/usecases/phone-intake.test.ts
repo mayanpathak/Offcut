@@ -25,11 +25,13 @@ vi.mock("../net/api-client", () => ({ refresh: old.refresh, checkHealth: old.che
 vi.mock("../persistence/sources-repo", () => ({ newest: old.newest }));
 const copy = vi.hoisted(() => ({ dropWaiting: vi.fn(), dropWhenRead: vi.fn(), findWaiting: vi.fn(), keepWaiting: vi.fn(), takenWaiting: vi.fn(), runPipeline: vi.fn() }));
 vi.mock("./phone-waiting", () => copy);
+// As the phone is built: long videos are on.
+vi.mock("../config/features", async (original) => { const file = await original<typeof import("../config/features")>(); return { ...file, FEATURES: { ...file.FEATURES, long_video: true } }; });
 vi.mock("./run-pipeline", () => ({ runPipeline: copy.runPipeline }));
 vi.mock("./phone-picture", () => ({ firstPicture: () => Promise.resolve(new Blob(["p"])) }));
 
 
-import { canTake, goOn, homeShown, letGo, recordingBack, recordingLost, recordingOpened, takeSample, takeVideo, workAgain } from "./phone-intake";
+import { canTake, goOn, homeShown, letGo, recordingBack, recordingLost, recordingOpened, takeSample, takeVideo, workAgain, workIsKept } from "./phone-intake";
 
 const film = new File(["film"], "a.mp4", { type: "video/mp4" });
 const step = () => useIntakeStore.getState().step;
@@ -58,6 +60,7 @@ beforeEach(() => {
   old.importClip.mockResolvedValue(undefined);
   old.importSampleClip.mockResolvedValue(undefined);
   old.restoreSource.mockResolvedValue(undefined);
+  old.newest.mockResolvedValue(undefined);
 });
 
 it("hands a short video on to the clip editor itself, once, and asks the phone to keep its data", async () => {
@@ -216,6 +219,23 @@ it.each(["idle", "failed", "gated"] as const)("Home starts no work nobody asked 
   await takeVideo(film);
   await homeShown();
   expect(old.restoreSource).not.toHaveBeenCalled();
+});
+
+it("Home keeps no place for work that was let go of, though the device still has it (D-1252); a hidden list has its place until it is read", async () => {
+  old.newest.mockResolvedValue({ sourceId: "s" });
+  source("shorts_ready");
+  source("idle");
+  expect(await workIsKept()).toBe(false);
+  source("shorts_ready");
+  await takeVideo(film);
+  expect(await workIsKept()).toBe(true);
+  const read = Promise.withResolvers<undefined>();
+  old.restoreSource.mockReturnValue(read.promise);
+  const back = homeShown();
+  expect(await workIsKept()).toBe(true);
+  read.resolve(undefined);
+  await back;
+  expect(await workIsKept()).toBe(false);
 });
 
 it("a new long video leaves no old list to bring back", async () => {

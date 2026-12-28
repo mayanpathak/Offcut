@@ -202,3 +202,9 @@
 p:empty:has(+ .pickedWhy) {
   display: none;
 }
+
+/* --- App (docs/app D-1070): one video never meets the card, which would stop it at the transcript ------------- */
+
+:global([data-device="phone"] [data-one-video] [data-testid="wish-card"]) {
+  display: none;
+}

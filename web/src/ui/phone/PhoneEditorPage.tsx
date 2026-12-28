@@ -7,6 +7,7 @@ import { useNavigate } from "react-router";
 
 import { useAuthStore } from "../../state/auth-store";
 import { useClipStore } from "../../state/clip-store";
+import { holdAwake } from "../../platform/wake-lock";
 import { useIntakeStore } from "../../state/phone-intake-store";
 import { useShortsStore } from "../../state/shorts-store";
 import { goOn, letGo, waitedFor, watchClip, wentOn } from "../../usecases/phone-intake";
@@ -42,6 +43,14 @@ export function PhoneEditorPage({ accountPath, longPath }: { accountPath: string
     setLast(now);
   }
   const exporting = now !== null;
+
+  // A short of a list that is being opened or made again (D-1038): a single clip is kept awake by its own job.
+  const shortWorks = useClipStore((s) => s.short === true && s.status === "processing");
+  useEffect(() => {
+    if (!shortWorks) return undefined;
+    const awake = holdAwake(() => undefined);
+    return () => { awake.release(); };
+  }, [shortWorks]);
 
   const goLong = useCallback(() => {
     if (longPath !== undefined) void navigate(longPath);

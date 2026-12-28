@@ -27,6 +27,8 @@ export function phonePolicies(to, fromFile) {
     { from: fromFile("usecases", "start-export.ts"), allow: { to: to("usecases", "phone-deliver.ts"), dependency: { specifiers: ["phoneTakes"] } } },
     // P478: the export's screen keeps the phone awake and opens Android's share sheet, both from the page (D-1038, D-999).
     { from: fromFile("ui", "phone/PhoneExport.tsx", "phone/phone-export.test.ts"), allow: [{ to: to("platform", "phone-share.ts") }, { to: to("platform", "phone.ts"), dependency: { specifiers: ["upright720Only"] } }, { to: to("platform", "wake-lock.ts"), dependency: { specifiers: ["holdAwake"] } }] },
+    // P503: a finished list that is still added to, and a short of it that is being opened, keep the phone awake (D-1038).
+    { from: fromFile("ui", "phone/PhoneLongPage.tsx", "phone/PhoneEditorPage.tsx"), allow: { to: to("platform", "wake-lock.ts"), dependency: { specifiers: ["holdAwake"] } } },
     { from: fromFile("ui", "phone/PhoneExportButton.tsx"), allow: { to: to("platform", "phone.ts"), dependency: { specifiers: ["upright720Only"] } } },
     // P497: "B-roll" at the moment being watched is today's "Add B-roll here" on its word (D-1022).
     {

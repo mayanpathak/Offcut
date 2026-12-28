@@ -40,7 +40,7 @@ afterEach(async () => {
   vi.unstubAllGlobals();
 });
 
-it.each([["/", null], ["/app", null], ["/app/long", null], ["/account", "Account"], ["/settings", "Settings"], ["/legal/privacy", "Privacy"], ["/legal/terms", "Terms"], ["/legal/refunds", "Refunds"], ["/auth/callback", phoneWords.account.signIn]])("%s: %s", async (at, name) => {
+it.each([["/", null], ["/app", null], ["/app/long", phoneWords.home.longTitle], ["/account", "Account"], ["/settings", "Settings"], ["/legal/privacy", "Privacy"], ["/legal/terms", "Terms"], ["/legal/refunds", "Refunds"], ["/auth/callback", phoneWords.account.signIn]])("%s: %s", async (at, name) => {
   await openAt(at);
   expect(get("phone-chrome")?.textContent ?? null).toBe(name);
 });

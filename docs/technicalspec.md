@@ -1238,6 +1238,7 @@ offcut/
 │   │   │   ├── open-short.test.ts     (V6.4) the calls in order, `lvl48` given back by `takeLevel`, no plan request, no chain, nothing written, no clip event; Back to all shorts
 │   │   │   ├── continue-source.ts     (V6.1; V6.5 P287: a finished list restored after a reload starts `upgradeShorts`) Continue after a pause, a failure or a reload; the same file dropped again (D-419)
 │   │   │   ├── run-source-pipeline.test.ts
+│   │   │   ├── run-source-pipeline.phone.test.ts  (App, P503; D-1038) the phone kept awake through the later stages, and let go of
 │   │   │   ├── transcribe-source.ts   (V6.1) a source's cloud windows to its master transcript; the second use-case that sends audio (v6.1implementation §8.1)
 │   │   │   ├── transcribe-source.test.ts
 │   │   │   ├── transcribe-source.quota.test.ts  (V6.9, P429) `audio_quota` handed on, no window tried again
@@ -1579,6 +1580,9 @@ offcut/
 │   │       │   ├── use-leave.test.ts       (App, P475) with the browser's history and the real router, also twice quickly
 │   │       │   ├── PhoneEditorPage.tsx     (App, P471; §6.3) `/app` on a phone: Home, and the clip's screen over it
 │   │       │   ├── PhoneHome.tsx           (App, P471; §8.1) Record, Choose, the large card, the month's counter
+│   │       │   ├── PhoneLongPage.tsx           (App, P503; §8.6) a long video from its gate to its list: the website's screens in the phone's frame
+│   │       │   ├── long-video.module.css       (App, P503) that page's frame
+│   │       │   ├── phone-long.test.ts          (App, P503) each screen by its state, the way Home, the phone kept awake
 │   │       │   ├── IntakeSheets.tsx        (App, P471) why a video was not taken
 │   │       │   ├── PhoneSignIn.tsx         (App, P472; §8.2) signing in, over Home with the video's picture
 │   │       │   ├── PhoneWork.tsx           (App, P473; §8.3) a clip on its way: its picture, the true steps, Cancel; cancelled, refused, failed

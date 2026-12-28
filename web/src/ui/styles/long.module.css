@@ -119,3 +119,33 @@
   color: var(--text-2);
   font-variant-numeric: tabular-nums;
 }
+
+/* --- App (docs/app §8.6; P503) ------------------------------------------------ */
+
+:global([data-device="phone"] [data-phone-long]) .stepTitle {
+  font-size: var(--ph-fs-body);
+  font-weight: var(--ph-fw-title);
+  line-height: var(--ph-lh-body);
+}
+
+:global([data-device="phone"] [data-phone-long]) :is(.hint, .warn, .duration, .time) {
+  font-size: var(--ph-fs-second);
+  line-height: var(--ph-lh-second);
+}
+
+/* It stands under the picture. */
+:global([data-device="phone"] [data-phone-long]) .duration {
+  display: none;
+}
+
+/* The page scrolls, and not a box inside it: so what is asked stands before the words, and the words come last (D-1253). */
+:global([data-device="phone"] [data-phone-long]) .sentences {
+  order: 1;
+  max-height: none;
+  overflow: visible;
+}
+
+:global([data-device="phone"] [data-phone-long]) .sentence {
+  font-size: var(--ph-fs-body);
+  line-height: var(--ph-lh-body);
+}

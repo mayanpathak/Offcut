@@ -22,6 +22,7 @@ import { holdAwake, showProgressInTitle, type WakeHold } from "../platform/wake-
 import type { SourceId, SourceRecord } from "../persistence/schema";
 import { removeShortsOf } from "../persistence/source-shorts";
 import * as sources from "../persistence/sources-repo";
+import { phoneState } from "../state/phone-store"; // App (P503)
 import { directorOffInSession } from "../state/plan-store";
 // V6.5 (§11): the vision worker, warmed when a long job starts.
 import { warmVision } from "./frame-clip";
@@ -65,6 +66,14 @@ function settle(): void {
   wake?.release();
   wake = undefined;
   title(null);
+}
+
+/** App (docs/app D-1038): each stage ends with `settle()`; a phone would sleep in the later ones, so there the lock is taken again. */
+function keepAwake(signal: AbortSignal): void {
+  const { status } = store();
+  if (phoneState().phone && wake === undefined && !signal.aborted && (status === "directing" || status === "copying_parts" || status === "preparing_shorts")) {
+    wake = holdAwake(() => undefined);
+  }
 }
 
 function pause(reason: PauseReason, from: "extracting_audio" | "transcribing"): void {
@@ -401,12 +410,15 @@ export async function runSourcePipeline(record: SourceRecord, file: File | undef
       store().send("direct");
     }
   }
+  keepAwake(signal);
   if (store().status === "directing" && FEATURES.director) {
     await direct(current, signal, entered === "directing");
   }
+  keepAwake(signal);
   if (store().status === "copying_parts" && FEATURES.director) {
     await copy(current, signal, entered === "copying_parts");
   }
+  keepAwake(signal);
   if (store().status === "preparing_shorts" && FEATURES.director) {
     await prepare(current, signal);
   }

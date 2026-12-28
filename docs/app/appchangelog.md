@@ -999,3 +999,17 @@ The founder's yes from B4. "Stop" in the first seconds of an export took 6 to 10
 **M5:** all lines ticked. The person's own hands (`sheets/b7.html`) are owed; they hold nothing up.
 
 **Tests.** New: 7 (`phone-broll-copy`): only the seconds shown and one more, once, one after the other, never beside a play or a call, let go in the middle, none on a computer. The 201 tests of `workers/render` and `render.worker` pass; `phone.spec.ts` 13 of 13, then 12 of 13: "the captions dragged up; undo" failed. Found: Chrome makes no click of a tap that follows a drag within about 0.1 s (the touch reaches the button, no click follows; measured on this build only); from 0.1 s on 0 of 120 were lost, and no hand is quicker. The spec's finger (`helpers/phone-controls.ts`) now waits 0.2 s after a drag, nothing it checks has changed: that test 20 of 20, the other control test green; a computer behaves as before in the real browser (`b7-computer.mjs`: old picker, one B-roll, the export downloaded); type check and linter clean; `gate: ok`. **Real calls:** none to the AI; stock searches at Pixabay with the founder's yes.
+
+## Entry 62 - 2026-12-28 - P503: the long video's page on a phone
+
+**A long video goes from Home to its list of shorts on the phone's own page, and the phone stays awake until the list is there.** Batch B8 begins.
+
+- **`PhoneLongPage.tsx`:** the video's picture and length, then one screen at a time: the gate with Start at the thumb, the two bars, the choosing, the page's own problems with one way on, no shorts, the list. The screens are the website's, laid flat on the page with buttons as wide as the screen; they are restyled only under `[data-phone-long]`.
+- **Awake (D-1038):** the lock was let go of after the transcript. `keepAwake(signal)` takes it again for the three later stages, on a phone only, never after a stop. The page holds it while more shorts are asked for or one is made again, the editor while a short is being prepared.
+- **An empty page leads to Home (D-1252);** after Cancel, Home shows its normal start and no empty box, which is what the first picture showed.
+- **The question first (D-1253):** the waiting screen had it under nine screens of transcript.
+- The page's name in the bar is "Your long video". The rule that hid the link box on a phone is gone: nothing draws one any more.
+
+**Measured on the emulated phone** (360 x 740, real workers, answers from the fake server): a 12-minute video chosen on Home, six shorts ready after 42 seconds, on this computer.
+
+**Tests.** New: 32: the lock held through each stage and free after a pause, a failure, no speech, Cancel and the wait for the wish; every screen of the page by its state; Home's place. The pipeline's older tests pass unchanged. Type check and linter clean; pictures at 360 and 412 px. The phone's spec with these states runs in P509. **Real calls:** none.
