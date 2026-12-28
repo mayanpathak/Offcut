@@ -15,7 +15,7 @@ export const SMALL_FOR_NOW: readonly { what: string; selector: string; until: st
 
 /** A price, or a way to pay (D-1029). An underscore is a letter here: `upgrade_prompt` is a name in the list of events. */
 const PAYING = String.raw`[$€£₹]\s?\d|\d\s?(USD|EUR|INR)\b|\/\s?(month|year)\b|(^|[^a-z_])(upgrade|buy|subscribe)([^a-z_]|$)`;
-const OWN = '[data-word], [data-testid="caption-editor"], [data-testid="home-card"]';
+const OWN = '[data-word], [data-testid="caption-editor"], [data-testid="home-card"], [data-testid="source-sentences"], [data-testid="picker-list"], [data-testid="picker-places"]';
 
 export type Faults = { wide: string[]; small: string[]; words: string[]; prices: string[]; excused: string[] };
 

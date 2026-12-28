@@ -118,9 +118,9 @@ A prompt marked "Milestone M<n>" ends by running that list and writing each line
 
 **M6 (P510)**
 
-- [ ] The spec's long path from the wish card to an opened short, the picker, the kept shorts one at a time.
-- [ ] §9.6 and the rest of §9.8 reached by touch; the price walk and the word scan again, over the long path.
-- [ ] A list, then a short clip, then Home: the Continue card is there. No file is taken while a job runs.
+- [x] The spec's long path from the wish card to an opened short, the picker, the kept shorts one at a time. *Entries 67 and 68: two walks, green.*
+- [x] §9.6 and the rest of §9.8 reached by touch; the price walk and the word scan again, over the long path. *Entries 62 to 68; "Try again" of a failed short and the converting note by their unit tests.*
+- [x] A list, then a short clip, then Home: the Continue card is there. No file is taken while a job runs. *Entry 68.*
 - [ ] (phone) One real long video → the wish → a kept short exported, once through the real chooser.
 - [ ] `gate: ok`; push 6.
 

@@ -1072,3 +1072,13 @@ The founder's yes from B4. "Stop" in the first seconds of an export took 6 to 10
 - **Its export** has the same screen as any other, and Done leads back to the short.
 
 **Tests.** `phone.spec.ts` grew by one walk over all of this (53 s, green), with its steps in `helpers/phone-long.ts`. Pictures of the five panels at 360 and 412 px: nothing too wide or too small to tap. No file of the product changed. **Real calls:** none.
+
+## Entry 68 - 2026-12-28 - P509: the long path, tested
+
+**`phone.spec.ts` now walks a long video from Home to the gallery, with every screen on the way held to the four checks: width, size, words, prices.**
+
+- **The walk:** a 12-minute video from Home to its gate; at work, back to Home, where no other video is taken ("Record" and "Choose a video" rest, a file that comes late is left) and "Continue" leads back; the wish typed in one line ("3 shorts under 30 seconds from 2:10 to 9:00") fills the boxes, and three shorts come; a fourth picked by hand from two sentences; two kept, Free asked once for both, one saved and one shared; Home with the list's card; then a short clip, and Home with the clip's card, which leads back to it.
+- **The word scan** leaves out what the person said in the long page's sentences and in the picker, as it does for captions.
+- **The other rows of the list, by the finger, with pictures:** Delete and Restore, a label taken away, "Ask for more" with its one request (nothing new found is said), "Best moments without AI" (6 to 8 shorts, no request), "I will pick them myself" (an empty list that says what to do, no request).
+
+**Tests.** The whole spec once, one test after the other: 15 of 15 green in 10 minutes, on a computer another session was using too. Type check and linter clean. No file of the product changed. **Real calls:** none.

@@ -18,7 +18,7 @@ import { genFixture, patient, routeAssets } from "./helpers/fixtures";
 import { faultsOf, SMALL_FOR_NOW } from "./helpers/phone";
 import { addOwnFromWord, addStockWhileWatching, changeAndRemove, makeClips, onTheEndCard, standInForStock, standsWhere, timeIt } from "./helpers/phone-broll";
 import { CONTROLS, tab, walkControls } from "./helpers/phone-controls";
-import { brollAtTheJoin, exportsAndReturns, hookTitleRow, listReady, openFirst, openForLong, partsAndBack, toTheGate } from "./helpers/phone-long";
+import { brollAtTheJoin, busyAtHome, exportsAndReturns, hookTitleRow, keptOnesOut, listReady, openFirst, openForLong, partsAndBack, pickOne, tellsWhatItWants, thenAShortClip, toTheGate } from "./helpers/phone-long";
 import { type Visit, walkClip, walkPages } from "./helpers/phone-states";
 import { LOOK_PLAN_ANSWER, PLAN_ANSWER } from "./helpers/plan-fixtures";
 
@@ -235,6 +235,28 @@ for (const [part, rows] of Object.entries(CONTROLS)) {
     expect(await walkControls(page, rows)).toEqual([]);
   });
 }
+
+/** M6, P509: the whole way of a long video, with every screen on it held to the four checks. */
+test("a long video from Home to kept shorts in the gallery, one picked by hand, then a short clip", async ({ page }) => {
+  test.setTimeout(patient(600_000));
+  const none = new Set<string>();
+  const held = (screen: string) => holds(page, screen, none);
+  await openForLong(page, SIZES[0], ANSWER);
+  page.setDefaultTimeout(20_000);
+  await standInForShare(page);
+  await toTheGate(page);
+  await held("the gate");
+  await page.getByTestId("source-start").tap();
+  await expect(page.getByTestId("source-progress")).toBeVisible();
+  await held("the long video at work");
+  await busyAtHome(page, held);
+  await tellsWhatItWants(page, held);
+  await listReady(page, 3);
+  await held("the list");
+  await pickOne(page, held);
+  await keptOnesOut(page, held);
+  await thenAShortClip(page, held, 4);
+});
 
 /** M6, P508: one short of a long video's list, opened, changed, exported, and the list again each time. */
 test("a short of a list: its parts, its title, a join, back without a question, its export", async ({ page }) => {

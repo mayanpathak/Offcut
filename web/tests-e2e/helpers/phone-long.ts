@@ -6,6 +6,7 @@ import { expect as soon, type Locator, type Page } from "@playwright/test";
 
 import { broll } from "../../src/copy/broll";
 import { phoneWords } from "../../src/copy/phone-words";
+import type { TranscribeResponse } from "../../src/gen/api";
 import { type FakeApi, installFakeApi } from "./fake-api";
 import { genFixture, patient, routeAssets } from "./fixtures";
 import { signedInCloud } from "./long-windows";
@@ -19,14 +20,16 @@ export type Holds = (screen: string) => Promise<void>;
 
 export const LONG_VIDEO = genFixture("long_12min.mp4");
 
-/** Home with a person who is signed in and has a long video left. */
-export async function openForLong(page: Page, [width, height]: readonly [number, number]): Promise<FakeApi> {
+/** Home with a person who is signed in and has a long video left. `clip`: what is heard in a short one chosen later. */
+export async function openForLong(page: Page, [width, height]: readonly [number, number], clip?: TranscribeResponse): Promise<FakeApi> {
+  const cloud = signedInCloud();
   await page.setViewportSize({ width, height });
   await page.addInitScript(() => {
     window.__offcutDev ??= { phoneSeed: { inApp: true } } as unknown as NonNullable<Window["__offcutDev"]>;
   });
   const api = await installFakeApi(page, {
-    ...signedInCloud(),
+    ...cloud,
+    ...(clip !== undefined && { transcribe: { ...cloud.transcribe, response: clip } }),
     meter: { requests: { used: 3, limit: 100 } },
     shorts: { response: SHORTS_12MIN, allowance: { long_videos_remaining: 1, this_source_granted: false } },
   });
@@ -43,10 +46,10 @@ export async function toTheGate(page: Page): Promise<void> {
   await expect(page).toHaveURL(/\/app\/long$/);
 }
 
-/** From Start to six shorts that can be opened. */
-export async function listReady(page: Page): Promise<void> {
+/** The shorts can be opened: six of the recorded answer, or as many as were wished for. */
+export async function listReady(page: Page, many = 6): Promise<void> {
   await expect(id(page, "shorts-page")).toHaveAttribute("data-status", "shorts_ready", { timeout: patient(300_000) });
-  await expect(id(page, "short-card")).toHaveCount(6);
+  await expect(id(page, "short-card")).toHaveCount(many);
 }
 
 export async function openFirst(page: Page, n = 0): Promise<void> {
@@ -142,4 +145,100 @@ export async function exportsAndReturns(page: Page): Promise<void> {
   await id(page, "export-finish").tap();
   await id(page, "shorts-back").tap();
   await expect(id(page, "shorts-page")).toBeVisible();
+}
+
+const card = (page: Page): Locator => id(page, "home-continue");
+
+/** While it is being made: Home says so and takes no other video, and "Continue" leads back to it. */
+export async function busyAtHome(page: Page, holds: Holds): Promise<void> {
+  await page.goBack();
+  await expect(id(page, "phone-home")).toBeVisible();
+  await expect(card(page)).toBeVisible();
+  await expect(id(page, "choose")).toBeDisabled();
+  await expect(id(page, "record")).toBeDisabled();
+  await holds("Home while a long video is at work");
+  // A chooser that was already open brings its video too late: it is not taken.
+  await id(page, "choose-input").setInputFiles(genFixture("speech/speech_60s_portrait.mp4"));
+  await page.waitForTimeout(700);
+  await expect(id(page, "phone-home")).toBeVisible();
+  await expect(id(page, "intake-sheet")).toHaveCount(0);
+  await card(page).tap();
+  await expect(id(page, "phone-long")).toBeVisible();
+}
+
+/** "Tell us": the typed line fills the boxes. Three shorts are wished for. */
+export async function tellsWhatItWants(page: Page, holds: Holds): Promise<void> {
+  await id(page, "wish-way-tell").tap();
+  await id(page, "wish-line").fill("3 shorts under 30 seconds from 2:10 to 9:00");
+  await expect(id(page, "wish-from")).toHaveValue("2:10");
+  await expect(id(page, "wish-to")).toHaveValue("9:00");
+  await holds("the wish, told");
+  await id(page, "wish-make").tap();
+}
+
+/** Two sentences of the transcript become a short, without the AI. */
+export async function pickOne(page: Page, holds: Holds): Promise<void> {
+  const before = await id(page, "short-card").count();
+  await id(page, "more-pick").tap();
+  await expect(id(page, "picker")).toBeVisible();
+  await id(page, "picker-search").fill("workflow");
+  await expect(id(page, "picker-places")).toBeVisible();
+  await holds("the picker, searched");
+  await id(page, "picker-search").fill("");
+  for (const [at, which] of [[72, "first"], [79, "last"]] as const) {
+    const row = page.locator(`[data-s="${String(at)}"]`);
+    await row.scrollIntoViewIfNeeded();
+    await row.tap();
+    await row.locator("[data-w]")[which]().tap();
+  }
+  await expect(id(page, "picker-length")).toContainText(/\d/);
+  await holds("the picker, chosen");
+  await id(page, "picker-title").fill("Picked by hand");
+  await id(page, "picker-make").tap();
+  await expect(id(page, "short-card")).toHaveCount(before + 1, { timeout: patient(60_000) });
+  await expect(id(page, "more-card").locator('[role="status"]')).toHaveCount(0, { timeout: patient(120_000) });
+}
+
+/** Two kept shorts: Free is asked once for both; one is saved, one shared and saved by nobody; the list is there again. */
+export async function keptOnesOut(page: Page, holds: Holds): Promise<void> {
+  await id(page, "short-keep").nth(0).tap();
+  await id(page, "short-keep").nth(2).tap();
+  await holds("the list with two kept");
+  await id(page, "shorts-export-start").tap();
+  await expect(asked(page)).toBeVisible();
+  await holds("both are asked about");
+  await id(page, "ask-yes").tap();
+  const screen = id(page, "shorts-export");
+  await expect(screen).toHaveAttribute("data-phase", "running");
+  await holds("the kept ones at work");
+  const ready = id(page, "kept-ready");
+  await expect(ready).toHaveText(phoneWords.kept.ready(1, 2), { timeout: patient(240_000) });
+  await holds("the first is ready");
+  const [file] = await Promise.all([page.waitForEvent("download"), id(page, "shorts-export-download").tap()]);
+  expect(file.suggestedFilename()).toMatch(/^offcut-\d{8}-\d{4}-1\.mp4$/);
+  await expect(ready).toHaveText(phoneWords.kept.ready(2, 2), { timeout: patient(240_000) });
+  await id(page, "kept-share").tap();
+  const shared = await page.evaluate(() => (window as unknown as { e2eShared: string[] }).e2eShared);
+  expect(shared).toEqual([expect.stringMatching(/^offcut-\d{8}-\d{4}-2\.mp4 video\/mp4 full$/)]);
+  await id(page, "kept-next").tap();
+  await expect(id(page, "kept-done")).toHaveText(phoneWords.kept.saved(2));
+  await holds("both are out");
+  await id(page, "shorts-export-close").tap();
+  await expect(screen).toHaveCount(0);
+  await expect(id(page, "kept-bar")).toContainText("1 export left");
+}
+
+/** A short clip after a list: Home has the clip's card, and it leads back to the clip. */
+export async function thenAShortClip(page: Page, holds: Holds, shorts: number): Promise<void> {
+  await id(page, "page-back").tap();
+  await expect(id(page, "home-card")).toContainText(phoneWords.home.shorts(shorts));
+  await holds("Home, with the list");
+  await id(page, "choose-input").setInputFiles(genFixture("speech/speech_60s_portrait.mp4"));
+  await expect(id(page, "editor").or(id(page, "clip-failed"))).toBeVisible({ timeout: patient(240_000) });
+  await expect(id(page, "editor"), "the clip was processed").toBeVisible();
+  await page.goBack();
+  await expect(card(page)).toBeVisible();
+  await holds("Home, with the clip after a list");
+  await card(page).tap();
+  await expect(id(page, "editor")).toBeVisible();
 }
