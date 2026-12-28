@@ -50,6 +50,18 @@ export function backgroundPolicies(to, fromFile) {
       ],
     },
     { from: fromFile("usecases", "dev-faults.ts"), allow: { to: to("usecases", "one-heavy-thing.ts") } },
+    // P586 (§6.9): "Apply": the frame, the still's own sums, the wall, the worker, the finished files' facts.
+    {
+      from: fromFile("usecases", "apply-background.ts"),
+      allow: [
+        { to: to("usecases", "one-heavy-thing.ts") },
+        { to: to("usecases", "still-background.ts"), dependency: { specifiers: ["Footage", "closeStill", "footageOf", "toolOf"] } },
+        { to: to("usecases", "wall-intake.ts"), dependency: { specifiers: ["wallToDraw"] } },
+        { to: to("workers", "bake/bake-protocol.ts") },
+        { to: to("workers", "render/baked.ts") },
+      ],
+    },
+    { from: fromFile("usecases", "apply-background.test.ts"), allow: { to: to("workers", "bake/bake-protocol.ts"), dependency: { kind: "type" } } },
     // P583 (D-1195): the empty room is one job of the bake worker.
     { from: fromFile("usecases", "save-empty-room.ts"), allow: { to: to("workers", "bake/bake-protocol.ts") } },
     // P578 (§6.5): what a session opens: the two doors, the file that is loaded when it is needed, the finished files' facts.

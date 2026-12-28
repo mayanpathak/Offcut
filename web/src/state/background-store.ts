@@ -4,7 +4,7 @@
 import { create } from "zustand";
 
 import type { ClipId, EditState } from "../gen/domain";
-import type { WallRef } from "../persistence/room-files";
+import type { RoomRecord, WallRef } from "../persistence/room-files";
 import type { BakeFailure, Cutter, Look, Place } from "../workers/bake/bake-protocol";
 import type { AppFailure } from "../workers/protocol";
 
@@ -19,6 +19,11 @@ export type { Cutter, Place, WallRef };
 export type StillStep = "reading" | { percent: number } | "cutting";
 /** The last still: `wall` is what stands in it. */
 export type Still = Omit<Look, "still" | "place"> & { picture: ImageBitmap; wall: WallRef; cutter: Cutter };
+/**
+ * How "Apply" ended (P586, §6.9). `held_elsewhere`: made, but another tab has the short, which could not be opened
+ * again. `no_space`: the disk ran full in the middle; `no_room` with `needsMb`: it was not begun. `wall`: its picture is gone.
+ */
+export type ApplyEnd = "done" | "cancelled" | "busy" | "record_gone" | "held_elsewhere" | "no_space" | "wall" | BakeFailure;
 /**
  * The panel of one clip (P584). It outlives its job: coming back shows the last still without the model. `wall`: the
  * chosen one; `null` after it was removed. `place`: where the sliders stand; `auto`: where the first still stood.
@@ -36,6 +41,13 @@ export type Panel = {
   saving?: StillStep | undefined;
   problem?: BakeFailure | "wall" | undefined;
   saveProblem?: BakeFailure | undefined;
+  /** What the clip's record names, as last read (P586). */
+  room?: RoomRecord | undefined;
+  /** The last "Apply"; gone at the next one. `needsMb`: what has to be free first. */
+  applied?: ApplyEnd | undefined;
+  needsMb?: number | undefined;
+  /** The page went away while a background was being made (D-1178). */
+  unfinished?: true | undefined;
 };
 
 /**

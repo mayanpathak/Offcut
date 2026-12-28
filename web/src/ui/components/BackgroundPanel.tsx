@@ -4,14 +4,19 @@
 
 import { useEffect, useRef } from "react";
 
-import { backgroundFailed, backgroundNotes, backgroundPanel as copy } from "../../copy/background";
+import { backgroundDone, backgroundFailed, backgroundNotes, backgroundPanel as copy, backgroundRun } from "../../copy/background";
 import { messages } from "../../copy/messages";
 import type { ClipInfo } from "../../gen/domain";
-import { type Panel, panelOf, type Place, type StillStep, useBackgroundStore } from "../../state/background-store";
-import { effectiveNow } from "../../state/blockers";
+import { type ApplyEnd, type Panel, panelOf, type Place, type StillStep, useBackgroundStore } from "../../state/background-store";
+import { effectiveNow, forBake } from "../../state/blockers";
+import { useBrollStore } from "../../state/broll-store";
 import { useClipStore } from "../../state/clip-store";
 import { useEntitlementStore } from "../../state/entitlement-store";
+import { useExportStore } from "../../state/export-store";
 import { usePreviewStore } from "../../state/preview-store";
+import { useShortsStore } from "../../state/shorts-store";
+import { useSourceStore } from "../../state/source-store";
+import { applyBackground, deleteCut, drawingMs, lookAtRoom, minutesOf, spareCut } from "../../usecases/apply-background";
 import { closeStill, isSamePlace, movesAside, moveStill, placeWith, showStill, type Sliders, slidersOf, toolMegabytes } from "../../usecases/still-background";
 import { Button } from "../primitives/Button";
 import { Slider } from "../primitives/Slider";
@@ -48,6 +53,64 @@ function problemWords(problem: NonNullable<Panel["problem"]>): string | null {
     case "failed":
       return backgroundFailed.failed;
   }
+}
+
+/** How the last "Apply" ended; nothing for a cancel: the short is as it was. */
+function endWords(end: ApplyEnd, needsMb: number | undefined): string | null {
+  switch (end) {
+    case "done":
+      return backgroundDone.done;
+    case "busy":
+      return copy.busy;
+    case "record_gone":
+      return backgroundFailed.removed;
+    case "held_elsewhere":
+      return backgroundFailed.otherTab;
+    case "no_space":
+      return backgroundFailed.noSpace;
+    case "no_room":
+      return needsMb === undefined ? backgroundFailed.noSpace : backgroundNotes.noRoom(needsMb);
+    case "cancelled":
+    case "wall":
+    case "no_gpu":
+    case "weights":
+    case "gpu_lost":
+    case "too_slow":
+    case "decode":
+    case "encode":
+    case "failed":
+      return problemWords(end);
+  }
+}
+
+/** What a new background waits for just now, in its words. */
+function useWaitsFor(): string | null {
+  useClipStore((state) => state.status);
+  useExportStore((state) => state.status);
+  useShortsStore((state) => state.exporting?.phase);
+  useSourceStore((state) => state.status);
+  useBrollStore((state) => state.waiting);
+  const waits = forBake();
+  return waits === null ? null : backgroundNotes.waitFor[waits];
+}
+
+/** "Apply": with a still of what it will make, never without one. */
+function Apply({ reason, disabled }: { reason: string | undefined; disabled: boolean }) {
+  const waits = useWaitsFor();
+  const why = reason ?? waits ?? undefined;
+  return (
+    <Button
+      variant="primary"
+      disabled={disabled || why !== undefined}
+      {...(why === undefined ? {} : { disabledReason: why })}
+      onClick={() => {
+        void applyBackground();
+      }}
+      data-testid="background-apply"
+    >
+      {copy.apply}
+    </Button>
+  );
 }
 
 function Picture({ picture }: { picture: ImageBitmap }) {
@@ -126,11 +189,20 @@ export function BackgroundPanel() {
 
   // Another tab of the panel, another page: the job ends, the last still stays.
   useEffect(() => closeStill, []);
+  // What the record names: a cut that is kept is said (D-1209).
+  useEffect(() => {
+    if (clipId !== undefined) {
+      void lookAtRoom(clipId);
+    }
+  }, [clipId]);
 
   if (clipId === undefined || video === undefined) {
     return null;
   }
-  const { wall, cutter, place, auto, still, step, saving, problem, saveProblem } = panelOf(clipId, { panel: held });
+  const { wall, cutter, place, auto, still, step, saving, problem, saveProblem, room, applied, needsMb, unfinished } = panelOf(clipId, { panel: held });
+  const spare = spareCut(room);
+  const ended = applied === undefined ? null : endWords(applied, needsMb);
+  const isFine = applied === "done" || applied === "busy";
   const runs = step !== undefined || saving !== undefined;
   const said = problem === undefined ? null : problemWords(problem);
   const why = locked ? messages.editor.availableAfterExport : wall === null ? copy.sliders.wallGone : undefined;
@@ -155,7 +227,7 @@ export function BackgroundPanel() {
       </div>
       {still !== undefined && problem === undefined ? null : (
         <>
-          {still === undefined && step === undefined ? <p className={styles.hint}>{copy.toolFirst(toolMegabytes(cutter))}</p> : null}
+          {still === undefined && step === undefined && room?.cuts?.[cutter] === undefined ? <p className={styles.hint}>{copy.toolFirst(toolMegabytes(cutter))}</p> : null}
           <Button
             disabled={why !== undefined || runs}
             {...(why === undefined ? {} : { disabledReason: why })}
@@ -171,10 +243,27 @@ export function BackgroundPanel() {
         </>
       )}
       {still === undefined || place === undefined ? null : <PlaceSliders place={place} auto={auto} video={video} disabled={why !== undefined || saving !== undefined} reason={why} />}
-      {/* P586 gives it its work. */}
-      <Button variant="primary" disabled data-testid="background-apply">
-        {copy.apply}
-      </Button>
+      {spare === undefined ? null : (
+        <>
+          {spare.cutter === cutter ? <p className={styles.hint}>{copy.cutKept.line(minutesOf(drawingMs(spare, still?.composeMs)))}</p> : null}
+          <button
+            type="button"
+            className={styles.textButton}
+            disabled={locked || runs}
+            onClick={() => {
+              void deleteCut();
+            }}
+            data-testid="background-delete-cut"
+          >
+            {copy.cutKept.remove(Math.max(Math.round(spare.bytes / 1e6), 1))}
+          </button>
+        </>
+      )}
+      {isFree ? <p className={styles.hint}>{copy.onFree}</p> : <Apply reason={why} disabled={still === undefined || place === undefined || runs || problem !== undefined} />}
+      <div role="status">
+        {unfinished === true ? <p className={styles.hint}>{backgroundRun.notFinished}</p> : null}
+        {ended === null || locked ? null : <p className={isFine ? styles.hint : styles.problem}>{ended}</p>}
+      </div>
     </section>
   );
 }

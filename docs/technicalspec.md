@@ -1096,6 +1096,8 @@ offcut/
 │   │   │   ├── toggle-rules-hook.ts   (V6.7, QT14, item 19) the switch of the hook title the scene adds to a short planned by the rules (P359): `rulesHookRow` (the title's id, its words, on or off; none where the scene adds no title) and `toggleRulesHook`, the choice written at that id in `event_overrides` through the update rule in mode `scene`
 │   │   │   ├── wall-intake.ts           (V6.11, P582; D-1192, D-1193, §9.2) a picture becomes a wall, or why not; the two ready walls; all the panel needs of walls
 │   │   │   ├── wall-intake.test.ts      (V6.11, P582) each refusal, the size it is kept at, the page in place of a picture
+│   │   │   ├── apply-background.ts      (V6.11, P586; §6.9, D-1173, D-1178, D-1182, D-1209) "Apply": what the worker is asked, the time that is said, the cut and the background in the record, what is swept; every ending an answer
+│   │   │   ├── apply-background.test.ts  (V6.11, P586) every ending with the record and the files it leaves; the clock
 │   │   │   ├── one-heavy-thing.ts       (V6.11, P585; §6.9, D-1173, D-1178, D-1179) `heldWhile`: the frame a new background is made in: the short closed and locked, everything else waiting, the short open again after it, all of it given back in every ending
 │   │   │   ├── one-heavy-thing.test.ts  (V6.11, P585) the order; what it does not begin beside; every ending; the next short waits; the blockers both ways
 │   │   │   ├── still-background.ts      (V6.11, P584; §6.9, D-1173, D-1189, D-1215) the one job beside the paused preview, the still or the empty room: what it is asked with, the sliders' sums, everything that ends it
@@ -1649,6 +1651,7 @@ offcut/
 │   │       │   ├── AssetBox.tsx           (V6.8, P397; v6.8implementation §1.4, §12) "Your clips and pictures": the items, adding by button or by dropping, the refusals, the deletion with its count; on the long page and in the picker; a chunk of its own
 │   │       │   ├── asset-box.test.ts
 │   │       │   ├── BackgroundPanel.tsx    (V6.11, P584; v6.11implementation D-1206, §10.1) the section "Background" of the Style tab, loaded with `new_background` on: the still picture and three sliders
+│   │       │   ├── BackgroundRun.tsx      (V6.11, P586; §10.1) over the player while a new background is made: the still, how far, how long, "Cancel"
 │   │       │   ├── BackgroundWalls.tsx    (V6.11, P584; D-1192, D-1193) the walls to choose from, and a picture of the person's own
 │   │       │   ├── EmptyRoom.tsx          (V6.11, P584; D-1194, D-1195, §10.4) the text for ChatGPT and "Save my empty room"
 │   │       │   ├── background-panel.test.ts  (V6.11, P584) every state of the section, as a person reads it

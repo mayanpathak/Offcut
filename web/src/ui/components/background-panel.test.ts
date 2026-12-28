@@ -6,7 +6,7 @@ import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { backgroundFailed, backgroundPanel as copy, chatGptText, emptyRoom } from "../../copy/background";
+import { backgroundDone, backgroundFailed, backgroundNotes, backgroundPanel as copy, backgroundRun, chatGptText, emptyRoom } from "../../copy/background";
 import { messages } from "../../copy/messages";
 import type { ClipId, ClipInfo } from "../../gen/domain";
 import type { BakeFailure, Look, Place } from "../../workers/bake/bake-protocol";
@@ -20,8 +20,10 @@ type Stood = {
   opened: number;
   stopped: number;
   plan: string;
+  waits: string | null;
+  asked: string[];
 };
-const m = vi.hoisted<Stood>(() => ({ walls: [], taken: undefined, answer: undefined, progress: undefined, drawn: [], opened: 0, stopped: 0, plan: "creator" }));
+const m = vi.hoisted<Stood>(() => ({ walls: [], taken: undefined, answer: undefined, progress: undefined, drawn: [], opened: 0, stopped: 0, plan: "creator", waits: null, asked: [] }));
 vi.mock("../../workers/bake/bake-protocol", () => ({
   openLook: (_: unknown, { signal, onProgress }: { signal: AbortSignal; onProgress: (p: unknown) => void }) => {
     m.opened += 1;
@@ -68,12 +70,19 @@ vi.mock("../../persistence/opfs", () => ({ paths: { clipSource: () => "clip" } }
 vi.mock("../../persistence/frame-store", () => ({ read: () => Promise.resolve(undefined) }));
 vi.mock("../../persistence/room-files", () => ({ readRoom: () => Promise.resolve(undefined) }));
 vi.mock("../../workers/render/text-top", () => ({ readTop: () => Promise.resolve(undefined) }));
-vi.mock("../../state/blockers", () => ({ effectiveNow: () => ({ plan: m.plan }) }));
+vi.mock("../../state/blockers", () => ({ effectiveNow: () => ({ plan: m.plan }), forBake: () => m.waits }));
+vi.mock("../../usecases/apply-background", async (original) => ({
+  ...(await original<typeof import("../../usecases/apply-background")>()),
+  applyBackground: () => Promise.resolve(void m.asked.push("apply")),
+  deleteCut: () => Promise.resolve(void m.asked.push("delete cut")),
+  lookAtRoom: () => Promise.resolve(void m.asked.push("look")),
+}));
 
-const { useBackgroundStore } = await import("../../state/background-store");
+const { setBake, setPanel, useBackgroundStore } = await import("../../state/background-store");
 const { useClipStore } = await import("../../state/clip-store");
 const { usePreviewStore } = await import("../../state/preview-store");
 const { BackgroundPanel } = await import("./BackgroundPanel");
+const { BackgroundRun } = await import("./BackgroundRun");
 
 const INFO = { display_width: 1920, display_height: 1080, rotation: "r0", video_codec_string: "avc1", duration: 9000 } as unknown as ClipInfo;
 const PLACE: Place = { s: 1.25, cx: 960, foot: 1080 };
@@ -112,7 +121,7 @@ async function choose(taken: unknown): Promise<void> {
 }
 
 beforeEach(async () => {
-  Object.assign(m, { walls: [], drawn: [], opened: 0, stopped: 0, plan: "creator" });
+  Object.assign(m, { walls: [], drawn: [], opened: 0, stopped: 0, plan: "creator", waits: null, asked: [] });
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue({ drawImage: vi.fn() } as never);
   useBackgroundStore.setState({ panel: null });
@@ -209,6 +218,120 @@ describe("the still", () => {
     await slide("background-size", 80);
     expect(m.drawn).toEqual([]);
     expect(messages.editor.availableAfterExport).not.toBe("");
+  });
+});
+
+const cut = (cutter: "best" | "fast") => ({ cutter, parts: [{ matte: "m", fix: "f", frames: 2000, width: 1920, height: 1080, shift: [] }], bytes: 30_400_000 }) as never;
+const CLIP = clipOf("c1");
+
+describe("Apply", () => {
+  it("is there with the first still and its place, and not while a picture is asked for or after a failure", async () => {
+    await click("background-show");
+    expect(at<HTMLButtonElement>("background-apply")?.disabled).toBe(true);
+    await answer(LOOK());
+    await click("background-apply");
+    expect(m.asked).toEqual(["look", "apply"]);
+    await quiet(() => setPanel(CLIP, { problem: "gpu_lost" }));
+    expect(at<HTMLButtonElement>("background-apply")?.disabled).toBe(true);
+  });
+
+  it.each(["export", "exports", "video", "clip"] as const)("waits for what runs, and says so: %s", async (what) => {
+    m.waits = what;
+    await click("background-show");
+    await answer(LOOK());
+    const apply = at("background-apply");
+    expect(apply?.getAttribute("aria-disabled")).toBe("true");
+    await quiet(() => apply?.focus());
+    expect(document.body.textContent).toContain(backgroundNotes.waitFor[what]);
+    await click("background-apply");
+    expect(m.asked).not.toContain("apply");
+  });
+
+  it("on Free there is its sentence in its place", async () => {
+    m.plan = "free";
+    await quiet(() => root.render(createElement(BackgroundPanel, { key: "again" })));
+    expect(words()).toContain(copy.onFree);
+    expect(at("background-apply")).toBeNull();
+  });
+
+  it.each([
+    ["done", backgroundDone.done],
+    ["busy", copy.busy],
+    ["record_gone", backgroundFailed.removed],
+    ["held_elsewhere", backgroundFailed.otherTab],
+    ["no_space", backgroundFailed.noSpace],
+    ["wall", copy.refused.unreadable],
+    ["weights", backgroundFailed.tool],
+    ["gpu_lost", backgroundFailed.gpuLost],
+    ["no_gpu", backgroundNotes.noGraphics],
+    ["decode", backgroundFailed.failed],
+    ["encode", backgroundFailed.failed],
+    ["failed", backgroundFailed.failed],
+  ] as const)("how it ended is said: %s", async (applied, said) => {
+    await quiet(() => setPanel(CLIP, { applied }));
+    expect(words()).toContain(said);
+  });
+
+  it("too little space is said with the number, a cancel with nothing, an unfinished one with what to do", async () => {
+    await quiet(() => setPanel(CLIP, { applied: "no_room", needsMb: 400 }));
+    expect(words()).toContain(backgroundNotes.noRoom(400));
+    await quiet(() => setPanel(CLIP, { applied: "cancelled", needsMb: undefined }));
+    expect([...host.querySelectorAll('[role="status"]')].every((el) => el.textContent === "")).toBe(true);
+    await quiet(() => setPanel(CLIP, { applied: undefined, unfinished: true }));
+    expect(words()).toContain(backgroundRun.notFinished);
+  });
+
+  it("a cut that nothing uses is said with the short time, instead of the tool's size, and can be deleted", async () => {
+    await quiet(() => setPanel(CLIP, { room: { v: 1, cuts: { best: cut("best") } } }));
+    // 2000 pictures of 40 ms.
+    expect(words()).toContain(copy.cutKept.line(2));
+    expect(words()).not.toContain(copy.toolFirst(15));
+    expect(at("background-delete-cut")?.textContent).toBe(copy.cutKept.remove(30));
+    await click("background-delete-cut");
+    expect(m.asked).toContain("delete cut");
+    // The other cutter's saves no time for this one.
+    await quiet(() => setPanel(CLIP, { room: { v: 1, cuts: { fast: cut("fast") } } }));
+    expect(words()).not.toContain(copy.cutKept.line(2));
+    expect(words()).toContain(copy.toolFirst(15));
+    expect(at("background-delete-cut")).not.toBeNull();
+  });
+});
+
+describe("over the player while it is made", () => {
+  const run = (over: object = {}) => ({ clipId: CLIP, stage: "cut" as const, done: 30, total: 200, leftMs: 180_000, end: () => void m.asked.push("ended"), ...over });
+  const bar = () => host.querySelector('[role="progressbar"]')?.getAttribute("aria-valuenow");
+
+  it("the still, how far it is, the time, Cancel once; nothing before and after", async () => {
+    await quiet(() => root.render(createElement(BackgroundRun)));
+    expect(host.innerHTML).toBe("");
+    setPanel(CLIP, { still: { ...LOOK(), picture: still(), wall: { kind: "ready", name: "shelf" }, cutter: "best" } });
+    await quiet(() => setBake(run()));
+    expect(host.querySelector("canvas")?.getAttribute("aria-label")).toBe(copy.stillName);
+    expect(words()).toContain(`${backgroundRun.making} ${backgroundRun.left(3)}`);
+    expect(words()).toContain(backgroundRun.keepOpen);
+    expect(words()).not.toContain(backgroundRun.otherTabs);
+    expect(bar()).toBe("15");
+    await click("background-cancel");
+    await click("background-cancel");
+    expect(m.asked).toEqual(["look", "ended"]);
+    expect(at<HTMLButtonElement>("background-cancel")?.disabled).toBe(true);
+    await quiet(() => setBake(null));
+    expect(host.innerHTML).toBe("");
+    await quiet(() => setBake(run()));
+    expect(at<HTMLButtonElement>("background-cancel")?.disabled).toBe(false);
+    await quiet(() => setBake(null));
+  });
+
+  it("without a time none is said; whole, nothing can be cancelled any more; a title's run is not here", async () => {
+    await quiet(() => root.render(createElement(BackgroundRun)));
+    await quiet(() => setBake(run({ leftMs: undefined, done: 0, total: 0 })));
+    expect(words()).not.toContain("left");
+    expect(bar()).toBe("0");
+    await quiet(() => setBake(run({ done: 200 })));
+    expect(at<HTMLButtonElement>("background-cancel")?.disabled).toBe(true);
+    await quiet(() => setBake(run({ stage: "title" })));
+    expect(host.innerHTML).toBe("");
+    await quiet(() => setBake(null));
   });
 });
 

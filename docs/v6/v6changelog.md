@@ -15418,6 +15418,21 @@ The frame "Apply" will stand in, built and tested before it. While a background 
 
 **Two faults of this prompt's own first version, found there and repaired.** (1) "Apply" pressed in the moment after an edit answered "busy" (6 of 30): a change that is being drawn is now waited for (0 of 32). (2) Back, then another short at once, ended in "Something went wrong" (5 of 26): the worker still opened the short that was left. The next one waits (0 of 26, twice).
 
-**Tests.** New: `one-heavy-thing.test.ts` (23). The existing ones of every file that was touched pass unedited, 969 in 74 files, and after the repairs the 8 files of the opening again (160). Not run: a word typed and an AI plan that arrives during a bake, in the browser; both go through the same queue, `settled()`, which the tests hold.
+**Tests.** New: `one-heavy-thing.test.ts` (23). The existing ones of every file that was touched pass unedited, 969 in 74 files, and after the repairs the 7 other files of the opening again (160). Not run: a word typed and an AI plan that arrives during a bake, in the browser; both go through the same queue, `settled()`, which the tests hold.
 
 **Batch:** B2. Decided unattended: none.
+
+## Entry 563 - 2026-12-28 - V6.11 P586: "Apply": the time, the run, cancel
+
+One click makes the background. The still lies over the player with the time and "Cancel", whatever tab is open, and the short comes back in its new room, or exactly as it was. D-1173, D-1178, D-1182, D-1209.
+
+- **`apply-background.ts`**: first, with the short still open, what can be known: the wall's picture, the record, the free space (the sentence with the number). Then inside `heldWhile` one job of the bake worker, with the camera's cuts of the stored face path. A finished cut is in the record at once; the background is written last; then what it replaced is swept. A short that was removed meanwhile keeps nothing, its cut neither.
+- **The time**: the still's numbers first, then this run's own after 60 pictures; whole minutes, rounded up; it goes up only when it is half a minute off.
+- **`BackgroundRun.tsx`**, lazy, in the player. **`BackgroundPanel.tsx`**: "Apply" (never without a still; it says what it waits for; on Free its sentence), how it ended, the kept cut with its time and "Delete the cut-out".
+- **`drawn-media.ts`**: an opening sweeps what an earlier page left, and the panel says "not finished" (D-1178). No one waits for it.
+
+**In a real browser, the real model** (best edges, this computer, **measured**). Clip 4, 8.6 s: cancelled in the drawing, the short was open again after 1.9 s and the cut was kept (1.8 MB); "Apply" again took 6.4 s in place of about 40. The same clip four times over, 34 s: 149 s; the first number said was 2 minutes, after 11 s 3, then 2, 1. **The still's own numbers are about a fifth too low:** they hold neither the decoder nor the encoder; P589 sets that right for both cutters. The style chosen before was there, undo went back over it, the room stayed; playing worked. Nothing was asked of the network but the wall, the workers and the tool.
+
+**Tests.** New: `apply-background.test.ts` (24): done; cancelled in each step; six failures; a full disk before and during; the record gone; another tab at the end; the second "Apply" with the kept cut; "Delete the cut-out". `background-panel.test.ts` (37, 22 of them new), `drawn-media.test.ts` (one more), and the tests of the files that were touched (137 in all).
+
+**Batch:** B2. Decided unattended: over the player the finished still fills the frame, the words stand on a card at its foot.

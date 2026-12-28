@@ -9,8 +9,8 @@ import { backgroundedEdit, broke, setBake, undecoded, useBackgroundStore } from 
 import { setToken, useEntitlementStore } from "../state/entitlement-store";
 import { useShortsStore } from "../state/shorts-store";
 
-type Held = { token: string | undefined; asks: number; answer: () => Promise<unknown>; flag: boolean; room: unknown; record: unknown; sizes: Record<string, number | undefined> };
-const m = vi.hoisted((): Held => ({ token: undefined, asks: 0, answer: () => Promise.resolve({ ok: false }), flag: true, room: undefined, record: undefined, sizes: {} }));
+type Held = { token: string | undefined; asks: number; answer: () => Promise<unknown>; flag: boolean; room: unknown; record: unknown; sizes: Record<string, number | undefined>; swept: string };
+const m = vi.hoisted((): Held => ({ token: undefined, asks: 0, answer: () => Promise.resolve({ ok: false }), flag: true, room: undefined, record: undefined, sizes: {}, swept: "swept" }));
 vi.mock("../config/features", () => ({
   FEATURES: {
     get new_background() {
@@ -18,7 +18,7 @@ vi.mock("../config/features", () => ({
     },
   },
 }));
-vi.mock("../persistence/room-files", () => ({ readRoom: () => Promise.resolve(m.room) }));
+vi.mock("../persistence/room-files", () => ({ readRoom: () => Promise.resolve(m.room), sweepRoom: () => Promise.resolve(m.swept) }));
 vi.mock("../persistence/clips-repo", () => ({ get: () => Promise.resolve(m.record) }));
 vi.mock("../persistence/entitlement-repo", () => ({
   get: () => Promise.resolve(m.token === undefined ? undefined : { token: m.token, storedAt: 0 }),
@@ -255,5 +255,20 @@ describe("while a new background is made", () => {
     setBake(null);
     await waits;
     expect(opened).toBe(true);
+  });
+
+  it("what an earlier page left unfinished is swept at an opening, and told for that short; at a reload nothing is", async () => {
+    m.swept = "unfinished";
+    await drawnMedia(CLIP, INFO, true);
+    await Promise.resolve();
+    expect(useBackgroundStore.getState().panel).toBeNull();
+    await drawnMedia(CLIP, INFO);
+    await Promise.resolve();
+    expect(useBackgroundStore.getState().panel).toMatchObject({ clipId: CLIP, unfinished: true });
+    useBackgroundStore.setState({ panel: null });
+    m.swept = "swept";
+    await drawnMedia(CLIP, INFO);
+    await Promise.resolve();
+    expect(useBackgroundStore.getState().panel).toBeNull();
   });
 });

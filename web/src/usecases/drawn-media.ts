@@ -6,9 +6,9 @@ import type { ClipId, ClipInfo } from "../gen/domain";
 import { getEntitlement } from "../net/api-client";
 import * as clipsRepo from "../persistence/clips-repo";
 import * as opfs from "../persistence/opfs";
-import { type BackgroundRecord, readRoom } from "../persistence/room-files";
+import { type BackgroundRecord, readRoom, sweepRoom } from "../persistence/room-files";
 import * as entitlementRepo from "../persistence/entitlement-repo";
-import { bakeOver, show, useBackgroundStore } from "../state/background-store";
+import { bakeOver, setPanel, show, useBackgroundStore } from "../state/background-store";
 import { type EntitlementClaims, setToken, useEntitlementStore } from "../state/entitlement-store";
 import { useShortsStore } from "../state/shorts-store";
 import { wholePart } from "../workers/render/baked";
@@ -59,6 +59,12 @@ export async function drawnMedia(clipId: ClipId, clipInfo: ClipInfo, isAgain = f
   // P585 (B3-7): a bake that was left still ends: its worker holds the parts, and its short may be opening again.
   if (!isAgain) {
     await bakeOver();
+    // D-1178: what an earlier page left unfinished goes, and is told. Nobody waits for it: it touches no file that the record names.
+    void sweepRoom(clipId).then((how) => {
+      if (how === "unfinished") {
+        setPanel(clipId, { unfinished: true });
+      }
+    }, () => undefined);
   }
   const background = FEATURES.new_background ? (await readRoom(clipId))?.background : undefined;
   if (background?.on !== true) {

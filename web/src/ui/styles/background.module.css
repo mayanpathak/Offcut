@@ -225,3 +225,58 @@
   font-size: var(--fs-14);
   font-weight: var(--fw-500);
 }
+
+/* --- While it is made: over the player, whatever tab is open ---------------- */
+
+.run {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  overflow: hidden;
+  border-radius: inherit;
+  background: var(--bg);
+}
+
+.runStill {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.runCard {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  margin: var(--sp-3);
+  padding: var(--sp-3);
+  border: 1px solid var(--border);
+  border-radius: var(--r-card);
+  background: color-mix(in srgb, var(--bg) 88%, transparent);
+}
+
+.runWords {
+  margin: 0;
+  color: var(--text);
+  font-size: var(--fs-14);
+  font-weight: var(--fw-500);
+  line-height: var(--lh-body);
+}
+
+.runBar {
+  height: var(--sp-1);
+  overflow: hidden;
+  border-radius: var(--sp-1);
+  background: var(--border);
+}
+
+/* Its width is set through --progress, as the other bars' (no style attribute). */
+.runDone {
+  width: var(--progress, 0%);
+  height: 100%;
+  background: var(--brand);
+}
