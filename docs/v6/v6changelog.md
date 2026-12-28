@@ -15721,3 +15721,29 @@ None is open above "small". Not reached by the reader: `repair.ts`, the look's s
 **Decided unattended (reversible).** Old recordings for the ten, on the founder's word. The test copy's address. "Best edges" for all ten; the four weak ones a second time with the size slider and the captions' switch, shown beside.
 
 **Not run.** TE-92 (no photo in `rooms/`), TE-95 (needs five people), the battery, an 89 s wide one with the best cutter.
+
+## Entry 574 - 2026-12-29 - V6.11 P596b: CP 2: the captions above a low head
+
+The founder answered CP 2: 7 of 10 yes, three not answered, the captions first ("Fix the captions first, then show me the four again"). D-1226, from two samples shown to them.
+
+**The fault.** Someone who sits close to a low webcam has the chin near the recording's last row. Under it is no place for captions (the apps' own text stands there), and where the face pass stored no face, the captions stood on the mouth.
+
+**What changed.**
+
+- `bake/place.ts`: the head read from the six cutouts (`headOf`: top and width, down to where the cutout gets narrow). Of a short without a stored face it is the face. Where the lips cannot stand high enough, the person is only so large that the hair begins at row 820. **Tried and taken out:** to stay large where the hair leaves the recording at its top, so that its first row is not seen. On videos 8 and 9 it was much worse (captions on the hair, number cards on the mouth). So video 8 shows a straight edge of hair in its last four seconds, where the person leans in.
+- `Place.head` (optional) in `bake-protocol.ts`, kept by the sliders (`still-background.ts`) and read back by `room-files.ts`.
+- `render/baked.ts`: such a short gets one face zone, from the hair to the mouth, as high as the picture. Today's rule in Rust, unchanged, then puts the captions above it and the cards above those. A dropped or turned recording without a face path gets the same from one key.
+- `look-numbers.ts`: the numbers, `isLow`, `hairRowOf`; the file joins `RENDERER_FILES` (it now decides where captions stand; D-1176).
+- Two sentences name the button that is there: "Press Show me to start again." (CP 2, question 2).
+
+**Read on the real scene, not only on numbers** (`baked.test.ts`, the real wasm): with the strongest zoom, a two-line stack and a number card, no caption and no card lies between hair and mouth. A first version put the card on the face; the test found it, and the hair's row and the 80 rows of touch come from there.
+
+**Tests.** 451 of 451 in 19 files (`bake`, `baked`, `still-background`, `room-files`, the panel, apply). In the browser on new builds: `background-off.spec.ts` (flags off: nothing shown, asked for, stored or sent) and the first test of `background.spec.ts` (a cancel, the new room in the file, the own room and back, another wall) pass. The other four of that file were not run again; P604 runs it whole.
+
+**TE-96 again, on seven of the ten.** Made by the product, Best edges, no slider moved, and looked at in frames over the whole length (read, not measured): on all seven the face is free, captions and cards on the wall above the hair. One weak spot, video 8, as above. Before and after for the founder: `cp2/fix/index.html`; their verdict is open. Video 10 was not made again.
+
+**Decided unattended (reversible).** Question 3 ("after the title") and question 12 ("captions first") disagree: 12 was followed, and the founder was told. The hair at row 820, not at the sample's 725 to 815: a card needs the room.
+
+**Not run.** TE-92: five free photos of rooms are in `rooms/`; the founder allowed ChatGPT, but this session may not upload from that folder yet.
+
+**Batch:** after B3, before B4. Prompts so far: 36 and Setup.

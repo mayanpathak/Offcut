@@ -4,7 +4,7 @@
 
 import type { ClipInfo, DurMs, EditState, FaceZone, FrameKey, Px, SourceMs } from "../../gen/domain";
 import type { Place } from "../bake/bake-protocol";
-import { BAKED } from "../bake/look-numbers";
+import { BAKED, hairRowOf, PLACE } from "../bake/look-numbers";
 import type { ShortMedia } from "../protocol";
 
 /** What a session of a short with a new background opens in place of its recording. `source`: the recording as it is shown, in pixels. */
@@ -43,9 +43,34 @@ function bakedZone({ eyes_y, mouth_y, height }: FaceZone, { place: { s, foot }, 
   return { eyes_y: held(eyes), mouth_y: held(mouth), height: held((height * h * s) / BAKED.h) };
 }
 
-/** The recording's keys as the finished picture's: always the whole of it, with the face where it now is (D-1174, D-1175). */
+/** The eyes' and the mouth's bands of a zone as high as the picture reach this far above and below their rows (`face_zones.rs`). */
+const EYES_REACH = 0.06;
+
+/**
+ * The one face of the whole short, where the captions have no room under the mouth (D-1226): its "eyes" begin with the
+ * hair, so today's rule puts the captions on the wall above it; and it is as high as the picture, so that no card finds
+ * room between the hair and the mouth.
+ */
+function lowZone({ place, source: { h } }: Baked): FaceZone | null {
+  const hair = hairRowOf(place);
+  if (hair === undefined || place.head === undefined) {
+    return null;
+  }
+  const mouth = bakedZone({ eyes_y: place.head.eyes / h, mouth_y: place.head.mouth / h, height: 1 }, { place, source: { h } } as Baked)?.mouth_y ?? 1;
+  return { eyes_y: Math.min(1, (hair + PLACE.hairTouch) / BAKED.h + EYES_REACH), mouth_y: mouth, height: 1 };
+}
+
+/**
+ * The recording's keys as the finished picture's: always the whole of it, with the face where it now is (D-1174,
+ * D-1175). A path without any face gets the head that the cutout showed; none at all, one key (D-1226).
+ */
 export function bakedKeys(keys: readonly FrameKey[], baked: Baked): FrameKey[] {
-  return keys.map(({ at, cut, zone }) => ({ at, cx: 0.5, cut, layout: { kind: "single" }, zone: zone === null ? null : bakedZone(zone, baked) }));
+  const { place, source } = baked;
+  const low = lowZone(baked);
+  const isFaceless = keys.every(({ zone }) => zone === null);
+  const found = isFaceless && place.head !== undefined ? bakedZone({ eyes_y: place.head.eyes / source.h, mouth_y: place.head.mouth / source.h, height: place.head.face / source.h }, baked) : null;
+  const all = keys.length === 0 && (low ?? found) !== null ? [{ at: 0 as FrameKey["at"], cut: true, zone: null }] : keys;
+  return all.map(({ at, cut, zone }) => ({ at, cx: 0.5, cut, layout: { kind: "single" }, zone: low ?? (zone === null ? found : bakedZone(zone, baked)) }));
 }
 
 /** `edit` as a session draws it: a finished picture has nothing beside it to move to. The same object when nothing is baked. */

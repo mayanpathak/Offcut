@@ -14,7 +14,9 @@ export type Cutter = "best" | "fast";
  * short's middle. foot: the recording's row that rests on the short's bottom edge. Rows and columns are of the
  * recording as it is shown (upright).
  */
-export type Place = { s: number; cx: number; foot: number };
+export type Place = { s: number; cx: number; foot: number; head?: Head };
+/** The person's head, in rows of the recording: the top of the hair, the eyes, the mouth, and the face's height. */
+export type Head = { top: number; eyes: number; mouth: number; face: number };
 /** The old wall's light and colour: the middle value of the room, linear red, green, blue. */
 export type Light = readonly [number, number, number];
 /** `width`, `height`: as shown. */

@@ -153,6 +153,7 @@ describe("the record", () => {
     ["no `on`", (r) => ({ ...r, background: { ...backgroundOf(NEW), on: undefined } })],
     ["an unknown wall", (r) => ({ ...r, background: { ...backgroundOf(NEW), wall: { kind: "ready", name: "beach" } } })],
     ["an own wall without its hash", (r) => ({ ...r, background: { ...backgroundOf(NEW), wall: { kind: "own" } } })],
+    ["a head without a face", (r) => ({ ...r, background: { ...backgroundOf(NEW), place: { s: 1, cx: 1, foot: 1, head: { top: 1, eyes: 2, mouth: 3, face: 0 } } } })],
     ["a place of no size", (r) => ({ ...r, background: { ...backgroundOf(NEW), place: { s: 0, cx: 1, foot: 1 } } })],
     ["fewer sizes than files", (r) => ({ ...r, background: { ...backgroundOf(NEW), sizes: [500] } })],
     ["a light of two numbers", (r) => ({ ...r, background: { ...backgroundOf(NEW), light: [1, 1] } })],

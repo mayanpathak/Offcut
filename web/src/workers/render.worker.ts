@@ -358,7 +358,8 @@ async function setScene(p: {
     // No keys, no member: the input is then the one of before V6.5.
     // V6.11 (P578, D-1174): of a new background, the keys as its picture's, no cut above subtitles, no moved crop.
     const { baked } = state;
-    const framed = p.frame === undefined || p.frame.length === 0 ? {} : { frame: baked === undefined ? p.frame : bakedKeys(p.frame, baked) };
+    const keys = baked === undefined ? p.frame : bakedKeys(p.frame ?? [], baked);
+    const framed = keys === undefined || keys.length === 0 ? {} : { frame: keys };
     // V6.6b (P295, D-691): the scene names this build's catalog, and so does every scene set again
     // from it. Without `finished_look` it is the object of before: no new member.
     // V6.7 part T (P361, F3): under the look, the clip's cut above the subtitles burnt into its source,

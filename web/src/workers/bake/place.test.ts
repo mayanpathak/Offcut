@@ -3,6 +3,7 @@
 
 import { describe, expect, it } from "vitest";
 
+import { hairRowOf } from "./look-numbers";
 import { findPlace, type PlaceAsk, type SmallCutout } from "./place";
 
 type Box = [x: number, y: number, w: number, h: number];
@@ -68,6 +69,49 @@ describe("how big the person stands", () => {
     expect(findPlace({ ...WIDE, keys: [] }).place).toEqual({ s: 1.78, cx: 960, foot: 1080 });
     expect(findPlace({ ...WIDE, keys: [{ cx: 0.2, zone: null }] }).place).toEqual({ s: 1.78, cx: 960, foot: 1080 });
     expect(findPlace({ ...TALL, keys: [] }).place).toEqual({ s: 1, cx: 540, foot: 1920 });
+  });
+});
+
+describe("a head too low for captions under it (D-1226)", () => {
+  /** The founder's webcam: hair from `top` of 720 rows, a head of 420 columns, a neck, the shoulders at the edge. */
+  const near = (top: number, wide = 420): SmallCutout => {
+    const row = (rows: number): number => Math.round(rows / 5);
+    return cutout(256, 144, [[128 - row(wide / 2), row(top), row(wide), row(460)], [128 - 30, row(top + 460), 60, 144], [40, row(650), 176, 144]]);
+  };
+  const own = { width: 1280, height: 720 };
+  const LOW = key(300, 510, 379, 0.5, 720);
+
+  it("the hair begins at row 820, and the head goes with the place", () => {
+    const { place } = findPlace({ ...own, keys: [LOW], cutouts: six(near(50)) });
+    expect(place.s).toBeCloseTo(1100 / 670, 6);
+    expect(place.head).toEqual({ top: 50, eyes: 300, mouth: 510, face: 379 });
+    expect(hairRowOf(place)).toBeCloseTo(820, 6);
+    // Made so large by hand that no wall is left above the hair: today's rule again.
+    expect(hairRowOf({ ...place, s: 2.6 })).toBeUndefined();
+  });
+
+  it("one deep lean of six is not the short; of the others the highest hair counts", () => {
+    const { place } = findPlace({ ...own, keys: [LOW], cutouts: [near(5), near(40), near(60), near(60), near(60), near(60)] });
+    expect(place.head?.top).toBe(40);
+    expect(rowOf(60, place)).toBeCloseTo(820, 6);
+    expect(hairRowOf(place)).toBeLessThan(820);
+  });
+
+  it("without a stored face the cutout's head is the face", () => {
+    const { place } = findPlace({ ...own, keys: [{ cx: 0.5, zone: null }], cutouts: six(near(50)) });
+    expect(place.head).toEqual({ top: 50, eyes: expect.closeTo(344, 6) as number, mouth: expect.closeTo(533, 6) as number, face: expect.closeTo(365.4, 6) as number });
+    expect(hairRowOf(place)).toBeCloseTo(820, 6);
+  });
+
+  it("a head that is high enough stays as large as the lips' rule makes it, with the captions under it", () => {
+    const { place } = findPlace({ ...own, keys: [key(220, 280, 200, 0.5, 720)], cutouts: six(near(130, 200)) });
+    expect(rowOf(280 + 0.07 * 200, place)).toBeCloseTo(1126, 6);
+    expect(hairRowOf(place)).toBeUndefined();
+  });
+
+  it("a head that the cutout does not show: the place of before, without one", () => {
+    const melted = six(cutout(256, 144, [[100, 10, 56, 60], [60, 70, 136, 74]]));
+    expect(findPlace({ ...own, keys: [LOW], cutouts: melted }).place).toEqual({ s: 825 / 379, cx: 640, foot: 720 });
   });
 });
 

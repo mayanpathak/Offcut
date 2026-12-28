@@ -236,9 +236,9 @@ type Cmd = { Video?: { src: { y: number; h: number } }; GlyphRun?: { text: strin
 const HEIGHT = 960;
 
 /** Every text of the first six seconds with the zoom it is drawn under, and whether it touches the eyes or the lips of `face`, a face of the finished picture. */
-async function drawn(face: FaceZone, frame?: FrameKey[]) {
+async function drawn(face: FaceZone, frame?: FrameKey[], baked: Baked = BAKED) {
   files.set("clips/c1/source", film).set(FILE, film);
-  expect((await open()).failure).toBeUndefined();
+  expect((await open({ baked })).failure).toBeUndefined();
   const timeMap = { segments: [{ kind: "source", src: { start: 0, end: 60_000 } }] };
   const scene = await call("setScene", { transcript: TRANSCRIPT, plan: PLAN, edit: EDIT, timeMap, profile: "preview", ...(frame === undefined ? {} : { frame }) });
   expect(scene.failure).toBeUndefined();
@@ -311,5 +311,38 @@ describe("captions and cards on a finished picture (D-1175)", () => {
     const texts = await drawn(zone, [low]);
     expect(texts.filter(({ onFace }) => onFace)).toEqual([]);
     expect(Math.max(...texts.map(({ top }) => top))).toBeLessThan(zone.eyes_y * HEIGHT);
+  });
+
+  // CP 2, D-1226: the founder's webcam. The hair begins at 821 of 1,920, the mouth is at 1,577.
+  const close: Baked = { ...BAKED, source: { w: 1280, h: 720 }, place: { s: 1.64, cx: 640, foot: 720, head: { top: 50, eyes: 300, mouth: 511, face: 379 } } };
+  const HAIR = { eyes_y: (821.2 + 80) / 1920 + 0.06, mouth_y: (1920 - 209 * 1.64) / 1920, height: 1 };
+  const own = key({ zone: { eyes_y: 300 / 720, mouth_y: 511 / 720, height: 379 / 720 } });
+
+  it("a head too low for captions under it: they and the card stand on the wall above the hair, stored face or none", async () => {
+    for (const frame of [[own], [key({ zone: null })], undefined]) {
+      const texts = await drawn({ ...HAIR, height: 0 }, frame, close);
+      expect(texts.filter(({ isCard }) => isCard).length).toBeGreaterThan(5);
+      expect(texts.filter(({ isCard }) => !isCard).length).toBeGreaterThan(100);
+      // In the preview's rows: the hair begins at 411, at 389 under the strongest zoom.
+      const [cards, captions] = [true, false].map((is) => texts.filter(({ isCard }) => isCard === is).map(({ top }) => top)) as [number[], number[]];
+      expect(Math.max(...captions)).toBeLessThan(389);
+      expect(Math.max(...cards)).toBeLessThan(Math.min(...captions) - 60);
+    }
+  });
+
+  it("the keys of such a head: one face for the whole short, whose times and cuts stay", () => {
+    const keys = bakedKeys([own, key({ at: 900, cut: false, zone: null })], close);
+    expect(keys.map(({ at, cut }) => [at, cut])).toEqual([[0, true], [900, false]]);
+    for (const { zone } of keys) {
+      expect(zone?.height).toBe(1);
+      expect(zone?.eyes_y).toBeCloseTo(HAIR.eyes_y, 6);
+      expect(zone?.mouth_y).toBeCloseTo(HAIR.mouth_y, 6);
+    }
+  });
+
+  it("a head found in the cutout that is high enough is a face like a stored one", () => {
+    const far: Baked = { ...close, place: { ...close.place, s: 2.34, head: { top: 200, eyes: 305, mouth: 372, face: 130 } } };
+    expect(bakedKeys([key({ zone: null })], far)[0]?.zone?.height).toBeCloseTo((130 * 2.34) / 1920, 6);
+    expect(bakedKeys([], far)).toHaveLength(1);
   });
 });

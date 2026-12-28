@@ -4,7 +4,7 @@
 
 import type { FrameKey } from "../../gen/domain";
 import type { Place } from "./bake-protocol";
-import { PLACE, SHORT } from "./look-numbers";
+import { isLow, PLACE, SHORT } from "./look-numbers";
 import { bigPatches, type Bits, isSet } from "./repair";
 
 /** A small cutout as the cutter gave it, one byte a pixel, upright. */
@@ -78,6 +78,23 @@ function columnOf(cutout: SmallCutout, from: number, to: number): number | undef
   return count === 0 ? undefined : sum / count / patch.w;
 }
 
+/**
+ * The head of one cutout: its first row and its width, in shares of the height. Going down, the widest row before the
+ * cutout gets narrow; none when it only gets wider (a hood, long hair, a head that melts into the shoulders).
+ */
+function headOf(cutout: SmallCutout): { top: number; width: number } | undefined {
+  const widths = rowWidths(biggest(seenBits(cutout)));
+  const top = widths.findIndex((width) => width > 0);
+  let widest = 0;
+  for (const width of widths.slice(Math.max(top, 0))) {
+    if (width < PLACE.headNarrow * widest) {
+      return { top: top / cutout.h, width: widest / cutout.h };
+    }
+    widest = Math.max(widest, width);
+  }
+  return undefined;
+}
+
 export type PlaceAsk = {
   /** The recording as it is shown. */
   width: number;
@@ -105,6 +122,14 @@ export function findPlace({ width, height, keys, textTop, cutouts }: PlaceAsk): 
   const desk = above < bottom;
   const foot = Math.round(Math.max(Math.min(above, bottom), 1));
 
+  // The head as the cutouts show it (D-1226). Of six tops the second highest: one deep lean is not the short.
+  const heads = cutouts.map(headOf).filter((one) => one !== undefined);
+  const tops = heads.map(({ top }) => top * height).sort((a, b) => a - b);
+  const [top, wide] = heads.length * 2 > cutouts.length ? [tops[Math.min(1, tops.length - 1)], (middleOf(heads.map((one) => one.width)) ?? 0) * height] : [];
+  if (faces.length === 0 && top !== undefined && wide !== undefined) {
+    faces.push({ eyes: top + PLACE.headEyes * wide, mouth: top + PLACE.headMouth * wide, face: PLACE.headFace * wide });
+  }
+
   const face = middleOf(faces.map((one) => one.face));
   const mouth = middleOf(faces.map((one) => one.mouth));
   const eyes = middleOf(faces.map((one) => one.eyes));
@@ -123,12 +148,17 @@ export function findPlace({ width, height, keys, textTop, cutouts }: PlaceAsk): 
   }
   const least = Math.max(cover, desk ? PLACE.deskCover * cover : 0, isWide ? (PLACE.wideMin * SHORT.w) / height : 0);
   // What fills the width comes before what would turn soft.
-  s = Math.max(Math.min(Math.max(s, least), (PLACE.most * SHORT.w) / Math.min(width, height)), cover);
+  const fitted = (size: number): number => Math.max(Math.min(Math.max(size, least), (PLACE.most * SHORT.w) / Math.min(width, height)), cover);
+  s = fitted(s);
+  const head = top === undefined || face === undefined || mouth === undefined || eyes === undefined || !(face > 0) ? undefined : { top, eyes, mouth, face };
+  if (head !== undefined && isLow({ s, cx: 0, foot }, head) && foot > (middleOf(tops) ?? 0)) {
+    s = Math.min(s, fitted((SHORT.h - PLACE.hairRow) / (foot - (middleOf(tops) ?? 0))));
+  }
 
   // The path of a wide recording follows the head; a tall one's stands still in the middle, so the cutout is asked.
   const [from, to] = eyes === undefined || mouth === undefined ? [0, 1] : [eyes / height, mouth / height];
   const share = (isWide ? middleOf(keys.filter(({ zone }) => zone !== null).map(({ cx }) => cx)) : undefined) ?? middleOf(cutouts.map((one) => columnOf(one, from, to)).filter((x) => x !== undefined)) ?? 0.5;
   const half = SHORT.w / 2 / s;
   const cx = Math.min(Math.max(share * width, half), width - half);
-  return { place: { s, cx, foot }, desk };
+  return { place: { s, cx, foot, ...(head === undefined ? {} : { head }) }, desk };
 }

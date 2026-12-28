@@ -60,7 +60,7 @@ export function heldPlace(place: Place, video: Shown): Place {
   const { display_width: w, display_height: h } = video;
   const s = clamp(place.s, least, most);
   const half = SHORT.w / 2 / s;
-  return { s, cx: clamp(place.cx, half, Math.max(w - half, half)), foot: clamp(place.foot, FOOT_LEAST * h, h) };
+  return { ...place, s, cx: clamp(place.cx, half, Math.max(w - half, half)), foot: clamp(place.foot, FOOT_LEAST * h, h) };
 }
 
 /** The room there is to the sides, in pixels of the recording. */
@@ -87,7 +87,7 @@ export function placeWith(place: Place, video: Shown, { size, side, bottom }: Pa
   const s = size === undefined ? place.s : least + (size / 100) * (most - least);
   const cx = side === undefined ? place.cx : w - SHORT.w / 2 / s - (side / 100) * sideRoom(place, video);
   const foot = bottom === undefined ? place.foot : h - (bottom / 100) * h * (1 - FOOT_LEAST);
-  return heldPlace({ s, cx, foot }, video);
+  return heldPlace({ ...place, s, cx, foot }, video);
 }
 
 // ── What a job is asked with ─────────────────────────────────────────────────

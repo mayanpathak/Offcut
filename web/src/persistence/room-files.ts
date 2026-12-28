@@ -52,7 +52,8 @@ function guards(clipId: ClipId) {
   const isCut = (value: unknown, cutter: Cutter): value is CutFiles => isFields(value) && value.cutter === cutter && isList(value.parts, isCutPart) && value.parts.length > 0 && isCount(value.bytes);
   const isWall = (value: unknown): value is WallRef =>
     isFields(value) && ((value.kind === "own" && typeof value.sha16 === "string" && SHA16.test(value.sha16)) || (value.kind === "ready" && (value.name === "shelf" || value.name === "bright")));
-  const isPlace = (value: unknown): value is Place => isFields(value) && isNumber(value.s) && value.s > 0 && isNumber(value.cx) && isNumber(value.foot);
+  const isHead = (value: unknown): boolean => isFields(value) && isNumber(value.top) && isNumber(value.eyes) && isNumber(value.mouth) && isNumber(value.face) && value.face > 0;
+  const isPlace = (value: unknown): value is Place => isFields(value) && isNumber(value.s) && value.s > 0 && isNumber(value.cx) && isNumber(value.foot) && (value.head === undefined || isHead(value.head));
   const isClipInfo = (value: unknown): value is ClipInfo =>
     isFields(value) &&
     [value.duration, value.display_width, value.display_height, value.audio_sample_rate, value.audio_channels].every(isCount) &&

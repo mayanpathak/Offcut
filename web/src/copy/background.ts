@@ -82,7 +82,7 @@ export const backgroundRun = {
   cancel: "Cancel",
   /** Every other control while it runs. */
   locked: "Available when Offcut has finished",
-  notFinished: "The background was not finished. Press Apply to start again.",
+  notFinished: "The background was not finished. Press Show me to start again.",
 } as const;
 
 /** §10.1: after it was made. */
@@ -177,7 +177,7 @@ export const backgroundFailed = {
   gpuLost: "Your computer stopped the work. Try again.",
   failed: "The background could not be made. Your short is as it was.",
   noSpace: "This computer ran out of space. Your short is as it was.",
-  gone: "The new background could not be opened. Press Apply to make it again.",
+  gone: "The new background could not be opened. Press Show me to start again.",
   otherTab: "This short is open in another tab. Close it there, then open the short again.",
   removed: "This short was removed in another tab, so its background was not kept.",
   title: "The title stays in front. Try again.",

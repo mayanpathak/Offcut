@@ -8,7 +8,7 @@
 // little wider, and may be drawn a little smaller: its size and its scale are an
 // argument of every function (D-1214).
 
-import type { Light, Place } from "./bake-protocol";
+import type { Head, Light, Place } from "./bake-protocol";
 
 export const SHORT = { w: 1080, h: 1920 } as const;
 
@@ -32,6 +32,21 @@ export const PLACE = {
    * chose the smaller of two sizes, 824 of these pixels against 1,123. The captions may then stand on the hair, as today.
    */
   faceMost: 825,
+  /**
+   * CP 2 (D-1226): a face whose lips stay under `lipsRow` at that size has no room for captions under it. The person is
+   * then only so large that the hair begins at this row of the short, and the captions stand on the wall above it;
+   * not where the hair already begins above `hairLeast`.
+   */
+  hairRow: 820,
+  hairLeast: 460,
+  /** So far under that row a caption may still reach: over the tips of the hair at the strongest zoom, else a card finds no room above two lines. */
+  hairTouch: 80,
+  /** A head in the cutout: it ends where the cutout is narrower than this share of the widest row so far. */
+  headNarrow: 0.82,
+  /** Of a head without a stored face, in widths of the head (hair and all): the eyes and the mouth under its top, the face's height. */
+  headEyes: 0.7,
+  headMouth: 1.15,
+  headFace: 0.87,
   /** With a desk cut off: not under this much of what fills the width. */
   deskCover: 1.25,
   /** A wide recording is never smaller, and none is ever larger, than this much of 1080 over its height, or its short side. */
@@ -45,6 +60,18 @@ export const PLACE = {
   deskRows: 4,
   deskSamples: 3,
 } as const;
+
+/** Whether the lips of this head stand too low for captions under them, once it is placed. */
+export const isLow = ({ s, foot }: Place, { mouth, face }: Head): boolean => SHORT.h - (foot - mouth - PLACE.lipsBelow * face) * s > PLACE.lipsRow + 1;
+
+/** The row of the short where the hair begins, when the captions have to go above it (D-1226); none when they do not, or no wall is left there. */
+export function hairRowOf(place: Place): number | undefined {
+  if (place.head === undefined || !isLow(place, place.head)) {
+    return undefined;
+  }
+  const row = SHORT.h - (place.foot - place.head.top) * place.s;
+  return row < PLACE.hairLeast ? undefined : row;
+}
 
 // ── §7.3: the recipe ─────────────────────────────────────────────────────────
 
