@@ -1082,3 +1082,13 @@ The founder's yes from B4. "Stop" in the first seconds of an export took 6 to 10
 - **The other rows of the list, by the finger, with pictures:** Delete and Restore, a label taken away, "Ask for more" with its one request (nothing new found is said), "Best moments without AI" (6 to 8 shorts, no request), "I will pick them myself" (an empty list that says what to do, no request).
 
 **Tests.** The whole spec once, one test after the other: 15 of 15 green in 10 minutes, on a computer another session was using too. Type check and linter clean. No file of the product changed. **Real calls:** none.
+
+## Entry 69 - 2026-12-28 - P510: the long path against the real services; the phone is owed
+
+**A long video went through the real caption service and the real AI on the emulated phone. The real phone was not at hand: the founder said "Not today, push without it", so its line of M6 stays open and is done at the start of B9.**
+
+- **Measured on this computer** (an emulated phone, a test video of 5:48, the local server): the gate, then sound, captions and choice in 30 s, the first short ready after 49 s, all five after 71 s. A phone will be slower; its own numbers go into G-15's table when they are measured.
+- Every title and reason came from the video, each short is 21 to 35 s in two or three parts.
+- **Not run, and owed:** the same walk on the Galaxy M13 (times, memory while several shorts are prepared, heat, two kept shorts in the gallery), and once by the founder's hand with a video of their own through Android's real chooser. If the page runs out of memory there, the founder has already said "Fix it, phones only".
+
+**Tests.** None new; no file of the product changed. **Real calls:** 5 caption requests, 1 for the shorts, 5 plans, together $0.022; about $0.05 of the release's $0.50 so far.
