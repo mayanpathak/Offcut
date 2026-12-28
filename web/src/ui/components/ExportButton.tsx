@@ -103,7 +103,7 @@ export function ExportButton() {
       <p className={styles.exportStatus} role="status" data-testid="export-status">
         {stopped === undefined ? "" : blockerText(stopped)}
       </p>
-      {BackgroundExportNote === null ? null : (
+      {BackgroundExportNote === null || clipId === undefined ? null : (
         <Suspense fallback={null}>
           <BackgroundExportNote />
         </Suspense>

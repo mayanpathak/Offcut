@@ -290,9 +290,37 @@ Another wall on a kept cut: 11.0 to 12.8 s for shorts of 16 to 22 s.
 
 **If it fails.** The hidden tab: "You can use other tabs." leaves the page. Time: "Faster" is preselected where the best cutter needs over 6 times the length (U), and the founder reads the numbers at CP 2. Memory growing: (S).
 
-| Run | Cut | Compose | Whole, times the length | Highest memory | Time shown, off by |
+**Measured (P594, 2026-12-28; plugged in).** Cut and compose in times the length.
+
+| Run | Cut | Compose | Whole, times the length | Highest memory of the page | Time shown, against the real one |
 |---|---|---|---|---|---|
-| | | | | | |
+| Tall, 60 s, best | 4.41 | 0.62 | 5.07 (305 s) | 2.4 GB (+98 MB) | at 10%: 5 min for 4.6; at 50%: 3 for 2.5 |
+| Wide, 60 s, best | 4.51 | 0.62 | 5.16 (310 s) | 2.4 GB (+113 MB) | 5 for 4.7; 3 for 2.5 |
+| Tall, 60 s, faster | 2.08 | 0.48 | 2.58 (155 s) | 1.8 GB (+271 MB) | 3 for 2.3; 2 for 1.3 |
+| Wide, 60 s, faster | 2.18 | 0.52 | 2.73 (164 s) | 1.8 GB (+229 MB) | 3 for 2.4; 2 for 1.3 |
+| Tall, 89 s, best | 3.97 | 0.63 | 4.62 (412 s) | 1.9 GB (+156 MB) | 6 for 6.3; 4 for 3.6 |
+| Wide, 89 s, faster | 1.99 | 0.38 | 2.39 (213 s) | 2.0 GB (+287 MB) | 4 for 3.2; 3 for 1.7 |
+| Wide, 60 s, faster, the tab hidden from second 5 on | not read one by one | | 4.14 (249 s), beside other test runs, so not a time to compare | not read | the tab's title counted up to the end |
+
+In brackets: what the bake added to the page's memory. **Not run:** the wide one of 89 s with the best cutter, the tall one of 89 s with "Faster" (the founder asked for a shorter batch); on battery (the computer was plugged in).
+
+**G-17, the background's lines.**
+
+| Line | Limit | Measured |
+|---|---|---|
+| Export, both flags off, against the base | within 1% | 60 s clip **+0.39%** (31.18 and 31.30 s); stitched short **+0.16%** (14.15 and 14.17 s); the middle of three, in turns |
+| Export of a baked short, against its own room | within 5% | +3.3% (14.00 and 14.46 s), the middle of three |
+| Opening a short with a background | at most 300 ms more | none (1731 and 1729 ms), five each |
+| The cut, best, 60 s | at most 4.5 times | tall 4.41; **wide 4.51** |
+| The compose step | at most 1.5 times | 0.38 to 0.64 |
+| Best, whole; "Faster", whole | 6; 4 times | 4.62 to 5.16; 2.39 to 2.73 |
+| "Apply" again with a stored cut | the compose step and 5 s | the compose step and 2.7 s (14.2 and 18.5 s in all) |
+| The first still, tool loaded | at most 8 s | 7.9 s on one clip, **10.7 s on the other** |
+| A slider's step to the new still | at most 150 ms | 49 and 57 ms |
+| Memory of a 90 s bake | at most 1.5 GB, not growing with the length | **1.9 and 2.0 GB**, of which 1.7 to 1.8 were there before the bake; not more than at 60 s |
+| The shown time after 10% | within 25% | **"Faster": 25 to 30% too much**; best: within 10% |
+| The first page, flags on, panel never opened | no new request; at most 10 ms more | 5 ms more (499 and 504). **Four small files were asked for** (the line beside Export with its words and styles): it now waits for a clip (`ExportButton.tsx`) |
+| The render module | at most 20 kB larger, compressed | none: the same file, byte for byte (6,004,943). The core grew by 7.7 kB; with both flags off the main file grew by 6.3 kB |
 
 ## TE-94 — The title's place by rule (P599, P603)
 
