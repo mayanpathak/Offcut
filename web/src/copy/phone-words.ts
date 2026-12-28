@@ -142,6 +142,8 @@ export const phoneWords = {
     skip: "Skip this short",
     next: "Next short",
     finish: "Finish",
+    /** Chrome may have asked where to save it, and says nothing of a "Cancel" (D-1093, D-1256). */
+    saveAgain: (n: number): string => `Save short ${String(n)} again`,
     saved: (n: number): string => (n === 0 ? "No short was saved" : `${String(n)} ${n === 1 ? "short" : "shorts"} saved or shared`),
     failed: (n: number): string => `${String(n)} ${n === 1 ? "short" : "shorts"} could not be made.`,
     stopping: "Stopping",

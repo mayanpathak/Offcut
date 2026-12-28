@@ -137,7 +137,7 @@ function useTimeLeft(percent: number, rendering: boolean): number | null {
 }
 
 /** `title`: of kept shorts, which one it is; then it can be stopped at every moment, also between two of them. */
-export function Working({ onCancel, stopping, title }: { onCancel: () => void; stopping: boolean; title?: string }) {
+export function Working({ onCancel, stopping, title, again }: { onCancel: () => void; stopping: boolean; title?: string; again?: ReactNode }) {
   const status = useExportStore((s) => s.status);
   const music = useExportStore((s) => s.gettingMusic === true);
   const far = usePercent();
@@ -159,6 +159,7 @@ export function Working({ onCancel, stopping, title }: { onCancel: () => void; s
       </div>
       <p className={styles.keep} data-foot="">{phoneWords.work.keepOpen}</p>
       <div className={styles.foot}>
+        {again}
         <Button variant="ghost" busy={stopping} disabled={stopping || (title === undefined && !stoppable(status))} onClick={onCancel} data-testid="export-cancel">{messages.cancel.button}</Button>
       </div>
     </>

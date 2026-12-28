@@ -131,8 +131,8 @@ Clearly worse before, so P501b was built (D-1251); after it a B-roll plays as ev
 |---|---|---|
 | A 60-second recording to the ready editor | s | |
 | Its export at 1080p / 720p | s | |
-| A 20-minute video to its first ready short (the real chooser) | min | |
-| The same to all shorts | min | |
+| A 20-minute video to its first ready short (the real chooser) | min | 1.9 from Start (116 s; the founder's own video, about 20 minutes, real services; 2026-12-28, P510b) |
+| The same to all shorts | min | not timed: the founder opened each of the seven as it came, and the others wait meanwhile. A 5:48 video: 58 s to all five, with recorded answers |
 | A 5-minute video from the choice to a saved file | min | |
 | A 60-second short with four B-rolls against none | times | |
 | Three exports in a row: each one's time | s | |

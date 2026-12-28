@@ -112,6 +112,25 @@ it("three kept shorts: each waits for its tap, and Save goes on to the next", as
   expect(did.letGo).toHaveBeenCalledOnce();
 });
 
+it("the last one saved can be saved again, while the next is made and at the end (Chrome's own question was cancelled)", async () => {
+  useShortsStore.setState({ rows: [row(1), row(2)] });
+  await tap("shorts-export-start");
+  expect(find("kept-save-again")).toBeNull();
+  did.hold = true;
+  await tap("shorts-export-download");
+  expect(get("kept-save-again").textContent).toBe(words.saveAgain(1));
+  await tap("kept-save-again");
+  expect(await did.saved[1]?.text()).toBe("short 1");
+  await act(async () => { did.held?.(); await Promise.resolve(); });
+  await settle();
+  expect(find("kept-save-again")).toBeNull();
+  await tap("shorts-export-download");
+  expect(get("kept-save-again").textContent).toBe(words.saveAgain(2));
+  await tap("kept-save-again");
+  expect(await did.saved[3]?.text()).toBe("short 2");
+  expect(get("kept-done").textContent).toBe(words.saved(2));
+});
+
 it("Share gets the finished file and stays, so the same short can be saved too; it counts once", async () => {
   useShortsStore.setState({ rows: [row(1), row(2)] });
   await tap("shorts-export-start");

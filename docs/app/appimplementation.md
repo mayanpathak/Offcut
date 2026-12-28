@@ -411,6 +411,7 @@ Each is short, because the full text stands where the older sentence stood.
 - **D-1253. On a phone the question stands before the transcript** (P503). The waiting screen shows every sentence of the video, about nine screens for twelve minutes, and "What do you want from this video?" came after them. The page scrolls as a whole there, so the sentences are drawn last.
 - **D-1254. A kept short is copied into memory before it is saved** (P507). The next short's export removes the file of the one before it, while Chrome may still be asking where to save, or another app still be reading what was shared. So the finished short is copied first (about 10 to 60 MB), and Save goes on to the next by itself. Where the copy fails the file itself is saved, and the next short waits for "Next short".
 - **D-1255. Stopping the kept shorts leaves the website's batch as it is** (P507). `export-shorts.ts` has no way to stop. The phone's stop cancels the short in hand by today's `cancelJob`, and each one after it as it comes, until the batch says it is done. Measured on the emulated phone: under a second for a batch of one that was being made.
+- **D-1256. The kept short saved last can be saved again** (P510b). Chrome tells the page nothing of a cancelled "Choose where to download" (D-1093), and the kept shorts go on by themselves. So the copy of D-1254 stays in memory until the next one is saved or the screen closes, behind a quiet "Save short n again": while the next is made, and at the end. One copy, never more.
 
 ---
 

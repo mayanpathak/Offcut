@@ -1092,3 +1092,15 @@ The founder's yes from B4. "Stop" in the first seconds of an export took 6 to 10
 - **Not run, and owed:** the same walk on the Galaxy M13 (times, memory while several shorts are prepared, heat, two kept shorts in the gallery), and once by the founder's hand with a video of their own through Android's real chooser. If the page runs out of memory there, the founder has already said "Fix it, phones only".
 
 **Tests.** None new; no file of the product changed. **Real calls:** 5 caption requests, 1 for the shorts, 5 plans, together $0.022; about $0.05 of the release's $0.50 so far.
+
+## Entry 70 - 2026-12-28 - P510b: the long path on the real phone, and "Save short 1 again"
+
+**The long path ran on the Galaxy M13, first by Claude's touches with the kit's video, then by the founder's hand with a video of about 20 minutes of their own through Android's real chooser. The page never came near the end of its memory, so the change of `prepare-shorts.ts` the founder had allowed is not made.**
+
+- **The kit's video (5:48; caption service and AI answered from recordings):** from Start 37 s to the first short, 58 s to all five; at most 1,045 MB. Two kept shorts (31 s and 26 s) in 52 s and 43 s, saved, at most 1,199 MB. A short opens in 1.2 s; a part goes out and in; Back leads to the list. 33.6 to 36.3 °C.
+- **The founder's video (real services):** from Start 116 s to the first short; seven shorts; three exports of 68, 99 and 59 s; at most 1,282 MB; 36.3 to 34.8 °C. No time for all seven: shorts are prepared only while none is open (V6.4's rule, F-5 A), and the founder opened each as it came.
+- **Fixed: a kept short was lost when Chrome's own question "Choose where to download" was cancelled.** The screen went on and counted it as saved. Now "Save short 1 again" stands below while the next one is made, and at the end (D-1256). Proven on the phone: cancelled, tapped, the file was there.
+- **The founder's word:** "Adding B rolls is not working. Everything is fine, probably. The 20-minute videos are also rendering quickly." Of the sheet's 12 lines 2 were marked good and 10 were not answered; those are not counted as good.
+- **The B-roll search failed because of the test server, not the app:** Claude had started it without Pixabay's key, so all 14 searches were answered 503, and the panel said "The search got no answer. Tap Search again. Your own clips work." Nothing in the product changed for it. **Owed:** a stock clip added in a short on the phone, with the key; and the typed wish by touch there.
+
+**Tests.** One new: the last short saved can be saved again, while the next is made and at the end. The phone's export tests and the words' tests (72), the type check and the linter are green. **Real calls:** the founder's own video, $0.035 by the ledger; about $0.09 of the release's $0.50 so far.

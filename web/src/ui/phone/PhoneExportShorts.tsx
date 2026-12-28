@@ -17,6 +17,7 @@ import { afterBrand } from "../../usecases/after-brand";
 import { letGoWaiting } from "../../usecases/export-delivery";
 import { beginExport, closeExport, confirmExport, exportsLeft, keptShorts, retryFailed } from "../../usecases/export-shorts";
 import { endBatch, saveWaiting, stopBatch, takeWaiting, type Waiting } from "../../usecases/phone-batch";
+import { handToPhone } from "../../usecases/phone-deliver";
 import { Button } from "../primitives/Button";
 import { PhoneAsk, PhoneTell } from "./PhoneAsk";
 import styles from "./export.module.css";
@@ -32,7 +33,7 @@ const done = phoneWords.exporting;
 const BYTES_PER_MB = 1_000_000;
 
 /** One that is finished and waits for the person. Saving goes on to the next by itself; sharing stays, for they may want both. */
-function Ready({ n, of, title, onHanded }: { n: number; of: number; title: string; onHanded: () => void }) {
+function Ready({ n, of, title, onHanded, onSaved }: { n: number; of: number; title: string; onHanded: () => void; onSaved: (it: Waiting) => void }) {
   const [waiting, setWaiting] = useState<Waiting>();
   const [handed, setHanded] = useState(false);
   const [refused, setRefused] = useState(false);
@@ -59,7 +60,7 @@ function Ready({ n, of, title, onHanded }: { n: number; of: number; title: strin
   const save = (): void => {
     if (waiting === undefined) return;
     one();
-    saveWaiting(waiting);
+    if (saveWaiting(waiting)) onSaved(waiting);
     useUiStore.getState().pushToast({ id: "kept-saved", message: done.look });
   };
   const shares = waiting !== undefined && !refused && canShareFile(waiting.file);
@@ -77,7 +78,7 @@ function Ready({ n, of, title, onHanded }: { n: number; of: number; title: strin
   );
 }
 
-function Summary({ batch, handed }: { batch: ExportBatch; handed: number }) {
+function Summary({ batch, handed, again, onRetry }: { batch: ExportBatch; handed: number; again: ReactNode; onRetry: () => void }) {
   const { title, body } = useUsedUp();
   const failed = batch.failed.length;
   return (
@@ -86,8 +87,9 @@ function Summary({ batch, handed }: { batch: ExportBatch; handed: number }) {
       {failed === 0 ? null : <p className={styles.large} data-testid="kept-failed">{words.failed(failed)}</p>}
       {batch.skipped === 0 ? null : <p className={styles.large} data-testid="kept-limit">{title}. {body}</p>}
       <div className={styles.choices} data-foot="">
-        {failed === 0 ? null : <Button variant="primary" onClick={() => { afterBrand(() => void retryFailed()); }} data-testid="shorts-export-retry">{shortsCopy.card.retry}</Button>}
+        {failed === 0 ? null : <Button variant="primary" onClick={() => { afterBrand(() => { onRetry(); void retryFailed(); }); }} data-testid="shorts-export-retry">{shortsCopy.card.retry}</Button>}
         <Button variant={failed === 0 ? "primary" : "secondary"} onClick={endBatch} data-testid="shorts-export-close">{done.done}</Button>
+        {again}
       </div>
     </>
   );
@@ -98,6 +100,8 @@ function Batch({ batch, shown }: { batch: ExportBatch; shown: boolean }) {
   const row = useShortsStore((s) => s.rows.find(({ shortId }) => shortId === batch.shortIds[batch.at - 1]));
   const poster = usePosterFile(row?.posterPath);
   const [handed, setHanded] = useState(0);
+  // The last one saved stays at hand while the next is made: Chrome's own question may have been cancelled (D-1256).
+  const [saved, setSaved] = useState<{ n: number; it: Waiting }>();
   const [asking, setAsking] = useState(false);
   const [stopping, setStopping] = useState(false);
   const works = batch.phase !== "done";
@@ -111,10 +115,11 @@ function Batch({ batch, shown }: { batch: ExportBatch; shown: boolean }) {
     else if (!stopping) setAsking(true);
   });
   const of = batch.shortIds.length;
+  const again = saved === undefined ? null : <Button variant="ghost" onClick={() => { handToPhone(saved.it.file); }} data-testid="kept-save-again">{words.saveAgain(saved.n)}</Button>;
   let content: ReactNode;
-  if (!works) content = <Summary batch={batch} handed={handed} />;
-  else if (batch.phase === "waiting" && !stopping) content = <Ready key={batch.at} n={batch.at} of={of} title={row?.spec.title ?? ""} onHanded={() => { setHanded((n) => n + 1); }} />;
-  else content = <Working title={words.making(Math.max(1, batch.at), of)} stopping={stopping} onCancel={() => { setAsking(true); }} />;
+  if (!works) content = <Summary batch={batch} handed={handed} again={again} onRetry={() => { setSaved(undefined); }} />;
+  else if (batch.phase === "waiting" && !stopping) content = <Ready key={batch.at} n={batch.at} of={of} title={row?.spec.title ?? ""} onHanded={() => { setHanded((n) => n + 1); }} onSaved={(it) => { setSaved({ n: batch.at, it }); }} />;
+  else content = <Working title={words.making(Math.max(1, batch.at), of)} stopping={stopping} again={stopping ? null : again} onCancel={() => { setAsking(true); }} />;
   return (
     <section className={styles.export} role="dialog" aria-modal="true" aria-label={shortsCopy.export.button(of)} data-theme="dark" data-testid="shorts-export" data-phase={batch.phase} data-at={batch.at}>
       <header className={styles.bar} />
