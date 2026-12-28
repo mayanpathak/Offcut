@@ -18,6 +18,9 @@ const ControlLegal = FEATURES.shorts_control ? lazy(() => import("../components/
 // V6.10 (P550): the Privacy Policy's section on the person's brand.
 const BrandLegal = FEATURES.brand_kit ? lazy(() => import("../components/BrandLegal").then((file) => ({ default: file.BrandLegal }))) : null;
 
+// V6.11 (P593): the Privacy Policy's section on a new background.
+const BackgroundLegal = FEATURES.new_background ? lazy(() => import("../components/BackgroundLegal").then((file) => ({ default: file.BackgroundLegal }))) : null;
+
 function isLegalDoc(doc: string | undefined): doc is LegalDoc {
   return LEGAL_DOCS.some((known) => known === doc);
 }
@@ -57,6 +60,11 @@ export function LegalPage({ homePath }: { homePath: string }) {
         {BrandLegal === null ? null : (
           <Suspense fallback={null}>
             <BrandLegal doc={doc} />
+          </Suspense>
+        )}
+        {BackgroundLegal === null ? null : (
+          <Suspense fallback={null}>
+            <BackgroundLegal doc={doc} />
           </Suspense>
         )}
         <p className={styles.text}>

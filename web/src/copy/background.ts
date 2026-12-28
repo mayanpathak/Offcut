@@ -183,8 +183,10 @@ export const backgroundFailed = {
   title: "The title stays in front. Try again.",
 } as const;
 
-/** §14: the row of "What leaves your device". */
+/** §14: the row of "What leaves your device", and the privacy page's own words. */
 export const backgroundLegal = {
   data: "Your background picture, and the cut-out of you",
   leaves: "Never. Both stay in this browser. The background is part of the videos you export.",
+  updated: "Last updated 28 December 2026.",
+  page: "Your background picture and the cut-out of you are made and kept in this browser only. They are never uploaded. When you export a video with a new background, that background is part of the video.",
 } as const;

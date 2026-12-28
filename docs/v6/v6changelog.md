@@ -15573,3 +15573,41 @@ Each row of plan §15.5, column "Answer for the background", happened once in th
 **Tests.** No code of a tested file changed; type check and linter clean.
 
 **Batch:** B3. Decided unattended: where the line stands in a smaller window (reversible).
+
+## Entry 570 - 2026-12-28 - V6.11 P593: Every failure made to happen; the privacy words
+
+Every row of plan §15.4 that is the background's happened once and ended as the row says. The pages say what stays on the computer. INV-35, D-1178, D-1209, D-1212, D-1213, §14.
+
+- **`BackgroundLegal.tsx`** (new, loaded only with the flag): the last row of "What leaves your device", word for word as plan §14 has it, and a section of the Privacy Policy in its own words with its date. With the flag off nothing of it is on any page.
+- **No other code changed**: no failure needed a repair. `dev-faults.ts` needed no new hook: the test kit serves the worker's own file with a few lines in front of it, so the product is what is tested.
+
+**In a real browser, the real cutter** (an 8 s clip through the panel; the time from "Apply" to the short open again). After each one the original's hash is the one from before, the short plays, and only what the row names is on the disk.
+
+| Made to happen | Ended |
+|---|---|
+| The tool blocked; one byte of it changed | "The tool could not be loaded. Check your connection and try again."; it works at the next try |
+| The disk full before | the sentence with the number, at once; nothing begun |
+| The disk full in the cut; in the drawing | "This computer ran out of space. Your short is as it was."; no file left |
+| The graphics chip lost in the cut; in the drawing | "Your computer stopped the work. Try again."; lost in the drawing, the cut is kept |
+| The decoder silent in the cut; in the drawing | "The background could not be made. Your short is as it was." after 24 and 51 s in all |
+| The encoder silent in the cut | the same after 33 s in all |
+| Then without a fault | made in 10 s, from the kept cut |
+| A reload in the cut | the own room, "The background was not finished.", nothing left |
+| A reload in the drawing | the own room, the same sentence, the cut kept: "Apply" then took 13 s |
+| The clip's record cleared during the work | "This short was removed in another tab, so its background was not kept."; nothing of it left |
+| The finished file cut short; damaged at its start; gone | the own room by itself, "The new background could not be opened. Press Apply to make it again." |
+| Damaged in its middle, found while it plays | today's card after 3.6 s; "Reload preview" opens the own room, with the sentence |
+| The cut gone, another wall asked for | the cut runs again |
+| V6.10's page after this one | the short opens and exports with its own room; then this page again: the new room |
+| A second tab; the parts held at the end; Back; an import in another tab | P585 (Entry 562) |
+| The rest of the table | P578b, P587 to P591, where the plan says |
+
+**The network list of a whole bake**, read line by line: the ready wall, the worker's file, two wasm files, the tool, the player's worker. Six GETs to the page's own address, none with a body. Nothing of the video leaves.
+
+**Not run:** the chip lost while the still is made (the same code ends it); the record cleared by a real import, which P585 did.
+
+**Tests.** `background-legal.test.ts` 3, with the three other legal files 16 pass.
+
+**For CP 2, a question of words:** two sentences say "Press Apply", but after a reload "Show me" comes first and "Apply" waits for it.
+
+**Batch:** B3. Nothing decided unattended. Four browser runs with the cutter at once took all of this computer's memory: two at most from now on.

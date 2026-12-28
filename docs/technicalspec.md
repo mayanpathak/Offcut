@@ -1656,12 +1656,14 @@ offcut/
 │   │       │   ├── BackgroundPanel.tsx    (V6.11, P584; v6.11implementation D-1206, §10.1) the section "Background" of the Style tab, loaded with `new_background` on: the still picture and three sliders
 │   │       │   ├── BackgroundDone.tsx     (V6.11, P587; §10.1, D-1208) what the short shows now and the way to the other room; the sentence beside the locked crop
 │   │       │   ├── BackgroundExportNote.tsx     (V6.11, P590; §10.3, D-1207) the quiet lines beside Export; how many videos of a batch show the own room
+│   │       │   ├── BackgroundLegal.tsx    (V6.11, P593; §14) the background's row in "What leaves your device" and its section in the Privacy Policy
 │   │       │   ├── BackgroundNotes.tsx    (V6.11, P588; §10.2, D-1190, D-1191) why a short gets no new background; what may look weak, two at once, the rest under More
 │   │       │   ├── BackgroundRun.tsx      (V6.11, P586; §10.1) over the player while a new background is made: the still, how far, how long, "Cancel"
 │   │       │   ├── BackgroundWalls.tsx    (V6.11, P584; D-1192, D-1193) the walls to choose from, and a picture of the person's own
 │   │       │   ├── EmptyRoom.tsx          (V6.11, P584; D-1194, D-1195, §10.4) the text for ChatGPT and "Save my empty room"
 │   │       │   ├── cutter-choice.test.ts   (V6.11, P589; D-1181 to D-1183) the two cutters, their times, a computer that is too slow, what a choice loads
 │   │       │   ├── background-export-note.test.ts  (V6.11, P590) for whom each line is said; the panel on Free
+│   │       │   ├── background-legal.test.ts     (V6.11, P593) both pages by the flag, word for word
 │   │       │   ├── background-notes.test.ts  (V6.11, P588) every row of §10.2 word for word; two warnings at once, the rest under More
 │   │       │   ├── background-panel.test.ts  (V6.11, P584) every state of the section, as a person reads it
 │   │       │   ├── BrandForm.tsx          (V6.10, P548; v6.10implementation D-1129, §10.1) the person's brand: colours, font, "Remove my brand"; in the Style tab, loaded with `brand_kit` on
