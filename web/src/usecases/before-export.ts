@@ -6,10 +6,9 @@ import { freshClaims, isCreatorNow } from "./drawn-media";
 import { changesDone } from "./one-heavy-thing";
 import { swapSession } from "./control-preview";
 import type { ClipId } from "../gen/domain";
-import { type Shown, undecoded, useBackgroundStore } from "../state/background-store";
+import { type Shown, useBackgroundStore } from "../state/background-store";
 import { forExport } from "../state/blockers";
 import { useClipStore } from "../state/clip-store";
-import { useExportStore } from "../state/export-store";
 import { usePreviewStore } from "../state/preview-store";
 
 /** The short is opened again and its player has its canvas, or nothing is exported (4H-2). */
@@ -22,17 +21,6 @@ function roomOf(clipId: ClipId | undefined): (Shown & { background: { id: string
     return undefined;
   }
   return { ...shown, background: shown.background };
-}
-
-/** The background that the last export was sent off with: only of that one does its failure say anything. */
-let sent: string | undefined;
-
-/** A picture that could not be decoded in the export of this background is its file's: the original opens from now on (D-1212). */
-function blameLast(id: string): void {
-  const { status, failure } = useExportStore.getState();
-  if (status === "failed" && sent === id) {
-    undecoded(failure);
-  }
 }
 
 /** The player has the new canvas; `false`: the clip has failed, or the page has gone on to another one. */
@@ -92,10 +80,8 @@ async function look(): Promise<"go" | "no"> {
   if (room === undefined || useClipStore.getState().clipId !== clipId || forExport() !== null) {
     return "go";
   }
-  const { id } = room.background;
-  blameLast(id);
-  const wantsNew = isCreatorNow(claims) && !useBackgroundStore.getState().broken.has(id);
-  sent = id;
+  // One whose picture could not be decoded in the last export is among the broken ones already (`drawn-media.ts`).
+  const wantsNew = isCreatorNow(claims) && !useBackgroundStore.getState().broken.has(room.background.id);
   return wantsNew === (room.owed === undefined) ? "go" : openedAgain(clipId);
 }
 

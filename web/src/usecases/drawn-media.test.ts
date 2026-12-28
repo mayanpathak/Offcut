@@ -7,6 +7,7 @@ import { cacheKey, type CacheInputs, canonicalJson } from "../persistence/render
 import type { BackgroundRecord } from "../persistence/room-files";
 import { backgroundedEdit, broke, setBake, undecoded, useBackgroundStore } from "../state/background-store";
 import { setToken, useEntitlementStore } from "../state/entitlement-store";
+import { useExportStore } from "../state/export-store";
 import { useShortsStore } from "../state/shorts-store";
 
 type Held = { token: string | undefined; asks: number; answer: () => Promise<unknown>; flag: boolean; room: unknown; record: unknown; sizes: Record<string, number | undefined>; swept: string };
@@ -126,6 +127,27 @@ describe("drawnMedia", () => {
     expect(await drawnMedia(CLIP, INFO)).toEqual({ baked: BAKED });
     undecoded({ code: "E_DECODE_VIDEO", stage: "preview", retryable: true });
     expect(await drawnMedia(CLIP, INFO)).toEqual({ owed: "gone" });
+  });
+
+  // P591: a batch goes on at once and forgets the failure at its end, so it is heard in the moment it comes.
+  it("an export that fails on a picture says the same of the file that is open then, and of no other", async () => {
+    const fails = (code: string) => {
+      useExportStore.setState({ status: "failed", failure: { code, stage: "export", retryable: true } as never });
+      useExportStore.setState(useExportStore.getInitialState(), true);
+    };
+    await drawnMedia(CLIP, INFO);
+    await drawnMedia(CLIP, INFO);
+    fails("E_ENCODE");
+    expect(useBackgroundStore.getState().broken.size).toBe(0);
+    fails("E_DECODE_VIDEO");
+    expect([...useBackgroundStore.getState().broken]).toEqual([ID]);
+    expect(await drawnMedia(CLIP, INFO)).toEqual({ owed: "gone" });
+    // The next short of the batch has its own room: a failure there is the recording's.
+    m.room = undefined;
+    useBackgroundStore.setState({ broken: new Set() });
+    await drawnMedia(clipOf("next"), INFO);
+    fails("E_DECODE_VIDEO");
+    expect(useBackgroundStore.getState().broken.size).toBe(0);
   });
 
   it("the original's own damage says nothing about a background", async () => {

@@ -8,8 +8,9 @@ import * as clipsRepo from "../persistence/clips-repo";
 import * as opfs from "../persistence/opfs";
 import { type BackgroundRecord, readRoom, sweepRoom } from "../persistence/room-files";
 import * as entitlementRepo from "../persistence/entitlement-repo";
-import { bakeOver, setPanel, show, useBackgroundStore } from "../state/background-store";
+import { bakeOver, setPanel, show, undecoded, useBackgroundStore } from "../state/background-store";
 import { type EntitlementClaims, setToken, useEntitlementStore } from "../state/entitlement-store";
+import { useExportStore } from "../state/export-store";
 import { useShortsStore } from "../state/shorts-store";
 import { wholePart } from "../workers/render/baked";
 import type { OpenedAs } from "./opened-as";
@@ -68,6 +69,24 @@ async function isCreator(): Promise<boolean> {
   return isCreatorNow(useEntitlementStore.getState().claims);
 }
 
+let watched = false;
+
+/**
+ * P590, P591 (D-1212): an export that fails on a picture while a finished file is open: that file is damaged inside. Heard
+ * in the moment it fails, since a batch goes on to its next short and forgets the failure at its end: "Try again"
+ * then opens the original.
+ */
+function watchExports(): void {
+  if (!watched) {
+    watched = true;
+    useExportStore.subscribe(({ status, failure }, before) => {
+      if (status === "failed" && before.status !== "failed") {
+        undecoded(failure);
+      }
+    });
+  }
+}
+
 /** `isAgain`: the clip of the page is opened again (a reload): the end of a bake is just that, and must not wait for itself. `clipInfo`: the original's. `owed` where a background is on and the original is what opens. */
 export async function drawnMedia(clipId: ClipId, clipInfo: ClipInfo, isAgain = false): Promise<OpenedAs> {
   // P585 (B3-7): a bake that was left still ends: its worker holds the parts, and its short may be opening again.
@@ -96,5 +115,6 @@ export async function drawnMedia(clipId: ClipId, clipInfo: ClipInfo, isAgain = f
   }
   const { assembly } = (await clipsRepo.get(clipId))?.short ?? wholePart(clipInfo, opfs.paths.clipSource(clipId));
   show({ clipId, background: { id } });
+  watchExports();
   return { baked: { clipInfo: background.clipInfo, media: { assembly, partFiles }, place, source: { w: clipInfo.display_width, h: clipInfo.display_height } } };
 }

@@ -15514,3 +15514,29 @@ Whatever happened to the plan, the last edit or the server since a short was ope
 **Batch:** B3. Pre-answers used: the founder's old recordings for TE-96. Decided unattended: "See Creator" and its new tab (no word for that button in §10.1); what a plan that ended still offers.
 
 **Found, not fixed here:** a file damaged inside, in a batch: P591.
+
+## Entry 568 - 2026-12-28 - V6.11 P591: The batch, the pictures in the list, 720p, dropped clips, shorts made earlier
+
+Everything around one short knows its room. INV-34, D-1178, D-1212, plan §15.5.
+
+- **A finished file damaged inside, in a batch** (left open by P590): the first export that cannot read it marks that background as broken at once, wherever the export was started (`watchExports` in `drawn-media.ts`, one listener). "Try again" of the batch then opens the short with its own room and the list says so. The way P590 had for one short alone is gone: one rule for both.
+- **A dropped video**: "Keep this tab open until you have exported. A dropped video is gone after a reload." stands before "Apply", on Creator only.
+- **No change needed**: the list's pictures, 720p and shorts made earlier were right as built.
+
+**In a real browser** (stand-in cutter; every file and picture looked at):
+
+| What | Result |
+|---|---|
+| The list's picture after a new background, "Use my own room", the new one again | drawn again each time after about 2.7 s, with the right room |
+| A batch of four: new background, own room, file damaged inside, B-roll | three files with the right rooms, "3 exported, 1 failed"; "Try again": the fourth, own room, "1 video shows your own room, because the new background could not be opened." |
+| "Faster: 720p", the full size, 720p again | 720 x 1280, 1080 x 1920, 720 x 1280; the new room in all three, 241 frames each |
+| A dropped video | the sentence before "Apply"; after a reload it is gone, as today |
+| A short made by V6.10's page, opened by this one | exports as before; baked; exported with the new room; 562 frames in all three files |
+
+No page errors.
+
+**Tests.** One case each in `drawn-media.test.ts`, `export-shorts.test.ts`, `background-panel.test.ts`; the damaged file's cases of `before-export.test.ts` rewritten for the new rule. 123 pass in the 5 files touched.
+
+**Found, not from this release, not changed:** the files of a batch are numbered from 1 again at "Try again", under the minute of the click. In the same minute and folder the retried file replaces the first one (V6.4's `export-shorts.ts` and `save-folder.ts`). Reported to the founder.
+
+**Batch:** B3.

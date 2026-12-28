@@ -202,28 +202,16 @@ describe("the short is opened again", () => {
 });
 
 describe("a finished file that is damaged inside (D-1212)", () => {
-  const failed = (code: string) => useExportStore.setState({ status: "failed", failure: { code, stage: "export", retryable: true } as never });
-
-  it("the export fails, 'Try again' opens the original", async () => {
+  it("its export has failed: 'Try again' opens the original; a newer background is not blamed", async () => {
     show({ clipId: CLIP, background: ROOM });
-    expect(await beforeExport()).toBe("go");
-    failed("E_DECODE_VIDEO");
+    useExportStore.setState({ status: "failed" });
+    useBackgroundStore.setState({ broken: new Set([ROOM.id]) });
     m.swap = opens("gone");
     expect(await beforeExport()).toBe("go");
     expect(m.swaps).toBe(1);
-    expect(useBackgroundStore.getState().broken.has(ROOM.id)).toBe(true);
-  });
-
-  it("another failure, or one from before this background was made, says nothing about its file", async () => {
-    show({ clipId: CLIP, background: ROOM });
-    await beforeExport();
-    failed("E_ENCODE");
-    expect(await beforeExport()).toBe("go");
-    failed("E_DECODE_VIDEO");
     show({ clipId: CLIP, background: { id: "a newer one" } });
     expect(await beforeExport()).toBe("go");
-    expect(m.swaps).toBe(0);
-    expect(useBackgroundStore.getState().broken.size).toBe(0);
+    expect(m.swaps).toBe(1);
   });
 });
 

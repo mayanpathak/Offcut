@@ -247,6 +247,7 @@ function PlaceSliders({ place, auto, video, disabled, reason }: { place: Place; 
 export function BackgroundPanel() {
   const clipId = useClipStore((state) => state.clipId);
   const video = useClipStore((state) => state.clipInfo);
+  const isDropped = useClipStore((state) => state.short !== true);
   const locked = usePreviewStore((state) => state.status === "locked");
   const held = useBackgroundStore((state) => state.panel);
   const paces = useBackgroundStore((state) => state.paces);
@@ -363,6 +364,12 @@ export function BackgroundPanel() {
           </button>
         </>
       )}
+      {/* D-1217: a video that was dropped in is gone after a reload, its background with it, as today with every edit. */}
+      {isDropped && !isFree && still !== undefined && !isTooSlow ? (
+        <p className={styles.hint} data-testid="background-dropped">
+          {copy.dropped}
+        </p>
+      ) : null}
       {isFree ? <OnFree /> : <Apply reason={why} disabled={still === undefined || place === undefined || runs || problem !== undefined || isTooSlow} />}
       <BackgroundDone disabled={locked || runs} />
       <div role="status">

@@ -306,6 +306,18 @@ describe("Apply", () => {
     expect(m.opened).toBe(before + 1);
   });
 
+  // P591 (D-1217): only a video that was dropped in is lost with a reload; its sentence comes before "Apply".
+  it("a dropped video says that this tab must stay open; a short of a long video does not", async () => {
+    expect(at("background-dropped")).toBeNull();
+    await click("background-show");
+    await answer(LOOK());
+    expect(at("background-dropped")?.textContent).toBe(copy.dropped);
+    expect(at("background-dropped")?.compareDocumentPosition(at("background-apply") as Node)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    await quiet(() => useClipStore.setState({ short: true }));
+    expect(at("background-dropped")).toBeNull();
+    await quiet(() => useClipStore.setState({ short: false } as never));
+  });
+
   it("on Free there is its sentence in its place", async () => {
     m.plan = "free";
     await quiet(() => root.render(createElement(BackgroundPanel, { key: "again" })));
