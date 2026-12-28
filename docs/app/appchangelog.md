@@ -1013,3 +1013,14 @@ The founder's yes from B4. "Stop" in the first seconds of an export took 6 to 10
 **Measured on the emulated phone** (360 x 740, real workers, answers from the fake server): a 12-minute video chosen on Home, six shorts ready after 42 seconds, on this computer.
 
 **Tests.** New: 32: the lock held through each stage and free after a pause, a failure, no speech, Cancel and the wait for the wish; every screen of the page by its state; Home's place. The pipeline's older tests pass unchanged. Type check and linter clean; pictures at 360 and 412 px. The phone's spec with these states runs in P509. **Real calls:** none.
+
+## Entry 63 - 2026-12-28 - P504: what do you want from this video, on a phone
+
+**The card with its three choices, the controls and the typed line is a phone's now: whole rows to tap, fields 48 px high in pairs, one wide "Make shorts".**
+
+- **A time can be typed (D-1049):** "2:10" needs a ":", which a phone's number keys do not have. From and To ask for the text keys on a phone; the seconds field keeps the number keys. On a computer nothing changes.
+- **What the typed line was read as** stands under it, each with a cross that is 48 px wide.
+- "Exact" gives the length a row of its own, for its box of seconds.
+- The words are today's; the styles hold only under `[data-phone-long]`, so the list's "Ask for more shorts" card has them too.
+
+**Tests.** New: 3 (the keys on a phone and on a computer, "2:10" typed key by key). The older tests of the card and of the list's card (102) pass unchanged. Pictures at 360 and 412 px: nothing wider than the screen, nothing to tap under 48 px, no field under 16 px. Type check and linter clean. **Real calls:** none.

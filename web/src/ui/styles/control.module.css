@@ -208,3 +208,153 @@ p:empty:has(+ .pickedWhy) {
 :global([data-device="phone"] [data-one-video] [data-testid="wish-card"]) {
   display: none;
 }
+
+/* P504 (§9.6): the card, the list's block and the picker on a phone: one solid card, rows a finger can hit, two fields side
+   by side, one wide button. */
+
+:global([data-device="phone"] [data-phone-long]) .card {
+  gap: var(--ph-side);
+  padding: var(--ph-side);
+  border: 0;
+  border-radius: var(--ph-r-card);
+  background: var(--ph-card);
+}
+
+:global([data-device="phone"] [data-phone-long]) .title {
+  font-size: 1.125rem;
+  font-weight: var(--ph-fw-title);
+  line-height: var(--ph-lh-body);
+}
+
+:global([data-device="phone"] [data-phone-long]) :is(.line, .problem, .label, .wayDetail, .pickedWhy) {
+  font-size: var(--ph-fs-second);
+  line-height: var(--ph-lh-second);
+}
+
+:global([data-device="phone"] [data-phone-long]) .line:has(> svg) {
+  display: flex;
+  align-items: center;
+  gap: var(--ph-gap);
+}
+
+:global([data-device="phone"] [data-phone-long]) .label {
+  color: var(--ph-text-2);
+  font-weight: var(--ph-fw-button);
+}
+
+:global([data-device="phone"] [data-phone-long]) .ways {
+  gap: 0;
+  margin: calc(-1 * var(--ph-gap)) 0;
+}
+
+/* The whole row is the choice. */
+:global([data-device="phone"] [data-phone-long]) .way {
+  align-items: center;
+  gap: var(--ph-action-pad);
+  box-sizing: border-box;
+  min-height: var(--ph-row-h);
+  padding: var(--ph-gap) 0;
+  font-size: var(--ph-fs-body);
+  line-height: var(--ph-lh-second);
+}
+
+:global([data-device="phone"] [data-phone-long]) .way input {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  margin: 2px;
+  border: 2px solid var(--ph-outline);
+  border-radius: 50%;
+  appearance: none;
+}
+
+:global([data-device="phone"] [data-phone-long]) .way input::before {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--ph-how-far);
+  content: "";
+  transform: scale(0);
+  transition: transform var(--ph-st-ms) var(--ph-st);
+}
+
+:global([data-device="phone"] [data-phone-long]) .way input:checked {
+  border-color: var(--ph-how-far);
+}
+
+:global([data-device="phone"] [data-phone-long]) .way input:checked::before {
+  transform: none;
+}
+
+:global([data-device="phone"] [data-phone-long]) .way input[type="checkbox"] {
+  border-radius: 4px;
+}
+
+:global([data-device="phone"] [data-phone-long]) .way input[type="checkbox"]::before {
+  width: 12px;
+  height: 12px;
+  border-radius: 1px;
+  clip-path: polygon(14% 44%, 0 62%, 42% 100%, 100% 20%, 84% 6%, 40% 68%);
+}
+
+:global([data-device="phone"] [data-phone-long]) .way:has(:disabled) {
+  opacity: 0.5;
+}
+
+:global([data-device="phone"] [data-phone-long]) .controls {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--ph-side) var(--ph-action-pad);
+}
+
+/* "Exact" has a box of its own beside it. */
+:global([data-device="phone"] [data-phone-long]) .field:has(.seconds) {
+  grid-column: 1 / -1;
+}
+
+:global([data-device="phone"] [data-phone-long]) .field {
+  gap: var(--ph-gap);
+}
+
+:global([data-device="phone"] [data-phone-long]) .input {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: var(--ph-tap);
+  border: 0;
+  border-radius: var(--ph-r-field);
+  background: var(--ph-fill);
+  font-size: var(--ph-fs-body);
+}
+
+:global([data-device="phone"] [data-phone-long]) .input[aria-invalid="true"] {
+  box-shadow: inset 0 0 0 2px var(--warn);
+}
+
+:global([data-device="phone"] [data-phone-long]) .seconds {
+  flex: 0 0 6rem;
+}
+
+/* What the line was read as, each with a cross that is a finger wide. */
+:global([data-device="phone"] [data-phone-long]) .chip {
+  gap: 0;
+  padding: 0 0 0 var(--ph-side);
+  border: 0;
+  border-radius: calc(var(--ph-tap) / 2);
+  background: var(--ph-fill);
+  font-size: var(--ph-fs-second);
+}
+
+:global([data-device="phone"] [data-phone-long]) .chipRemove {
+  min-width: var(--ph-tap);
+  min-height: var(--ph-tap);
+  border-radius: 50%;
+  color: var(--ph-text);
+  font-size: var(--ph-fs-body);
+}
+
+:global([data-device="phone"] [data-phone-long]) .actions {
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--ph-gap);
+}
