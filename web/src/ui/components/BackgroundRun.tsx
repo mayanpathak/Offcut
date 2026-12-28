@@ -46,8 +46,8 @@ export function BackgroundRun() {
       setIsEnding(false);
     }
   }, [runs]);
-  // The title's own run says it in its row (§10.5).
-  if (bake === null || bake.stage === "title") {
+  // The title's own run says it in its row (§10.5); the other room is there in a moment.
+  if (bake === null || bake.stage === "title" || bake.stage === "swap") {
     return null;
   }
   const { leftMs, done, total } = bake;

@@ -4,7 +4,7 @@
 
 import { useEffect, useRef } from "react";
 
-import { backgroundDone, backgroundFailed, backgroundNotes, backgroundPanel as copy, backgroundRun } from "../../copy/background";
+import { backgroundFailed, backgroundNotes, backgroundPanel as copy, backgroundRun } from "../../copy/background";
 import { messages } from "../../copy/messages";
 import type { ClipInfo } from "../../gen/domain";
 import { type ApplyEnd, type Panel, panelOf, type Place, type StillStep, useBackgroundStore } from "../../state/background-store";
@@ -21,6 +21,7 @@ import { closeStill, isSamePlace, movesAside, moveStill, placeWith, showStill, t
 import { Button } from "../primitives/Button";
 import { Slider } from "../primitives/Slider";
 import styles from "../styles/background.module.css";
+import { BackgroundDone } from "./BackgroundDone";
 import { BackgroundWalls } from "./BackgroundWalls";
 import { EmptyRoom } from "./EmptyRoom";
 
@@ -55,11 +56,11 @@ function problemWords(problem: NonNullable<Panel["problem"]>): string | null {
   }
 }
 
-/** How the last "Apply" ended; nothing for a cancel: the short is as it was. */
+/** How the last "Apply" ended; nothing for a cancel: the short is as it was. "done" is said by `BackgroundDone`. */
 function endWords(end: ApplyEnd, needsMb: number | undefined): string | null {
   switch (end) {
     case "done":
-      return backgroundDone.done;
+      return null;
     case "busy":
       return copy.busy;
     case "record_gone":
@@ -202,7 +203,6 @@ export function BackgroundPanel() {
   const { wall, cutter, place, auto, still, step, saving, problem, saveProblem, room, applied, needsMb, unfinished } = panelOf(clipId, { panel: held });
   const spare = spareCut(room);
   const ended = applied === undefined ? null : endWords(applied, needsMb);
-  const isFine = applied === "done" || applied === "busy";
   const runs = step !== undefined || saving !== undefined;
   const said = problem === undefined ? null : problemWords(problem);
   const why = locked ? messages.editor.availableAfterExport : wall === null ? copy.sliders.wallGone : undefined;
@@ -214,6 +214,7 @@ export function BackgroundPanel() {
       </div>
       <p className={styles.hint}>{copy.line}</p>
       <BackgroundWalls wall={wall} disabled={locked} />
+      {wall === null ? <p className={styles.hint}>{copy.sliders.wallGone}</p> : null}
       <EmptyRoom disabled={locked || runs} step={saving === undefined ? null : stepWords(saving)} problem={saveProblem === undefined ? null : problemWords(saveProblem)} />
       {still === undefined ? null : (
         <>
@@ -260,9 +261,10 @@ export function BackgroundPanel() {
         </>
       )}
       {isFree ? <p className={styles.hint}>{copy.onFree}</p> : <Apply reason={why} disabled={still === undefined || place === undefined || runs || problem !== undefined} />}
+      <BackgroundDone disabled={locked || runs} />
       <div role="status">
         {unfinished === true ? <p className={styles.hint}>{backgroundRun.notFinished}</p> : null}
-        {ended === null || locked ? null : <p className={isFine ? styles.hint : styles.problem}>{ended}</p>}
+        {ended === null || locked || applied === "done" ? null : <p className={applied === "busy" ? styles.hint : styles.problem}>{ended}</p>}
       </div>
     </section>
   );

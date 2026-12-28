@@ -8,12 +8,12 @@ import type { ClipId, ClipInfo, FrameKey } from "../gen/domain";
 import * as clipsRepo from "../persistence/clips-repo";
 import * as frameStore from "../persistence/frame-store";
 import * as opfs from "../persistence/opfs";
-import { readRoom, type WallRef } from "../persistence/room-files";
+import { changeRoom, readRoom, type WallRef, wholeCut, withoutCut } from "../persistence/room-files";
 import { type Panel, panelOf, setPanel, type StillStep, useBackgroundStore } from "../state/background-store";
 import { useClipStore } from "../state/clip-store";
 import { useExportStore } from "../state/export-store";
 import { usePreviewStore } from "../state/preview-store";
-import { type BakeFailure, type BakePart, type BakeProgress, type Cutter, type LookAsk, type OpenLook, openLook, type PartSpan, type Place, type Tool, type WallAsk } from "../workers/bake/bake-protocol";
+import { type BakeFailure, type BakePart, type BakeProgress, type CutFiles, type Cutter, type LookAsk, type OpenLook, openLook, type PartSpan, type Place, type Tool, type WallAsk } from "../workers/bake/bake-protocol";
 import { PLACE, SHORT } from "../workers/bake/look-numbers";
 import { readTop } from "../workers/render/text-top";
 import { pause } from "./control-preview";
@@ -200,6 +200,19 @@ function fails(mine: Job, said: Partial<Panel>): void {
   }
 }
 
+/** The kept cut, if it is whole. One that is not is taken out of the record: the person is then cut out again (P587). */
+export async function keptCut(clipId: ClipId, cutter: Cutter): Promise<CutFiles | undefined> {
+  const room = await readRoom(clipId);
+  const cut = await wholeCut(room, cutter);
+  if (cut === undefined && room?.cuts?.[cutter] !== undefined) {
+    await dropCut(clipId, cutter);
+  }
+  return cut;
+}
+export const dropCut = (clipId: ClipId, cutter: Cutter): Promise<boolean> => changeRoom(clipId, (room) => withoutCut(room, cutter)).catch(() => false);
+/** Endings that may be the kept cut's own fault: it is not tried again. */
+export const blamesCut = (why: BakeFailure): boolean => why === "decode" || why === "failed";
+
 /** The person in front of `wall`: with the job open one more drawing, else the job from its start. The panel's state says how it goes. */
 export async function showStill(wall: WallRef, cutter: Cutter): Promise<void> {
   const { clipId, clipInfo } = useClipStore.getState();
@@ -222,7 +235,7 @@ export async function showStill(wall: WallRef, cutter: Cutter): Promise<void> {
     holdReadForExport(clipId);
     await unreadAsPartial(clipId);
     await readWholeForExport(clipId, signal);
-    const [ask, footage, stored, textTop, room] = await Promise.all([wallToDraw(wall), footageOf(clipId), frameStore.read(clipId), readTop(clipId), readRoom(clipId)]);
+    const [ask, footage, stored, textTop, cut] = await Promise.all([wallToDraw(wall), footageOf(clipId), frameStore.read(clipId), readTop(clipId), keptCut(clipId, cutter)]);
     if (job !== mine) {
       return;
     }
@@ -231,8 +244,9 @@ export async function showStill(wall: WallRef, cutter: Cutter): Promise<void> {
       return;
     }
     setPanel(clipId, { step: "cutting" });
-    const cut = room?.cuts?.[cutter];
-    const { place: given } = panelOf(clipId);
+    // Without the automatic place it is asked for first: "Back to automatic" needs it.
+    const { place, auto } = panelOf(clipId);
+    const given = auto === undefined ? undefined : place;
     const open = openLook(
       {
         tool: toolOf(cutter),
@@ -263,17 +277,20 @@ export async function showStill(wall: WallRef, cutter: Cutter): Promise<void> {
       return;
     }
     if ("failed" in first) {
+      if (cut !== undefined && blamesCut(first.failed)) {
+        await dropCut(clipId, cutter);
+      }
       fails(mine, { problem: first.failed });
       return;
     }
-    const { still: picture, place, ...found } = first;
+    const { still: picture, place: found, ...rest } = first;
     mine.open = open;
     mine.wall = { ref: wall, ask };
     const panel = panelOf(clipId);
-    setPanel(clipId, { step: undefined, still: { ...found, picture, wall, cutter }, place: panel.place ?? place, auto: panel.auto ?? place });
+    setPanel(clipId, { step: undefined, still: { ...rest, picture, wall, cutter }, place: panel.place ?? found, auto: panel.auto ?? found });
     rested(mine);
     // A slider or a wall may have moved while the first picture was made.
-    await draw(mine, given ?? place);
+    await draw(mine, given ?? found);
   } catch {
     fails(mine, { problem: "failed" });
   }
@@ -374,11 +391,10 @@ export async function saveRoom(): Promise<void> {
     return;
   }
   try {
-    const [footage, room] = await Promise.all([footageOf(clipId), readRoom(clipId)]);
+    const [footage, cut] = await Promise.all([footageOf(clipId), keptCut(clipId, cutter)]);
     if (job !== mine) {
       return;
     }
-    const cut = room?.cuts?.[cutter];
     const how: "saved" | BakeFailure =
       footage === null
         ? "failed"

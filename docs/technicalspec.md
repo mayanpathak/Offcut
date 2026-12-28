@@ -1651,6 +1651,7 @@ offcut/
 │   │       │   ├── AssetBox.tsx           (V6.8, P397; v6.8implementation §1.4, §12) "Your clips and pictures": the items, adding by button or by dropping, the refusals, the deletion with its count; on the long page and in the picker; a chunk of its own
 │   │       │   ├── asset-box.test.ts
 │   │       │   ├── BackgroundPanel.tsx    (V6.11, P584; v6.11implementation D-1206, §10.1) the section "Background" of the Style tab, loaded with `new_background` on: the still picture and three sliders
+│   │       │   ├── BackgroundDone.tsx     (V6.11, P587; §10.1, D-1208) what the short shows now and the way to the other room; the sentence beside the locked crop
 │   │       │   ├── BackgroundRun.tsx      (V6.11, P586; §10.1) over the player while a new background is made: the still, how far, how long, "Cancel"
 │   │       │   ├── BackgroundWalls.tsx    (V6.11, P584; D-1192, D-1193) the walls to choose from, and a picture of the person's own
 │   │       │   ├── EmptyRoom.tsx          (V6.11, P584; D-1194, D-1195, §10.4) the text for ChatGPT and "Save my empty room"

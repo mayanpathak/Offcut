@@ -55,8 +55,9 @@ export function backgroundPolicies(to, fromFile) {
       from: fromFile("usecases", "apply-background.ts"),
       allow: [
         { to: to("usecases", "one-heavy-thing.ts") },
-        { to: to("usecases", "still-background.ts"), dependency: { specifiers: ["Footage", "closeStill", "footageOf", "toolOf"] } },
-        { to: to("usecases", "wall-intake.ts"), dependency: { specifiers: ["wallToDraw"] } },
+        { to: to("usecases", "still-background.ts"), dependency: { specifiers: ["Footage", "blamesCut", "closeStill", "dropCut", "footageOf", "keptCut", "showStill", "toolOf"] } },
+        { to: to("usecases", "control-preview.ts"), dependency: { kind: "type" } },
+        { to: to("usecases", "wall-intake.ts"), dependency: { specifiers: ["listWalls", "wallToDraw"] } },
         { to: to("workers", "bake/bake-protocol.ts") },
         { to: to("workers", "render/baked.ts") },
       ],

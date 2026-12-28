@@ -15436,3 +15436,19 @@ One click makes the background. The still lies over the player with the time and
 **Tests.** New: `apply-background.test.ts` (24): done; cancelled in each step; six failures; a full disk before and during; the record gone; another tab at the end; the second "Apply" with the kept cut; "Delete the cut-out". `background-panel.test.ts` (37, 22 of them new), `drawn-media.test.ts` (one more), and the tests of the files that were touched (137 in all).
 
 **Batch:** B2. Decided unattended: over the player the finished still fills the frame, the words stand on a card at its foot.
+
+## Entry 564 - 2026-12-28 - V6.11 P587: "Use my own room", another wall, the framing controls
+
+The old room is one click away and so is the new one; another wall costs only the drawing; the old framing controls do nothing unseen. D-1176, D-1208, D-1209.
+
+- **`apply-background.ts`**: `ownRoom` and `newRoomAgain` change one word of the record inside `heldWhile` and open the short again; nothing is made. `changeIt`: the panel with the room there is, and its still from the kept cut. `deleteBackground`: the own room first, and only when the short is open on the recording do the files go; the own room's title stays (4H-4).
+- **`BackgroundDone.tsx`**: the buttons and sentences of §10.1; "The new background could not be opened" where its file is gone.
+- **A kept cut is trusted only when its files are there and as long as they were** (`wholeCut`); one that is not, or with which a still or a drawing ended in "cannot be read", leaves the record, and the person is cut out again.
+- **Framing** (D-1208): in the new room the crop's slider is locked with its sentence, and a drag on the picture moves nothing. In the own room as today.
+- A panel of a short that has a room begins with that room's wall and place; "Back to automatic" still knows the automatic place.
+
+**In a real browser, the real model** (clip 4, 8.6 s, **measured**): four exports in a row, own, new, another wall, own: each file has the right room (looked at). The first "Apply" 39.8 s, another wall 7.0 s, the own room back in 2.2 s. The crop's slider and a drag: 0 to 0.14 in the own room, nothing in the new one. Deleted: 19 MB gone, nothing left in the folder, and the still works again after it.
+
+**Tests.** `apply-background.test.ts` 36 (12 more), `background-panel.test.ts` 40, `still-background.test.ts` 23, `preview-interact.test.ts` (one more), with those of the record, the frame and the preview: 167 pass.
+
+**Batch:** B2. Decided unattended: the buttons stand under "Apply"; "Delete the new background" is offered in the own room only, as §10.1 has it.

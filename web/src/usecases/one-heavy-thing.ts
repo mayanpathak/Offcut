@@ -6,7 +6,7 @@ import { FEATURES } from "../config/features";
 import type { ClipId } from "../gen/domain";
 import { markRunning, sweepHeld, unmarkRunning, whileRoomHeld } from "../persistence/room-files";
 import { holdAwake, showProgressInTitle } from "../platform/wake-lock";
-import { setBake, stopBake, useBackgroundStore } from "../state/background-store";
+import { type Bake, setBake, stopBake, useBackgroundStore } from "../state/background-store";
 import { forBake } from "../state/blockers";
 import { useClipStore } from "../state/clip-store";
 import { usePreviewStore } from "../state/preview-store";
@@ -124,14 +124,15 @@ async function held<T>(clipId: ClipId, work: (signal: AbortSignal) => Promise<T>
  * `work` with the short closed and everything else waiting; then the short is open again, with whatever its record now
  * names. `"busy"`: it did not begin, here or in another tab something is in the way. `"cancelled"`: ended before there
  * was a result; a work that answers by itself that it was stopped is done. Rejects only with what `work` rejects with.
+ * `stage`: what it begins with.
  */
-export async function heldWhile<T>(clipId: ClipId, work: (signal: AbortSignal) => Promise<T>): Promise<Held<T>> {
+export async function heldWhile<T>(clipId: ClipId, work: (signal: AbortSignal) => Promise<T>, stage: Bake["stage"] = "cut"): Promise<Held<T>> {
   if (useBackgroundStore.getState().bake !== null || forBake() !== null || !isSoonReady(clipId)) {
     return "busy";
   }
   const stop = new AbortController();
   // From here on nothing else begins (`blockers.ts`).
-  setBake({ clipId, stage: "cut", done: 0, total: 0, end: () => stop.abort() });
+  setBake({ clipId, stage, done: 0, total: 0, end: () => stop.abort() });
   try {
     await changesDone();
     if (stop.signal.aborted) {

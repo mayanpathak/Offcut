@@ -226,6 +226,12 @@
   font-weight: var(--fw-500);
 }
 
+.done {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+}
+
 /* --- While it is made: over the player, whatever tab is open ---------------- */
 
 .run {

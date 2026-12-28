@@ -21,8 +21,10 @@ type Stood = {
   noWall: boolean;
   keys: unknown[];
   asked: string[];
+  walls: string[];
+  blames: boolean;
 };
-const m = vi.hoisted<Stood>(() => ({ rows: new Map(), files: new Set(), writeFails: undefined, bakes: [], held: undefined, opened: "open", free: null, noWall: false, keys: [], asked: [] }));
+const m = vi.hoisted<Stood>(() => ({ rows: new Map(), files: new Set(), writeFails: undefined, bakes: [], held: undefined, opened: "open", free: null, noWall: false, keys: [], asked: [], walls: [], blames: false }));
 
 vi.mock("../persistence/db", () => ({
   openDb: () =>
@@ -41,7 +43,7 @@ vi.mock("../persistence/opfs", async (original) => ({
   ...(await original<typeof import("../persistence/opfs")>()),
   freeBytes: () => Promise.resolve(m.free),
   list: (dir: string) => Promise.resolve([...new Set([...m.files].filter((path) => path.startsWith(`${dir}/`)).map((path) => path.slice(dir.length + 1).split("/")[0]))]),
-  size: (path: string) => Promise.resolve(m.files.has(path) ? 0 : null),
+  size: (path: string) => Promise.resolve(m.files.has(path) ? 7_500_000 : null),
   remove: (path: string) => {
     [...m.files].filter((file) => file === path || file.startsWith(`${path}/`)).forEach((file) => m.files.delete(file));
     return Promise.resolve();
@@ -50,8 +52,10 @@ vi.mock("../persistence/opfs", async (original) => ({
 vi.mock("../persistence/frame-store", () => ({ read: () => Promise.resolve({ keys: m.keys }) }));
 vi.mock("../persistence/shorts-repo", () => ({ markPosterStale: (source: string, short: number) => Promise.resolve(void m.asked.push(`poster ${source} ${String(short)}`)) }));
 vi.mock("../workers/pool", () => ({ pool: { cancel: (kind: string) => Promise.resolve(void m.asked.push(`cancel ${kind}`)) } }));
-vi.mock("./wall-intake", () => ({ wallToDraw: (ref: unknown) => Promise.resolve(m.noWall ? null : { picture: ref, area: [] }) }));
-vi.mock("./still-background", () => ({
+vi.mock("./wall-intake", () => ({ listWalls: () => Promise.resolve(m.walls), wallToDraw: (ref: unknown) => Promise.resolve(m.noWall ? null : { picture: ref, area: [] }) }));
+vi.mock("./still-background", async (original) => ({
+  ...(await original<typeof import("./still-background")>()),
+  showStill: (wall: unknown, cutter: string) => Promise.resolve(void m.asked.push(`still ${JSON.stringify(wall)} ${cutter}`)),
   closeStill: () => void m.asked.push("still closed"),
   toolOf: (cutter: string) => ({ url: `/${cutter}`, bytes: 1, sha256: "" }),
   footageOf: () => Promise.resolve({ parts: [{ path: "one" }, { path: "two" }], spans: [], at: (keys: { at: number }[]) => keys.map((key) => ({ part: key.at < 1000 ? 0 : 1, atUs: (key.at % 1000) * 1000, key })) }),
@@ -80,7 +84,7 @@ vi.stubGlobal("navigator", { locks: { request: (_: string, __: object, work: (lo
 const { panelOf, setPanel, stopBake, useBackgroundStore } = await import("../state/background-store");
 const { useClipStore } = await import("../state/clip-store");
 const { useShortsStore } = await import("../state/shorts-store");
-const { applyBackground, clockOf, deleteCut, minutesOf, shownMinutes, spareCut } = await import("./apply-background");
+const { applyBackground, changeIt, clockOf, deleteBackground, deleteCut, lookAtRoom, minutesOf, newRoomAgain, ownRoom, roomBytes, shownMinutes, spareCut } = await import("./apply-background");
 
 const clipOf = (name: string): ClipId => ({ id: name } as unknown as { id: ClipId }).id;
 const CLIP = clipOf("a-clip");
@@ -130,7 +134,7 @@ function made({ ask, end }: Bake): string[] {
 }
 
 beforeEach(() => {
-  Object.assign(m, { rows: new Map(), files: new Set(), writeFails: undefined, bakes: [], held: undefined, opened: "open", free: null, noWall: false, keys: [], asked: [] });
+  Object.assign(m, { rows: new Map(), files: new Set(), writeFails: undefined, bakes: [], held: undefined, opened: "open", free: null, noWall: false, keys: [], asked: [], walls: [], blames: false });
   useBackgroundStore.setState({ bake: null, panel: null });
   useClipStore.setState({ clipId: CLIP, clipInfo: INFO });
   useShortsStore.setState({ rows: [{ clipId: CLIP, sourceId: "s1", shortId: 3 }] as never });
@@ -315,6 +319,93 @@ describe("a background that is not begun", () => {
     useBackgroundStore.setState({ panel: null });
     await expect(applyBackground()).resolves.toBe("failed");
     expect(m.bakes).toHaveLength(0);
+  });
+});
+
+describe("a kept cut that is not whole any more", () => {
+  it("one of its files is gone: the person is cut out again", async () => {
+    given({ v: 1, cuts: { best: cutOf("best"), fast: cutOf("fast") } });
+    m.files.delete(`${ROOM}/cut-best/1.fix`);
+    const { end, bake } = await press();
+    expect(bake.ask).not.toHaveProperty("cut");
+    expect(Object.keys(stored()?.cuts ?? {})).toEqual(["fast"]);
+    stopBake();
+    await end;
+  });
+
+  it.each<[BakeFailure, boolean]>([["decode", false], ["failed", false], ["gpu_lost", true], ["encode", true]])("it was there, and the drawing ended with %s: kept %s", async (why, isKept) => {
+    given({ v: 1, cuts: { best: cutOf("best") } });
+    const { end, bake } = await press();
+    bake.end({ failed: why });
+    await expect(end).resolves.toBe(why);
+    expect(stored()?.cuts?.best !== undefined).toBe(isKept);
+    expect(m.files.size).toBe(isKept ? 4 : 0);
+  });
+});
+
+describe("the own room, and the new one again", () => {
+  const whole = (): RoomRecord => ({ v: 1, cuts: { best: cutOf("best") }, background: old(), titles: { own: { on: true, path: `${ROOM}/title-1/title.bin`, spans: [], grid: { w: 1, h: 1, at: [] } }, background: { on: true, path: `${ROOM}/${OLD}/title.bin`, spans: [], grid: { w: 1, h: 1, at: [] } } } });
+  const titles = [`${ROOM}/title-1/title.bin`, `${ROOM}/${OLD}/title.bin`];
+  beforeEach(() => {
+    given(whole());
+    titles.forEach((path) => m.files.add(path));
+  });
+
+  it("one click each way: the record alone changes, no worker runs, the list's picture is old", async () => {
+    const files = new Set(m.files);
+    await ownRoom();
+    expect(stored()).toEqual({ ...whole(), background: { ...old(), on: false } });
+    expect(panelOf(CLIP).room?.background?.on).toBe(false);
+    await newRoomAgain();
+    expect(stored()).toEqual(whole());
+    expect(m.files).toEqual(files);
+    expect(m.bakes).toHaveLength(0);
+    expect(m.asked.filter((what) => what.startsWith("poster"))).toHaveLength(2);
+  });
+
+  it("while the short is busy nothing changes, and it is said", async () => {
+    m.held = "busy";
+    await ownRoom();
+    expect(stored()).toEqual(whole());
+    expect(panelOf(CLIP).applied).toBe("busy");
+  });
+
+  it("deleted: the own room first; its cuts and its title go, the own room's title stays", async () => {
+    expect(roomBytes(whole())).toBe(30_000_010);
+    await deleteBackground();
+    expect(stored()).toEqual({ v: 1, titles: { own: whole().titles?.own } });
+    expect([...m.files]).toEqual([titles[0]]);
+    expect(panelOf(CLIP).room?.background).toBeUndefined();
+  });
+
+  it.each(["failed", "held", "another"])("the short did not open on the recording (%s): nothing is deleted", async (opened) => {
+    m.opened = opened;
+    const files = new Set(m.files);
+    await deleteBackground();
+    expect(stored()?.background).toEqual({ ...old(), on: false });
+    expect(m.files).toEqual(files);
+  });
+
+  it("\"Change it\": its wall, place and cutter, and the still; a wall that was removed: another is asked for", async () => {
+    await changeIt();
+    expect(panelOf(CLIP)).toMatchObject({ wall: old().wall, place: old().place, cutter: "best" });
+    expect(m.asked).toContain('still {"kind":"ready","name":"bright"} best');
+    m.asked = [];
+    given({ ...whole(), background: { ...old(), wall: { kind: "own", sha16: "00000000000000aa" } } });
+    await changeIt();
+    expect(panelOf(CLIP).wall).toBeNull();
+    expect(m.asked.some((what) => what.startsWith("still {"))).toBe(false);
+    m.walls = ["00000000000000aa"];
+    await changeIt();
+    expect(panelOf(CLIP).wall).toEqual({ kind: "own", sha16: "00000000000000aa" });
+  });
+
+  it("a panel that has not been used begins with the room there is; one that has keeps its own wishes", async () => {
+    await lookAtRoom(CLIP);
+    expect(panelOf(CLIP).wall).toEqual({ kind: "ready", name: "shelf" });
+    useBackgroundStore.setState({ panel: null });
+    await lookAtRoom(CLIP);
+    expect(panelOf(CLIP)).toMatchObject({ wall: old().wall, place: PLACE });
   });
 });
 

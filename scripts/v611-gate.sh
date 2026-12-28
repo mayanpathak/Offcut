@@ -71,6 +71,7 @@ ALLOW=(
   'web/vite.config.ts|^const RENDERER_FILES = \["src/wasm/pkg/render/offcut_render_bg\.wasm", "src/workers/render/export-loop\.ts", "src/workers/render/encoders\.ts", "src/workers/render/video-source\.ts"\];$'  # D-1176
   'web/src/ui/components/ExportButton.tsx|^        \{\.\.\.\(disabled \? \{ disabledReason: blockerText\(blocker\) \} : \{\}\)\}$'  # D-1179
   'web/src/ui/components/ExportButton.tsx|^      \{FEATURES\.finished_look \? <FasterExport clipId=\{clipId\} disabled=\{disabled\} \{\.\.\.\(disabled \? \{ disabledReason: blockerText\(blocker\) \} : \{\}\)\} /> : null\}$'  # D-1179
+  'web/src/ui/components/CropOffsetControl.tsx|^        disabled=\{locked\}$'  # D-1208
   'web/src/copy/messages.ts|^    availableAfterExport: "Available when the export finishes",$'  # DC-95
 )
 

@@ -8,8 +8,8 @@ import type { RoomRecord, WallRef } from "../persistence/room-files";
 import type { BakeFailure, Cutter, Look, Place } from "../workers/bake/bake-protocol";
 import type { AppFailure } from "../workers/protocol";
 
-/** One bake at a time in a tab. `end` stops it. */
-export type Bake = { clipId: ClipId; stage: "cut" | "compose" | "title"; done: number; total: number; leftMs?: number; end: () => void };
+/** One bake at a time in a tab. `end` stops it. `swap`: nothing is made, the short is only opened with its other room (P587). */
+export type Bake = { clipId: ClipId; stage: "cut" | "compose" | "title" | "swap"; done: number; total: number; leftMs?: number; end: () => void };
 
 /** What a clip was opened with. `background`: the record's, when one is on, drawn or not (D-1176). `owed`: why the own room is drawn in its place. */
 export type Shown = { clipId: ClipId; background: { id: string } | null; owed?: "plan" | "gone" };
@@ -87,6 +87,9 @@ export function bakeOver(): Promise<void> {
 export function show(shown: Shown | null): void {
   useBackgroundStore.setState({ shown });
 }
+
+/** Whether the open clip is drawn in its new room: then the crop of the recording is not what is seen (D-1208). */
+export const showsNewRoom = ({ shown }: Pick<BackgroundState, "shown"> = useBackgroundStore.getState()): boolean => shown !== null && shown.background !== null && shown.owed === undefined;
 
 /** The background `id` cannot be opened: its clip shows the original from the next opening on. */
 export function broke(id: string): void {

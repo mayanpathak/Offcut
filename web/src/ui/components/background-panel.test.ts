@@ -6,7 +6,7 @@ import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { backgroundDone, backgroundFailed, backgroundNotes, backgroundPanel as copy, backgroundRun, chatGptText, emptyRoom } from "../../copy/background";
+import { backgroundDone, backgroundExport, backgroundFailed, backgroundNotes, backgroundPanel as copy, backgroundRun, chatGptText, emptyRoom } from "../../copy/background";
 import { messages } from "../../copy/messages";
 import type { ClipId, ClipInfo } from "../../gen/domain";
 import type { BakeFailure, Look, Place } from "../../workers/bake/bake-protocol";
@@ -40,6 +40,10 @@ vi.mock("../../workers/bake/bake-protocol", () => ({
     };
   },
 }));
+vi.mock("../../config/features", async (original) => {
+  const real = await original<typeof import("../../config/features")>();
+  return { ...real, FEATURES: { ...real.FEATURES, new_background: true } };
+});
 vi.mock("../../usecases/wall-intake", () => ({
   listWalls: () => Promise.resolve([...m.walls]),
   openWall: () => Promise.resolve(null),
@@ -68,13 +72,17 @@ vi.mock("../../usecases/control-preview", () => ({ pause: () => Promise.resolve(
 vi.mock("../../persistence/clips-repo", () => ({ get: () => Promise.resolve({ clipInfo: INFO }) }));
 vi.mock("../../persistence/opfs", () => ({ paths: { clipSource: () => "clip" } }));
 vi.mock("../../persistence/frame-store", () => ({ read: () => Promise.resolve(undefined) }));
-vi.mock("../../persistence/room-files", () => ({ readRoom: () => Promise.resolve(undefined) }));
+vi.mock("../../persistence/room-files", () => ({ readRoom: () => Promise.resolve(undefined), wholeCut: () => Promise.resolve(undefined) }));
 vi.mock("../../workers/render/text-top", () => ({ readTop: () => Promise.resolve(undefined) }));
 vi.mock("../../state/blockers", () => ({ effectiveNow: () => ({ plan: m.plan }), forBake: () => m.waits }));
 vi.mock("../../usecases/apply-background", async (original) => ({
   ...(await original<typeof import("../../usecases/apply-background")>()),
   applyBackground: () => Promise.resolve(void m.asked.push("apply")),
   deleteCut: () => Promise.resolve(void m.asked.push("delete cut")),
+  ownRoom: () => Promise.resolve(void m.asked.push("own room")),
+  newRoomAgain: () => Promise.resolve(void m.asked.push("new room")),
+  changeIt: () => Promise.resolve(void m.asked.push("change")),
+  deleteBackground: () => Promise.resolve(void m.asked.push("delete room")),
   lookAtRoom: () => Promise.resolve(void m.asked.push("look")),
 }));
 
@@ -83,6 +91,7 @@ const { useClipStore } = await import("../../state/clip-store");
 const { usePreviewStore } = await import("../../state/preview-store");
 const { BackgroundPanel } = await import("./BackgroundPanel");
 const { BackgroundRun } = await import("./BackgroundRun");
+const { CropOffsetControl } = await import("./CropOffsetControl");
 
 const INFO = { display_width: 1920, display_height: 1080, rotation: "r0", video_codec_string: "avc1", duration: 9000 } as unknown as ClipInfo;
 const PLACE: Place = { s: 1.25, cx: 960, foot: 1080 };
@@ -255,7 +264,6 @@ describe("Apply", () => {
   });
 
   it.each([
-    ["done", backgroundDone.done],
     ["busy", copy.busy],
     ["record_gone", backgroundFailed.removed],
     ["held_elsewhere", backgroundFailed.otherTab],
@@ -294,6 +302,54 @@ describe("Apply", () => {
     expect(words()).not.toContain(copy.cutKept.line(2));
     expect(words()).toContain(copy.toolFirst(15));
     expect(at("background-delete-cut")).not.toBeNull();
+  });
+});
+
+describe("after it was made", () => {
+  const room = (on: boolean) => ({ v: 1, cuts: { best: cut("best") }, background: { id: "00112233445566ff", on, wall: { kind: "ready", name: "shelf" }, place: PLACE, cutter: "best", bytes: 100_000_000 } }) as never;
+  const said = () => at("background-done")?.querySelector('[role="status"]')?.textContent;
+
+  it("done: the sentence, the own room, Change it; the own room again: the new one, and its deletion with its size", async () => {
+    expect(at("background-done")).toBeNull();
+    await quiet(() => setPanel(CLIP, { room: room(true), applied: "done" }));
+    expect(said()).toBe(backgroundDone.done);
+    // Its cut is in use: nothing is offered to be deleted.
+    expect(at("background-delete-cut")).toBeNull();
+    await click("background-own-room");
+    await click("background-change");
+    expect(m.asked).toEqual(["look", "own room", "change"]);
+    await quiet(() => setPanel(CLIP, { room: room(false), applied: undefined }));
+    expect(said()).toBe(backgroundDone.ownRoomBack);
+    expect(at("background-delete")?.textContent).toBe(backgroundDone.removeSized(130));
+    await click("background-use-new");
+    await click("background-delete");
+    expect(m.asked.slice(3)).toEqual(["new room", "delete room"]);
+  });
+
+  it("opened again later nothing is said, and everything is there; its file gone: it is said; locked: nothing to press", async () => {
+    await quiet(() => setPanel(CLIP, { room: room(true) }));
+    expect(said()).toBe("");
+    await quiet(() => useBackgroundStore.setState({ shown: { clipId: CLIP, background: { id: "00112233445566ff" }, owed: "gone" } }));
+    expect(said()).toBe(backgroundFailed.gone);
+    await quiet(() => usePreviewStore.setState({ status: "locked" }));
+    expect(at<HTMLButtonElement>("background-own-room")?.disabled).toBe(true);
+    await quiet(() => useBackgroundStore.setState({ shown: null }));
+  });
+
+  it("its wall was removed: the panel asks for a picture", async () => {
+    await quiet(() => setPanel(CLIP, { room: room(true), wall: null }));
+    expect(words()).toContain(copy.sliders.wallGone);
+  });
+
+  it("the crop's slider is locked in the new room, with where to move instead; in the own room as today", async () => {
+    await quiet(() => root.render(createElement(CropOffsetControl)));
+    expect(at<HTMLInputElement>("crop-offset")?.disabled).toBe(false);
+    expect(at("framing-locked")).toBeNull();
+    await quiet(() => useBackgroundStore.setState({ shown: { clipId: CLIP, background: { id: "a" } } }));
+    expect(at<HTMLInputElement>("crop-offset")?.disabled).toBe(true);
+    await vi.waitFor(() => expect(at("framing-locked")?.textContent).toBe(backgroundExport.framing));
+    await quiet(() => useBackgroundStore.setState({ shown: null }));
+    expect(at("framing-locked")).toBeNull();
   });
 });
 

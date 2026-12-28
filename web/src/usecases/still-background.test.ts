@@ -17,12 +17,13 @@ type Stood = {
   keys: unknown[];
   textTop: number | undefined;
   room: unknown;
+  cutGone: boolean;
   gone: Set<string>;
   read: Promise<void> | undefined;
   saved: string;
   save: unknown;
 };
-const m = vi.hoisted<Stood>(() => ({ jobs: [], calls: [], record: undefined, keys: [], textTop: undefined, room: undefined, gone: new Set(), read: undefined, saved: "saved", save: undefined }));
+const m = vi.hoisted<Stood>(() => ({ jobs: [], calls: [], record: undefined, keys: [], textTop: undefined, room: undefined, cutGone: false, gone: new Set(), read: undefined, saved: "saved", save: undefined }));
 const { jobs } = m;
 
 vi.mock("../workers/bake/bake-protocol", () => ({
@@ -62,10 +63,15 @@ vi.mock("./frame-unread", () => ({ unreadAsPartial: () => Promise.resolve(void m
 vi.mock("./control-preview", () => ({ pause: () => Promise.resolve(void m.calls.push("pause")) }));
 vi.mock("../persistence/clips-repo", () => ({ get: () => Promise.resolve(m.record) }));
 vi.mock("../persistence/frame-store", () => ({ read: () => Promise.resolve({ keys: m.keys, outcome: "ok", found: [] }) }));
-vi.mock("../persistence/room-files", () => ({ readRoom: () => Promise.resolve(m.room) }));
+vi.mock("../persistence/room-files", () => ({
+  readRoom: () => Promise.resolve(m.room),
+  wholeCut: (room: { cuts?: Record<string, unknown> } | undefined, cutter: string) => Promise.resolve(m.cutGone ? undefined : room?.cuts?.[cutter]),
+  withoutCut: (_: unknown, cutter: string) => m.calls.push(`cut ${cutter} dropped`),
+  changeRoom: (_: unknown, change: (room: unknown) => unknown) => Promise.resolve(change(m.room) !== undefined),
+}));
 vi.mock("../workers/render/text-top", () => ({ readTop: () => Promise.resolve(m.textTop) }));
 
-const { useBackgroundStore } = await import("../state/background-store");
+const { setPanel, useBackgroundStore } = await import("../state/background-store");
 const { useClipStore } = await import("../state/clip-store");
 const { usePreviewStore } = await import("../state/preview-store");
 const { useExportStore } = await import("../state/export-store");
@@ -105,7 +111,7 @@ async function shown(wall = SHELF): Promise<Opened> {
 beforeEach(() => {
   vi.useFakeTimers();
   jobs.length = 0;
-  Object.assign(m, { calls: [], record: { clipInfo: INFO }, keys: [], textTop: undefined, room: undefined, read: undefined, saved: "saved", save: undefined });
+  Object.assign(m, { calls: [], record: { clipInfo: INFO }, keys: [], textTop: undefined, room: undefined, cutGone: false, read: undefined, saved: "saved", save: undefined });
   m.gone.clear();
   useBackgroundStore.setState({ panel: null });
   useClipStore.setState({ clipId: CLIP, clipInfo: INFO });
@@ -197,6 +203,42 @@ describe("the still", () => {
     await s.showStill(SHELF, "best");
     expect(panel()?.problem).toBe("failed");
     expect(jobs).toHaveLength(1);
+  });
+});
+
+describe("a kept cut (P587)", () => {
+  beforeEach(() => {
+    m.room = { v: 1, cuts: { best: { cutter: "best" } } };
+  });
+
+  it("its files are gone: it leaves the record, and the tool is asked", async () => {
+    m.cutGone = true;
+    void s.showStill(SHELF, "best");
+    await settle();
+    expect(jobs[0]?.ask).not.toHaveProperty("cut");
+    expect(m.calls).toContain("cut best dropped");
+  });
+
+  it.each<[BakeFailure, boolean]>([["decode", true], ["failed", true], ["gpu_lost", false]])("the still with it ends with %s: it leaves the record %s, so that the next one does without", async (why, isDropped) => {
+    void s.showStill(SHELF, "best");
+    await settle();
+    expect(jobs[0]?.ask.cut).toBeDefined();
+    jobs[0]?.answer({ failed: why });
+    await settle();
+    expect(panel()?.problem).toBe(why);
+    expect(m.calls.includes("cut best dropped")).toBe(isDropped);
+  });
+
+  it("with the place of a room that is there: the automatic one is asked for first, then this one is drawn", async () => {
+    const mine = { ...PLACE, cx: 990 };
+    setPanel(CLIP, { place: mine });
+    void s.showStill(SHELF, "best");
+    await settle();
+    expect(jobs[0]?.ask).not.toHaveProperty("place");
+    jobs[0]?.answer(look());
+    await settle();
+    expect(panel()).toMatchObject({ place: mine, auto: PLACE });
+    expect(jobs[0]?.wishes.map(({ place }) => place)).toEqual([mine]);
   });
 });
 

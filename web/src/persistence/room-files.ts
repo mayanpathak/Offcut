@@ -167,6 +167,19 @@ export async function changeRoom(clipId: ClipId, change: (room: RoomRecord) => R
   }
 }
 
+/** The kept cut of `cutter`, when its files are all there and as long as they were. */
+export async function wholeCut(room: RoomRecord | undefined, cutter: Cutter): Promise<CutFiles | undefined> {
+  const cut = room?.cuts?.[cutter];
+  const sizes = await Promise.all((cut?.parts ?? []).flatMap(({ matte, fix }) => [opfs.size(matte), opfs.size(fix)]));
+  return !sizes.includes(null) && sizes.reduce<number>((sum, size) => sum + (size ?? 0), 0) === cut?.bytes ? cut : undefined;
+}
+
+/** Without the cut of `cutter`: its files are gone or cannot be read. */
+export function withoutCut({ cuts, ...room }: RoomRecord, cutter: Cutter): RoomRecord {
+  const other = cuts?.[cutter === "best" ? "fast" : "best"];
+  return other === undefined ? room : { ...room, cuts: { [other.cutter]: other } };
+}
+
 /** With a finished cut (D-1209). Another cutter's goes when no background uses it: at most one is kept for later. */
 export function withCut(room: RoomRecord, cut: CutFiles): RoomRecord {
   const used = room.background?.cutter;

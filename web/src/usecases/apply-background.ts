@@ -7,17 +7,18 @@ import * as clipsRepo from "../persistence/clips-repo";
 import * as frameStore from "../persistence/frame-store";
 import * as opfs from "../persistence/opfs";
 import * as roomFiles from "../persistence/room-files";
-import type { RoomRecord } from "../persistence/room-files";
+import type { BackgroundRecord, RoomRecord } from "../persistence/room-files";
 import * as shortsRepo from "../persistence/shorts-repo";
-import { type ApplyEnd, panelOf, setBake, setPanel, useBackgroundStore, type WallRef } from "../state/background-store";
+import { type ApplyEnd, type Panel, panelOf, setBake, setPanel, useBackgroundStore, type WallRef } from "../state/background-store";
 import { useClipStore } from "../state/clip-store";
 import { useShortsStore } from "../state/shorts-store";
 import { type BakeProgress, type CutFiles, type Cutter, type Light, type Place, runBake, type WallAsk } from "../workers/bake/bake-protocol";
 import { bakedClipInfo, bakedParts, wholePart } from "../workers/render/baked";
 import { pool } from "../workers/pool";
+import type { Opened } from "./control-preview";
 import { heldWhile } from "./one-heavy-thing";
-import { closeStill, type Footage, footageOf, toolOf } from "./still-background";
-import { wallToDraw } from "./wall-intake";
+import { blamesCut, closeStill, dropCut, type Footage, footageOf, keptCut, showStill, toolOf } from "./still-background";
+import { listWalls, wallToDraw } from "./wall-intake";
 
 export type { ApplyEnd };
 
@@ -76,11 +77,37 @@ export function drawingMs(cut: { parts: readonly { frames: number }[] }, compose
 
 // ── The record ───────────────────────────────────────────────────────────────
 
-/** Reads again what the clip's record names, for the panel. */
+/** The room `background` stands in, as the panel's wishes; without its picture none is chosen: another is asked for (§10.1). */
+async function wishesOf({ wall, place, cutter }: BackgroundRecord): Promise<Pick<Panel, "wall" | "place" | "cutter">> {
+  const isHere = wall.kind === "ready" || (await listWalls().catch((): string[] => [])).includes(wall.sha16);
+  return { wall: isHere ? wall : null, place, cutter };
+}
+
+/** Reads again what the clip's record names, for the panel. One that has not been used begins with the room there is. */
 export async function lookAtRoom(clipId: ClipId): Promise<void> {
   const room = await roomFiles.readRoom(clipId).catch(() => undefined);
+  const wishes = room?.background === undefined ? undefined : await wishesOf(room.background);
   if (useClipStore.getState().clipId === clipId) {
-    setPanel(clipId, { room });
+    const { still, step, place } = panelOf(clipId);
+    const isUnused = still === undefined && step === undefined && place === undefined;
+    setPanel(clipId, { room, ...(isUnused ? wishes : {}) });
+  }
+}
+
+/** "Change it": the panel with the room there is, and its still: with the kept cut no tool is loaded. */
+export async function changeIt(): Promise<void> {
+  const { clipId } = useClipStore.getState();
+  const background = clipId === undefined ? undefined : (await roomFiles.readRoom(clipId).catch(() => undefined))?.background;
+  if (clipId === undefined || background === undefined) {
+    return;
+  }
+  const wishes = await wishesOf(background);
+  if (useClipStore.getState().clipId !== clipId) {
+    return;
+  }
+  setPanel(clipId, { ...wishes, applied: undefined, problem: undefined });
+  if (wishes.wall !== null) {
+    await showStill(wishes.wall, wishes.cutter);
   }
 }
 
@@ -107,6 +134,65 @@ export async function deleteCut(): Promise<void> {
   await lookAtRoom(clipId);
 }
 
+// ── The own room, and the new one again ──────────────────────────────────────
+
+/** The list's picture is of the room before. */
+async function posterIsOld(clipId: ClipId): Promise<void> {
+  const row = useShortsStore.getState().rows.find((short) => short.clipId === clipId);
+  if (row !== undefined) {
+    await shortsRepo.markPosterStale(row.sourceId, row.shortId).catch(() => false);
+  }
+}
+
+/** The short opened again with the background on, or off. Nothing is made. How it opened; `null`: it was not tried. */
+async function turn(on: boolean): Promise<Opened | null> {
+  const { clipId } = useClipStore.getState();
+  if (clipId === undefined) {
+    return null;
+  }
+  closeStill();
+  setPanel(clipId, { applied: undefined, needsMb: undefined, problem: undefined });
+  const run = await heldWhile(clipId, () => roomFiles.changeRoom(clipId, (room) => (room.background === undefined ? room : { ...room, background: { ...room.background, on } })), "swap").catch(() => "busy" as const);
+  if (typeof run === "string") {
+    setPanel(clipId, { applied: run });
+    return null;
+  }
+  await posterIsOld(clipId);
+  await lookAtRoom(clipId);
+  return run.opened;
+}
+
+/** "Use my own room": the new one is kept. */
+export async function ownRoom(): Promise<void> {
+  await turn(false);
+}
+
+/** "Use the new background". */
+export async function newRoomAgain(): Promise<void> {
+  await turn(true);
+}
+
+/** What "Delete the new background" frees, in bytes. */
+export function roomBytes({ background, cuts }: RoomRecord): number {
+  return (background?.bytes ?? 0) + Object.values(cuts ?? {}).reduce((sum, { bytes }) => sum + bytes, 0);
+}
+
+/** "Delete the new background": the own room first, and its files only once the short is open on the recording. */
+export async function deleteBackground(): Promise<void> {
+  const { clipId } = useClipStore.getState();
+  if (clipId === undefined) {
+    return;
+  }
+  const isOn = (await roomFiles.readRoom(clipId).catch(() => undefined))?.background?.on === true;
+  if (isOn && (await turn(false)) !== "open") {
+    return;
+  }
+  closeStill();
+  await roomFiles.changeRoom(clipId, roomFiles.withoutBackground).catch(() => false);
+  await roomFiles.sweepRoom(clipId).catch(() => undefined);
+  await lookAtRoom(clipId);
+}
+
 /** The camera's cuts that the stored face path knows, for each part, in microseconds of its file (D-1184). */
 async function cameraCuts(clipId: ClipId, footage: Footage): Promise<number[][]> {
   const path = await frameStore.read(clipId).catch(() => undefined);
@@ -125,7 +211,7 @@ async function make(wish: Wish, signal: AbortSignal): Promise<ApplyEnd> {
   if (record === undefined) {
     return "record_gone";
   }
-  const cut = (await roomFiles.readRoom(clipId))?.cuts?.[cutter];
+  const cut = await keptCut(clipId, cutter);
   const id = roomFiles.newRoomId();
   const into = opfs.paths.roomBake(clipId, id);
   const clock = clockOf(speed);
@@ -168,6 +254,9 @@ async function make(wish: Wish, signal: AbortSignal): Promise<ApplyEnd> {
     },
   );
   if ("failed" in result) {
+    if (cut !== undefined && blamesCut(result.failed)) {
+      await dropCut(clipId, cutter);
+    }
     if (result.failed !== "no_room") {
       return result.failed;
     }
@@ -189,11 +278,7 @@ async function make(wish: Wish, signal: AbortSignal): Promise<ApplyEnd> {
     await opfs.remove(isGone ? opfs.paths.roomDir(clipId) : into).catch(() => undefined);
     return kept === false ? "record_gone" : kept;
   }
-  // The list's picture is of the room before.
-  const row = useShortsStore.getState().rows.find((short) => short.clipId === clipId);
-  if (row !== undefined) {
-    await shortsRepo.markPosterStale(row.sourceId, row.shortId).catch(() => false);
-  }
+  await posterIsOld(clipId);
   return "done";
 }
 
@@ -203,14 +288,14 @@ async function wishOf(clipId: ClipId): Promise<Wish | { end: ApplyEnd; needsMb?:
   if (wall === null || place === undefined || still === undefined) {
     return { end: "failed" };
   }
-  const [picture, footage, room, record, free] = await Promise.all([wallToDraw(wall), footageOf(clipId), roomFiles.readRoom(clipId), clipsRepo.get(clipId), opfs.freeBytes()]);
+  const [picture, footage, cut, record, free] = await Promise.all([wallToDraw(wall), footageOf(clipId), keptCut(clipId, cutter), clipsRepo.get(clipId), opfs.freeBytes()]);
   if (picture === null) {
     return { end: "wall" };
   }
   if (footage === null || record === undefined) {
     return { end: "record_gone" };
   }
-  const hasCut = room?.cuts?.[cutter] !== undefined;
+  const hasCut = cut !== undefined;
   const ms = (record.short?.partFiles ?? []).reduce((sum, { covers }) => sum + covers.end - covers.start, 0);
   const needed = roomFiles.roomNeeded(ms > 0 ? ms : record.clipInfo.duration, hasCut);
   if (free !== null && free < needed) {
