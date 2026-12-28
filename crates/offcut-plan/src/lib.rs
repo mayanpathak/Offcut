@@ -6,6 +6,8 @@
 pub mod catalog;
 pub mod catalog_look;
 pub mod config;
+// App (D-1257): the filler words a clip loses while its switch is on.
+pub mod fillers;
 pub mod from_rules;
 pub mod heard;
 // V6.7 (P332, D-732): the music library as the model and the rules read it.

@@ -50,6 +50,7 @@ import { restartShort } from "./prepare-short";
 import { startLook } from "./look-defaults";
 // V6.7 (P349b): a new clip's sound.
 import { startSound } from "./sound-defaults";
+import { isNewEdit, startFillers } from "./filler-default";
 import { isV5, startEnhance } from "./set-enhance";
 import { transcribeInCloud } from "./transcribe-cloud";
 
@@ -243,6 +244,10 @@ async function steps(clipId: ClipId, startedAt: number, run: Run, signal: AbortS
   //      same way: both switches as last left (both on by default), no track
   //      (the suggestion). A run that starts again keeps the clip's own.
   //      Without the flag no sound is set and the edit is V6.6b's (D-726).
+  // App (D-1257): and a new clip's filler words leave it, unless the person turned that off.
+  if (isNewEdit(clipStore.useClipStore.getState().edit)) {
+    await startFillers();
+  }
   if (clipStore.useClipStore.getState().edit.sound === undefined) {
     const sound = await startSound();
     if (sound !== undefined) {

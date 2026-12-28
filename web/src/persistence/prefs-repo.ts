@@ -129,3 +129,25 @@ export async function setSoundDefault(remembered: { music: boolean; effects: boo
 export async function clearSoundDefault(): Promise<void> {
   await metaDelete(META_KEYS.soundDefault).catch(() => undefined);
 }
+
+// --- App (D-1257): "Remove filler words" as last left --------------------------
+//
+// Under `fillerDefault`, a boolean. Absent or unreadable reads as none: on.
+
+export async function getFillerDefault(): Promise<boolean | undefined> {
+  try {
+    const stored = await metaGet<unknown>(META_KEYS.fillerDefault);
+    return typeof stored === "boolean" ? stored : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/** Kept for the next clip. A failed write keeps the choice for this clip only. */
+export async function setFillerDefault(on: boolean): Promise<void> {
+  await metaSet(META_KEYS.fillerDefault, on).catch(() => undefined);
+}
+
+export async function clearFillerDefault(): Promise<void> {
+  await metaDelete(META_KEYS.fillerDefault).catch(() => undefined);
+}

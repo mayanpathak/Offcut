@@ -26,6 +26,8 @@ use offcut_plan::timemap::{BuiltMap, with_end_hold};
 // V6.7 part T (P358, F8a).
 use offcut_plan::timemap::opened_at_speech;
 use offcut_plan::{Dropped, PlanConfig, ValidPlan};
+// App (D-1257).
+use offcut_plan::fillers::with_fillers;
 use offcut_types::{
     Cut, CutKey, DurMs, EditPlan, ErrorCode, SilenceProfile, Span, TimeMap, Transcript, WordIdx,
 };
@@ -200,14 +202,40 @@ fn time_map_of(input: TimeMapInput, silence: &[f32]) -> Result<TimeMapAnswer, &'
     let edits = word_edits(input.word_edits).ok_or("TimeMapInput")?;
     // V6.6b (P295, D-691): `valid_on_clip` below validates at the input's catalog; absent, 2.
     let valid_on_clip = crate::look_api::valid_on_clip_at(input.catalog, valid_on_clip);
+    // App (D-1257): the plan's own cuts, for its filler words.
+    let given = input.plan.cuts.clone();
     let (plan, _) = valid_on_clip(input.plan, &input.transcript, &edits, input.duration)?;
     // V6.6b (P316, D-685): the end card shown ends the map in its hold.
     let hold = input.hold_end || shows_end_card(&plan, &input.event_overrides);
     let silence = SilenceProfile {
         rms_db_10ms: silence.to_vec(),
     };
+    // App (D-1257): with the switch on, the fillers too; one with no quiet edge gives its place
+    // back to the pause cut beside it. Off: the plan's cuts as V-7 kept them.
+    let mut without = input.restores.clone();
+    let cuts_now = |without: &BTreeSet<CutKey>| {
+        if input.fillers {
+            with_fillers(&plan, &given, &input.transcript, input.duration, without)
+        } else {
+            plan.cuts().to_vec()
+        }
+    };
+    let mut cuts = cuts_now(&without);
+    if input.fillers {
+        let tried = build(&BuildInput {
+            cuts: &cuts,
+            restores: &input.restores,
+            fillers: true,
+            transcript: &input.transcript,
+            silence: &silence,
+            duration: input.duration,
+        });
+        let words = |key: &CutKey| key.as_str().starts_with("words:");
+        without.extend(tried.unplaced.into_iter().map(|u| u.0).filter(words));
+        cuts = cuts_now(&without);
+    }
     let build_input = BuildInput {
-        cuts: plan.cuts(),
+        cuts: &cuts,
         restores: &input.restores,
         fillers: input.fillers,
         transcript: &input.transcript,

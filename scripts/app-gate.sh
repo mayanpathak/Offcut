@@ -45,6 +45,12 @@ ALLOW=(
   'web/src/workers/asset.worker.ts|^  if \(detail\.is_hdr\) \{$'  # D-1040
   'web/src/workers/asset.worker.ts|^    return await drawn\(frame, fitted\(width, height, THUMB_PX\), THUMB_QUALITY, rotation\);$'  # D-1086
   'web/src/workers/pool.ts|^const BUSY_WAIT_MS = 2000;$'  # D-1086
+  # P510c: filler words out by default, on every device (the founder, 2026-12-28)
+  'crates/offcut-wasm-render/src/cuts_api.rs|^        cuts: plan\.cuts\(\),$'  # D-1257
+  'web/src/usecases/edit-cuts.ts|^export function setFillerCuts\(on: boolean\): Promise<void> \{$'  # D-1257
+  'web/src/usecases/edit-cuts.ts|^    return Promise\.resolve\(\);$'  # D-1257
+  'web/src/usecases/edit-cuts.ts|^  return update\(\(edit\) => withFillers\(edit, on\), "scene", null\);$'  # D-1257
+  'web/src/ui/pages/SettingsPage.tsx|^          void Promise\.all\(\[resetEnhance\(\), resetLook\(\), resetSound\(\)\]\)\.then\(\(\) => \{$'  # D-1257
   # P457: the one literal that lists every flag gains the new one (plan 15.2, table B)
   'web/src/config/features.test.ts|^    expect\(DEFAULTS\)\.toEqual\(\{ cloud_transcribe: true, .* stock_broll: false, shorts_control: false, brand_kit: false \}\);$'  # D-986
 )
@@ -145,6 +151,9 @@ ADDITIVE=(
   web/src/workers/render/asset-feed.ts
   # The icons' licence line (D-1088)
   web/LICENSES.md
+  # Filler words out by default, on every device (the founder, 2026-12-28; D-1257)
+  crates/offcut-wasm-render/src/cuts_api.rs web/src/usecases/edit-cuts.ts web/src/usecases/start-short.ts
+  web/src/persistence/prefs-repo.ts web/src/persistence/schema.ts
 )
 is_additive() {
   local file
@@ -200,6 +209,7 @@ while IFS= read -r path; do
   case "$path" in
     "" | crates/offcut-types/src/one_video.rs | crates/offcut-plan/src/one_video.rs) ;;
     crates/offcut-wasm-render/src/one_video_api.rs) ;;
+    crates/offcut-plan/src/fillers.rs | crates/offcut-plan/tests/fillers.rs) ;; # D-1257 (the founder, 2026-12-28)
     *) fail "new file under crates/ or server/ outside plan section 4: $path" ;;
   esac
 done < <(new_files crates server)

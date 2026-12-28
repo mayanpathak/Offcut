@@ -17,6 +17,7 @@ import { chooseAiPlanSaved } from "../../usecases/set-ai-plan";
 import { resetEnhance } from "../../usecases/set-enhance";
 import { resetLook } from "../../usecases/set-look";
 // V6.7 (P349b): "Back to recommended" turns both sound switches on again.
+import { resetFillers } from "../../usecases/filler-default";
 import { resetSound } from "../../usecases/sound-defaults";
 import { Button } from "../primitives/Button";
 import { WhatLeavesTable } from "../components/WhatLeavesTable";
@@ -55,7 +56,7 @@ function EnhanceSetting() {
         onClick={() => {
           // V6.6b (P313, §13): it also forgets the remembered progress bar (nothing without the flag).
           // V6.7 (P349b, F-2): and the sound's two switches: the next clip starts with both on.
-          void Promise.all([resetEnhance(), resetLook(), resetSound()]).then(() => {
+          void Promise.all([resetEnhance(), resetLook(), resetSound(), resetFillers()]).then(() => {
             setDone(true);
           });
         }}

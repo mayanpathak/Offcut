@@ -16,6 +16,7 @@
 
 import { FEATURES, type FeatureFlags } from "../config/features";
 import * as clipStore from "../state/clip-store";
+import { isNewEdit, startFillers } from "./filler-default";
 import { startLook } from "./look-defaults";
 // V6.7 (P349b): a new short's sound.
 import { startSound } from "./sound-defaults";
@@ -43,6 +44,10 @@ export async function startShortEdit(flags: Pick<FeatureFlags, "finished_look"> 
     if (look !== undefined) {
       clipStore.setStartLook(look);
     }
+  }
+  // App (D-1257): a new short's filler words leave it, as a new clip's do.
+  if (isNewEdit(clipStore.useClipStore.getState().edit)) {
+    await startFillers();
   }
   // V6.7 (P349b, F-2): with `music` on, a short starts with the sound a clip starts with.
   if (clipStore.useClipStore.getState().edit.sound === undefined) {

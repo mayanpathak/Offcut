@@ -25,6 +25,9 @@ export function phonePolicies(to, fromFile) {
     },
     // P477: a finished export asks first whether the phone keeps it (D-1030).
     { from: fromFile("usecases", "start-export.ts"), allow: { to: to("usecases", "phone-deliver.ts"), dependency: { specifiers: ["phoneTakes"] } } },
+    // Filler words out by default, on every device (D-1257).
+    { from: fromFile("usecases", "run-pipeline.ts", "start-short.ts"), allow: { to: to("usecases", "filler-default.ts"), dependency: { specifiers: ["isNewEdit", "startFillers"] } } },
+    { from: fromFile("usecases", "edit-cuts.ts"), allow: { to: to("usecases", "filler-default.ts"), dependency: { specifiers: ["rememberFillers"] } } },
     // P478: the export's screen keeps the phone awake and opens Android's share sheet, both from the page (D-1038, D-999).
     { from: fromFile("ui", "phone/PhoneExport.tsx", "phone/phone-export.test.ts"), allow: [{ to: to("platform", "phone-share.ts") }, { to: to("platform", "phone.ts"), dependency: { specifiers: ["upright720Only"] } }, { to: to("platform", "wake-lock.ts"), dependency: { specifiers: ["holdAwake"] } }] },
     // P503: a finished list that is still added to, and a short of it that is being opened, keep the phone awake (D-1038).
