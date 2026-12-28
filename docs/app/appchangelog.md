@@ -1117,3 +1117,15 @@ The founder's yes from B4. "Stop" in the first seconds of an export took 6 to 10
 - **The limit, said plainly:** the caption service wrote down 2 of the fillers spoken there. One it leaves out cannot be cut.
 
 **Tests.** 9 new for the rule, 6 for the start and the memory; the plan crate's and the page engine's whole suites, clippy, the type check, the linter, and 320 tests of the pages touched: green. Not run: the browser suites; with the switch on their clips may lose a filler, which M7's run will show. **Real calls:** five short clips captioned and planned, $0.021 by the ledger; about $0.11 of the release's $0.50 so far.
+
+## Entry 72 - 2026-12-28 - P510d: a stock clip in a short, on the real phone
+
+**The B-roll the founder could not add on 28 December works once the test server has Pixabay's key. Nothing in the product changed.** The founder asked Claude to do it for them, in the first of their own seven shorts, by touch on the Galaxy M13.
+
+- **The walk:** "+ B-roll", Stock, a search (12 clips in 1.0 s), a clip chosen (on the phone 5.9 s later), "Add", played, exported (25 s of video, ready 50 s after the tap), Chrome's box answered, the file saved. At most 1,009 MB; 32.3 °C at the end.
+- **The saved file, looked at:** the clip stands from 2.00 to 3.37 s, fills the frame, and the captions run over it in step with the preview. 720 by 1280, 30 frames a second, -14.5 LUFS.
+- **Why 1.4 s for a sentence of fourteen words:** the opening title comes first, and a clip never runs over a cut. The panel says "1.4 seconds" before "Add", and its heading still names the whole sentence.
+- **Seen, not changed:** the search box starts with a word of the sentence ("conviction"), and has no button that empties it. Who types without deleting that word first searches for both, and gets "Nothing found. Try simpler words."
+- **Still owed for M6:** the typed wish by touch. It needs a new long video on the phone, which would very probably replace the founder's seven shorts, so it waits for their word.
+
+**Tests.** None new; no code changed. **Real calls:** no AI and no captions; stock searches only, which are free.
