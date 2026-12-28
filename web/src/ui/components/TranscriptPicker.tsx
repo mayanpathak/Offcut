@@ -36,6 +36,7 @@ import { readClock } from "../../usecases/wish-text";
 import { Button } from "../primitives/Button";
 import control from "../styles/control.module.css";
 import css from "../styles/picker.module.css";
+import { phoneState } from "../../state/phone-store"; // App (P506, D-1049)
 
 /** One sentence as the list draws it: its words (half-open), its text, its time. */
 type Row = { start: number; end: number; text: string; clock: string };
@@ -299,6 +300,7 @@ function Picker({ transcript, durationMs, held, onClose }: PickerProps) {
           <input
             className={`${control.input} ${css.time}`}
             inputMode="numeric"
+            {...(phoneState().phone && { inputMode: "text" as const })} // App (P506): a phone's number keys have no ":"
             autoComplete="off"
             placeholder={pickerCopy.timeExample}
             value={fromText}
@@ -313,6 +315,7 @@ function Picker({ transcript, durationMs, held, onClose }: PickerProps) {
           <input
             className={`${control.input} ${css.time}`}
             inputMode="numeric"
+            {...(phoneState().phone && { inputMode: "text" as const })} // App (P506): a phone's number keys have no ":"
             autoComplete="off"
             placeholder={pickerCopy.timeExample}
             value={toText}

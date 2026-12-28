@@ -1035,3 +1035,13 @@ The founder's yes from B4. "Stop" in the first seconds of an export took 6 to 10
 - **Found and cured:** after "Start over" on a page that had been loaded again, Home kept its empty place (D-1252 was told by what the page had seen; the long page now says it itself).
 
 **Tests.** New: 4 (No keeps the list; Yes runs the old code once; also in the middle of the work; every other tap goes through). The list's, the card's and the intake's older tests pass. Pictures at 360 and 412 px; type check and linter clean. **Real calls:** none.
+
+## Entry 65 - 2026-12-28 - P506: a short picked by hand, on a phone
+
+**A person finds a place in the transcript, taps the first and the last word, and gets that short, with no request to the AI.**
+
+- The transcript has a box of its own over half the screen, so that the title and "Make this short" stay near; an open sentence shows its words 48 px high, and what is chosen is dark on off-white, as a spoken caption word is.
+- From and To stand side by side and take the text keys (":"), as in P504.
+- **Walked on the emulated phone:** a word searched (9 places), one of them opened, a first and a last word chosen (1:33 to 1:57, 23 s), a title, "Make this short": the seventh short stands in the list.
+
+**Tests.** New: 2 (the picker's keys on a phone and on a computer). The picker's 20 older tests pass. Pictures at 360 and 412 px: nothing to tap under 48 px. Type check and linter clean. **Real calls:** none.

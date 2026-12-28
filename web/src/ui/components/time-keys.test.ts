@@ -11,6 +11,8 @@ import { newDraft, shownWish, useWishStore } from "../../state/wish-store";
 const on = vi.hoisted(() => ({ phone: true }));
 vi.mock("../../state/phone-store", async (real) => ({ ...(await real<object>()), phoneState: () => on }));
 
+import { useSourceStore } from "../../state/source-store";
+import { TranscriptPicker } from "./TranscriptPicker";
 import { Tell } from "./WishCard";
 
 async function drawn(card: ReactElement): Promise<HTMLElement> {
@@ -35,6 +37,14 @@ it.each([[true, "text"], [false, "numeric"]] as const)("the card's times, on a p
   expect(field(host, "wish-from").inputMode).toBe(keys);
   expect(field(host, "wish-to").inputMode).toBe(keys);
   expect(field(host, "wish-seconds").inputMode).toBe("numeric");
+});
+
+it.each([[true, "text"], [false, "numeric"]] as const)("the picker's times, on a phone: %s", async (phone, keys) => {
+  on.phone = phone;
+  useSourceStore.setState({ transcript: { words: [], sentences: [], numbers: [], model_version: "test" } });
+  const host = await drawn(createElement(TranscriptPicker, { held: false, onClose: vi.fn() }));
+  expect(field(host, "picker-from").inputMode).toBe(keys);
+  expect(field(host, "picker-to").inputMode).toBe(keys);
 });
 
 it("2:10 typed key by key is the part's start", async () => {
