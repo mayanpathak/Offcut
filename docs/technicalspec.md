@@ -1474,7 +1474,9 @@ offcut/
 │   │   │   ├── render/phone-hdr.ts         App (D-1086): an HDR frame on an Android phone made normal colour as the engine takes it in; how this device's hardware reads HDR, by one known picture
 │   │   │   ├── render/phone-hdr.test.ts    (App, P476) the arithmetic on known colours, the table, how a device is told apart; which copies are drawn in normal colour, and which stay the browser's own
 │   │   │   ├── render/phone-copy.ts        App (D-1099): on a phone, the clip as a small VP8 video in memory, written while the worker is free; what a play reads
+│   │   │   ├── render/phone-broll-copy.ts  App (D-1251): on a phone, the seconds each B-roll shows, copied by `phone-copy.ts` while nothing plays; what a play over a B-roll reads
 │   │   │   ├── render/phone-copy.test.ts   (App, B5) its size, when it is written, where a play goes over to the clip itself, every frame closed; none for HDR
+│   │   │   ├── render/phone-broll-copy.test.ts  (App, P501b) only the stretch, once, never beside a play or a call; let go in the middle; none on a computer
 │   │   │   ├── render/frame-decoder-hdr.test.ts  (App, P476) the first HDR frame of a phone: decoding stops, starts again, shows that frame, leaves none open
 │   │   │   ├── render/source-position.ts  (V6.3) recording time → source time, through the Assembly (INV-27)
 │   │   │   ├── render/source-position.test.ts  (V6.3) the session's position asked; cuts and stitches as recording joins
@@ -4604,6 +4606,7 @@ Memory and GPU objects are the scarce resources: the minimum supported device re
 | `VideoEncoder` queue | Feed only while `encodeQueueSize <= 4` | `export-loop.ts` |
 | `VideoDecoder` / `AudioDecoder` | One of each per worker; closed on session close, cancel and failure | `video-source.ts`, `audio-decode.ts` |
 | A phone's small copy of the clip (App, D-1099) | Its own frames are closed by it and are not in the preview's count; its decoder, encoder and canvas are given back when the worker has been busy for 300 ms, and it stops at 40 MB; forgotten at session close | `phone-copy.ts` |
+| A phone's small copies of the B-rolls (App, D-1251) | At most 12, each of one stretch (9 s or less); the play's decoder is closed before the clip's own source; the file is open only while a copy is written; all forgotten at `brollLetGo` and session close | `phone-broll-copy.ts` |
 | ASR session | Loaded for the ASR stage only; disposed before the render session opens | `asr.worker` |
 | wgpu device, Vello renderer, textures | One device per `RenderSession`; overlay and target textures reallocated only on resize | `RenderSession` |
 | PCM buffers | Transferred between threads, never copied; `pcm16` dropped after ASR; `pcm48` dropped after `runChain` | producing worker → main → consuming worker |

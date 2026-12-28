@@ -95,12 +95,29 @@ No clip here is HDR; two were made for P476 from a chart of known colours and a 
 |---|---|---|---|---|
 | no B-roll (the first export after opening) | 177.0 s | 1403 MB | 0 | 37.5 to 37.8 °C |
 | 2 B-rolls | 138.4 s | 1338 MB | 0 | 37.7 to 38.2 °C |
-| 4 B-rolls | owed | | | |
-| 8 B-rolls | owed | | | |
+| no B-roll, in the morning (the first after opening) | 181.0 s | 1407 MB | 0 | 30.4 to 30.7 °C |
+| 4 B-rolls | 136.1 s | 1348 MB | 0 | 30.8 to 31.2 °C |
+| 8 B-rolls | 135.9 s | 1353 MB | 0 | 31.3 to 31.9 °C |
+| no B-roll, with P501b | 181.3 s | 1410 MB | 0 | 33.0 to 32.6 °C |
+| 2 B-rolls, with P501b, in the test app (the first after opening) | 197.3 s | not read | 0 | 31.9 to 31.6 °C |
+| 4 B-rolls, with P501b, in the test app | 143.0 s | 1984 MB, with a second page of ours open in Chrome (about 480 MB) | 0 | 31.6 to 31.8 °C |
+| 5 B-rolls, with P501b, in the test app, one page open | 141.7 s | 1487 MB | 0 | 31.5 °C |
 
-Stills of both files at 8.5 s and 47.6 s: the clip fills the frame where its row says, the captions and the emoji stand over it. The time with none is that of the first export after opening and has to be taken again; "at most twice" is not proven by these two alone.
+**The highest count that worked: eight.** The one with four takes 0.75 times the time of the one with none: the line (at most twice) holds. Why an export with B-roll is quicker, and the first one after opening the slowest, was not looked into. P501b leaves the time as it was (136 to 143 s) and takes at most about 130 MB more at the peak; the line of B5 is 3,200 MB.
 
-**Owed:** four and eight B-rolls, none again, and the preview's pictures a second over a B-roll. The phone locked itself (its own reason: "application") before the export with four; what was then written down (no export in 600 s) was a locked screen and is not a reading. **The highest count that worked so far: two.**
+**The files were compared frame by frame with the one without B-roll:** each B-roll of the exports with two, four and eight stands where its row says, captions and emoji over it. Between two neighbouring ones the speaker shows for 0.23 s where the words leave that gap (7.77 to 8.0 s); that is today's scene, on a computer too (read, not measured there).
+
+| The preview, played over a B-roll and without one (pictures a second; longest pause) | Over a B-roll | Without |
+|---|---|---|
+| Even playback, counted in the exported file: the most there can be | 29.8 | 27.5 |
+| Before P501b | 21.8 and 18.3; 121 and 261 ms | 26.6 and 26.0; 127 and 125 ms |
+| With P501b, before the copies are ready (about the first minute after opening) | 22.5 and 21.6 | |
+| With P501b, after that | 26.0, 29.8 and 29.5; 86 to 99 ms | 26.2 to 27.0 |
+| With P501b, right after "Add" | 27.8 and 27.8; 86 and 84 ms | |
+
+Clearly worse before, so P501b was built (D-1251); after it a B-roll plays as evenly as the rest.
+
+**A night's reading that is none:** the export with four "in 600 s" was a phone that had locked itself.
 
 ## TE-79b. Five minutes on this phone (P521)
 

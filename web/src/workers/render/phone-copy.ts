@@ -36,11 +36,19 @@ const NO_PICTURE_MS = 250;
 
 type Sample = ReturnType<DemuxerHandle["read_video_sample"]>;
 /** The copy of one file: what is written of it. */
-type Copied = { samples: Sample[]; bytes: number; config?: VideoDecoderConfig; width: number; height: number; whole: boolean };
-export type CopyFile = { path: string; demuxer: DemuxerHandle };
+type Copied = { samples: Sample[]; bytes: number; config?: VideoDecoderConfig; width: number; height: number; whole: boolean; fromUs: number };
+/** `fromMs` and `untilMs`: only this stretch of the file (a B-roll, D-1251). */
+export type CopyFile = { path: string; demuxer: DemuxerHandle; fromMs?: number; untilMs?: number };
 type PlaySource = Pick<VideoSource, "frameAt" | "takeJoinStalls">;
 
 const wait = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
+
+/** The copying that was begun last, of every clip. */
+let latest: Promise<void> = Promise.resolve();
+/** Resolves once nothing that was begun until now is still being copied. */
+export function copied(): Promise<void> {
+  return latest;
+}
 
 /** The copy's sides for a frame as it is stored, both even. */
 export function copySize(width: number, height: number, info: Pick<ClipInfo, "display_width" | "display_height">): { width: number; height: number } {
@@ -85,6 +93,7 @@ export class SmallCopy {
   readonly #copies = new Map<string, Copied>();
   #closed = false;
   #started = false;
+  #finished: Promise<void> = Promise.resolve();
 
   /** `busy`: a call of the worker runs, and the session may not be read. */
   constructor(info: ClipInfo, busy: () => boolean) {
@@ -98,7 +107,15 @@ export class SmallCopy {
       return;
     }
     this.#started = true;
-    void this.#all(files).catch(() => undefined);
+    this.#finished = this.#all(files).catch(() => undefined);
+    const before = latest;
+    const mine = this.#finished;
+    latest = before.then(() => mine);
+  }
+
+  /** Resolves when nothing is being copied any more: all is copied, or it was given up. */
+  get finished(): Promise<void> {
+    return this.#finished;
   }
 
   /** Ends the copying and forgets the copy: the clip is closed, or its copy cannot be played. */
@@ -108,13 +125,13 @@ export class SmallCopy {
   }
 
   async #all(files: readonly CopyFile[]): Promise<void> {
-    for (const { path, demuxer } of files) {
+    for (const { path, demuxer, fromMs = 0, untilMs = Number.POSITIVE_INFINITY } of files) {
       if (this.#closed) {
         return;
       }
-      const copied: Copied = { samples: [], bytes: 0, width: 0, height: 0, whole: false };
+      const copied: Copied = { samples: [], bytes: 0, width: 0, height: 0, whole: false, fromUs: fromMs * 1000 };
       this.#copies.set(path, copied);
-      await this.#write(demuxer, copied);
+      await this.#write(demuxer, copied, untilMs * 1000);
     }
   }
 
@@ -122,7 +139,7 @@ export class SmallCopy {
     return [...this.#copies.values()].reduce((sum, { bytes }) => sum + bytes, 0);
   }
 
-  async #write(demuxer: DemuxerHandle, copied: Copied): Promise<void> {
+  async #write(demuxer: DemuxerHandle, copied: Copied, untilUs: number): Promise<void> {
     const got: VideoFrame[] = [];
     let failed = false;
     let wake = (): void => undefined;
@@ -148,7 +165,7 @@ export class SmallCopy {
       }
     };
     const begin = (): FrameDecoder => {
-      const fromUs = Math.max(0, lastUs);
+      const fromUs = Math.max(copied.fromUs, lastUs);
       const made: FrameDecoder = new FrameDecoder(demuxer, this.#info, {
         // These frames are this file's own: they are closed here, and are not in the preview's count.
         opened: () => undefined,
@@ -199,8 +216,13 @@ export class SmallCopy {
           continue;
         }
         try {
-          if (frame.timestamp - lastUs < APART_US) {
+          // The decoder begins at a keyframe, which may stand before the stretch.
+          if (frame.timestamp - lastUs < APART_US || frame.timestamp < copied.fromUs - NEAR_US) {
             continue;
+          }
+          if (frame.timestamp > untilUs) {
+            await encoder?.flush();
+            return;
           }
           // An HDR picture is made normal by the engine alone: its clip plays as before.
           if (["hlg", "pq"].includes(String(frame.colorSpace.transfer))) {
@@ -292,7 +314,7 @@ export class SmallCopy {
     const small = new VideoSource(none, { ...this.#info, video_codec_string: "vp8" }, { ...media, demuxerOf: (path) => readers.get(path) ?? none });
     const covers = (t: TimeMs): boolean => {
       const { path, at } = media.position(t);
-      return at * 1000 < this.#endUs(path);
+      return at * 1000 >= (this.#copies.get(path)?.fromUs ?? 0) && at * 1000 < this.#endUs(path);
     };
     /** Where the clip itself is needed next, if that is soon: after a join, or where the copy ends. */
     const uncoveredAhead = (t: TimeMs): TimeMs | undefined => {

@@ -40,6 +40,8 @@ async function finger(page: Page, from: Spot, to: Spot, held?: () => Promise<voi
   }
   await held?.();
   await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+  // Chrome makes no click of a tap that follows a drag within about 0.1 s; no hand is that quick (B7: 0 of 120 lost from 0.1 s on).
+  await page.waitForTimeout(200);
   await cdp.detach();
 }
 

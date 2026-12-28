@@ -141,6 +141,8 @@ ADDITIVE=(
   crates/offcut-types/tests/assembly.rs
   # The preview's own files, for phones only (the founder, 2026-12-27; D-1099)
   web/src/workers/render/preview-job.ts web/src/workers/render/video-source.ts
+  # The preview's B-rolls, for phones only (the founder, 2026-12-28; D-1251)
+  web/src/workers/render/asset-feed.ts
   # The icons' licence line (D-1088)
   web/LICENSES.md
 )

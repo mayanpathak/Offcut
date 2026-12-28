@@ -623,6 +623,8 @@ const counted = LAYERS_ON
       drawLate(worker);
     })
   : undefined;
+// App (D-1251, P501b): on a phone, small copies of the B-rolls for the preview's play; nothing on a computer.
+feed?.copyFor(() => counted?.running() ?? 1);
 
 serveWorker(counted?.table ?? handlers, {
   stage: "preview",

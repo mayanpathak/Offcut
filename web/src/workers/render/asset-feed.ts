@@ -15,8 +15,10 @@
 import type { AssetRef, ClipInfo, DurMs, Px, TimeMs } from "../../gen/domain";
 import { fileHandle, paths } from "../../persistence/opfs";
 import { loadRender, type PartDemuxer, type ShownBroll } from "../../wasm/load-render";
+import { onPhone } from "../../wasm/phone-engine"; // App (D-1251)
 import { toAppFailure } from "../rpc";
 import { type Handlers, WorkerFailure } from "../rpc-worker";
+import { BrollCopies } from "./phone-broll-copy"; // App (D-1251)
 import { liveFrames, VideoSource } from "./video-source";
 
 declare const __OFFCUT_FEATURES__: { layers?: boolean } | undefined;
@@ -166,12 +168,22 @@ export class AssetFeed {
   #handed: { readonly frame: VideoFrame; readonly at: number; readonly exact: boolean } | undefined;
 
   readonly #failed = new Map<string, string>();
+  /** App (D-1251, P501b): on a phone a play reads small copies. A computer has none, ever. */
+  #copies: BrollCopies<Video> | undefined;
+
+  /** `running`: how many of the worker's calls have not ended; nothing is copied beside one. */
+  copyFor(running: () => number): void {
+    if (onPhone()) {
+      this.#copies = new BrollCopies(running, { open: openVideo, close: closeVideo });
+    }
+  }
 
   /** The frame of `at` if it is there, for the preview; asks for its file, and for what comes next, as it goes. */
   now(at: ShownBroll): VideoFrame | null {
     if (this.#failed.has(at.id)) {
       return null;
     }
+    this.#copies?.want(at);
     try {
       const opened = this.#openedFor(at);
       if (opened === undefined) {
@@ -214,6 +226,7 @@ export class AssetFeed {
    * time. What failed while paused belongs to no play or export, and is tried again (P415).
    */
   begin(): void {
+    this.#copies?.plays(true);
     this.#failed.clear();
     this.#wanted = undefined;
     if (this.#reading) {
@@ -247,6 +260,7 @@ export class AssetFeed {
   /** Reads the very frame of `at`, and says when `still` has it. Only the last one asked for is read to its end. */
   ask(at: ShownBroll, ready: () => void): void {
     this.#wanted = { at, ready };
+    this.#copies?.want(at);
     if (!this.#reading) {
       void this.#read();
     }
@@ -261,6 +275,7 @@ export class AssetFeed {
     if (next === null || this.#failed.has(next.id) || this.#serving === next.id) {
       return;
     }
+    this.#copies?.want(next);
     this.#start(next);
   }
 
@@ -290,6 +305,7 @@ export class AssetFeed {
 
   /** A play or an export is over: every frame is closed. A video's file stays open for what comes next. */
   closeFrames(): void {
+    this.#copies?.plays(false);
     this.#run += 1;
     this.#failed.clear();
     this.#wanted = undefined;
@@ -306,6 +322,7 @@ export class AssetFeed {
     this.#failed.clear();
     this.#wanted = undefined;
     this.#shut();
+    this.#copies?.close();
   }
 
   /** What `ask` asked for, one after another. It rejects never. */
@@ -362,6 +379,11 @@ export class AssetFeed {
 
   #videoNow(video: Video, at: ShownBroll): VideoFrame | null {
     const t = this.#turnTo(video, at);
+    const small = this.#copies?.frameAt(at, t, video.source) ?? null;
+    if (small !== null) {
+      this.#handed = { frame: small, at: t, exact: false };
+      return small;
+    }
     const frame = video.source.frameAt(t);
     if (frame !== null) {
       this.#handed = { frame, at: t, exact: false };
@@ -467,6 +489,7 @@ export class AssetFeed {
   /** A new source on the same open file: every frame of the old one is closed. */
   #renew(): void {
     this.#epoch += 1;
+    this.#copies?.stop();
     this.#serving = undefined;
     this.#handed = undefined;
     this.#asked = 0;
@@ -487,6 +510,7 @@ export class AssetFeed {
   #shut(): void {
     this.#generation += 1;
     this.#epoch += 1;
+    this.#copies?.stop();
     this.#opening = undefined;
     this.#serving = undefined;
     this.#handed = undefined;

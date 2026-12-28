@@ -979,3 +979,23 @@ The founder's yes from B4. "Stop" in the first seconds of an export took 6 to 10
 **Owed:** the walk in the test app (one stock, one own, re-timed, changed, one removed, exported, saved, looked at); P501's second part.
 
 **Tests.** New: 1 in the browser, 1 for back. 73 in the 7 files around the picker pass; type check and linter clean; `gate: ok`. **Real calls:** none.
+
+## Entry 61 - 2026-12-28 - P501b: B-roll plays smoothly on a phone; TE-80 and M5 done
+
+**The owed half of B7 is done on the real phone: exports with four and eight B-rolls work, the preview over a B-roll was clearly worse than beside it and is cured, and the whole path was walked in the installed test app.** All numbers are in `experiments.md`, TE-80.
+
+- **Exports:** the 80-second short with none 181 s, with four 136 s, with eight 136 s; nothing missing in any; every B-roll found in the files where its row says. No limit is needed.
+- **The preview before:** 18 to 22 pictures a second over a B-roll, pauses up to 261 ms; 26 to 27 without one.
+- **The cure (D-1251), for phones only, with the founder's yes:** while nothing plays, the seconds a B-roll shows are written once as a small copy in memory, the way the preview already does it with the video itself (D-1099). A play reads the copy; the paused picture and every export read the clip. **After: 26 to 30 pictures a second, the longest pause 99 ms.** In about the first minute after a video is opened its copies are not ready yet, and it plays as before (22).
+- **What it costs:** at most about 130 MB more while exporting; the time of an export stays.
+- **A computer** makes no copy: `copyFor` does nothing there, which a test holds.
+- **The walk in the test app,** by the system's own touches: a word's sheet to the picker; Android's back closes only the picker, from both steps; one real search; an own 1080p clip by Android's chooser (3.2 s); words moved; a refusal inside the sheet ("Too close to the start.") with the row untouched; "Change clip"; "Remove", Undo, "Remove"; the export; Save with Chrome's own question.
+
+**Seen, not changed:**
+- For about 4 seconds after Undo, its message covers the lowest row of the Visuals tab on this phone; a tap there closes the message. It is so for every message of the phone.
+- Once, at the very first use, a touch on "Add B-roll" while the keyboard was rising did nothing. It did not happen again in ten tries, also after a fresh start; most likely the test's touch missed the moving button.
+- Between two B-rolls whose words leave a gap, the speaker shows for a moment (0.23 s).
+
+**M5:** all lines ticked. The person's own hands (`sheets/b7.html`) are owed; they hold nothing up.
+
+**Tests.** New: 7 (`phone-broll-copy`): only the seconds shown and one more, once, one after the other, never beside a play or a call, let go in the middle, none on a computer. The 201 tests of `workers/render` and `render.worker` pass; `phone.spec.ts` 13 of 13, then 12 of 13: "the captions dragged up; undo" failed. Found: Chrome makes no click of a tap that follows a drag within about 0.1 s (the touch reaches the button, no click follows; measured on this build only); from 0.1 s on 0 of 120 were lost, and no hand is quicker. The spec's finger (`helpers/phone-controls.ts`) now waits 0.2 s after a drag, nothing it checks has changed: that test 20 of 20, the other control test green; a computer behaves as before in the real browser (`b7-computer.mjs`: old picker, one B-roll, the export downloaded); type check and linter clean; `gate: ok`. **Real calls:** none to the AI; stock searches at Pixabay with the founder's yes.

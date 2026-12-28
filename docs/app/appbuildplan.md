@@ -113,8 +113,8 @@ A prompt marked "Milestone M<n>" ends by running that list and writing each line
 
 - [x] The spec's B-roll path: add at the watched moment, set the timing, change it, remove it; a refusal shows inside the sheet and leaves no empty undo step. *`phone.spec.ts` at 360 px, 13 of 13 twice in a row on the final build (P502); the B-roll is in the finished file where its row says.*
 - [x] §9.4's B-roll rows reached by touch. *In the same test; the fit, the box with its deletion and the empty tab's button in the touch walks of P496 and P500 at 360 and 412 px; the suggestions' button by its unit tests only: the AI's suggestions are off.*
-- [ ] (phone) A stock clip and the founder's own best-quality clip, added and re-timed, both in the exported short; `brollsMissing` = 0. *Owed: the phone was locked. Done on it so far (P501): two B-rolls in one exported short, nothing missing; the own 4K clip is refused with the 1080p sentence, the own 1080p clip is taken. The person's own hands: `sheets/b7.html`.*
-- [ ] `gate: ok`; push 5.
+- [x] (phone) A stock clip and the founder's own best-quality clip, added and re-timed, both in the exported short; `brollsMissing` = 0. *In the installed test app, 2026-12-28 (P501b): one stock clip by a real search, changed for another, and one own 1080p clip (HEVC, 60 MB) by Android's chooser, its words moved; a third added, removed, undone, removed; exported, saved with Chrome's own question, both seen in the saved file where their rows say; nothing missing, also with 8. An own 4K clip is refused with the 1080p sentence (D-1249). The clip was the kit's; the person's own hands: `sheets/b7.html`, owed.*
+- [x] `gate: ok`; push 5. *`0677075`; CI run 52203998224 green, every job.*
 
 **M6 (P510)**
 
