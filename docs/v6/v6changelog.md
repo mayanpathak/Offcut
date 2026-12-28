@@ -15540,3 +15540,36 @@ No page errors.
 **Found, not from this release, not changed:** the files of a batch are numbered from 1 again at "Try again", under the minute of the click. In the same minute and folder the retried file replaces the first one (V6.4's `export-shorts.ts` and `save-folder.ts`). Reported to the founder.
 
 **Batch:** B3.
+
+## Entry 569 - 2026-12-28 - V6.11 P592: With everything else in the editor
+
+Each row of plan §15.5, column "Answer for the background", happened once in the product. One thing had to change.
+
+**Changed.** The line beside Export about labels (P590) had no room in the top bar of a window under about 1500 pixels: it was squeezed into a column of 90 pixels and cut off above and below. From 900 to 1535 pixels it now stands in the free corner beside the preview; in a wider window it stays in the bar, on two lines (`background.module.css`; seen at 1024, 1280 and 1440).
+
+**How.** Four recorded shorts and three clips, each exported with its own room and with the new one, and the pictures of both laid under each other at every moment of the plan. One with the real cutter through the panel; the others with the stand-in and a place set by hand.
+
+| Row | Result |
+|---|---|
+| Slow zoom, snaps, blur-zoom opening; four words at the strongest zoom | the wall moves with the picture; the same moments |
+| Shape frames; split, screen recordings | drawn around the new picture; refused (P588) |
+| B-roll, definition card, wipes | unchanged, over or beside the new room |
+| End card on the held last frame | holds the baked last frame, 969 and 1206 pictures in both files of a pair |
+| Captions by themselves; dragged before; put top, middle, bottom after | off the new face; the dragged place kept, and the panel says so; each where it was put |
+| Logo, progress bar | unchanged |
+| Free watermark | never on a baked file (P578b, P590) |
+| The list's picture, a second export, 720p, a dropped clip | P591 |
+| The style cards | drawn in the new room |
+| A recording's own captions | the still and the short are cut above them |
+| "Regenerate plan" ("Improve with AI" is the same step with another word), undo, redo, a style | the room stays; the request holds nothing of it |
+| A pause restored beside a stitch, a second one, undone | 549, 570, 549 pictures as asked, the new room in the restored seconds |
+| Turned, HEVC, B-frames, 50 and 60, dropped frames; a long video's short | P579, P589 |
+| Music, voice | untouched: the sound does not come from the part file |
+
+"Use for all" does not exist in the product: its row is empty. **As read:** a link video becomes a source like any other before a short is made of it; 4K in the tests of P571.
+
+**Seen, and as designed:** a recording into which somebody already cut a still picture of other people keeps those people and loses their background, for as long as it is on screen; the last second of one recorded short shows it. The still picture in the panel does not show every second. Told to the founder at CP 2.
+
+**Tests.** No code of a tested file changed; type check and linter clean.
+
+**Batch:** B3. Decided unattended: where the line stands in a smaller window (reversible).

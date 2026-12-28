@@ -344,10 +344,28 @@
   background: var(--brand);
 }
 
-/* Beside Export (P590), as the brand's line is: a few short lines in the top bar. */
+/* Beside Export (P590): two short lines in the top bar. In a smaller window the bar has no room for them (P592: they
+   were squeezed into a column and cut off), so they stand in the free corner beside the preview. */
 .exportNote {
-  max-width: calc(var(--sp-7) * 4);
+  flex: none;
+  width: calc(var(--sp-7) * 5.7);
   color: var(--text-2);
   font-size: var(--fs-12);
   line-height: var(--lh-tight);
+}
+
+@media (900px <= width < 1536px) {
+  .exportNote {
+    position: fixed;
+    top: calc(var(--topbar-h) + var(--sp-3));
+    right: calc(var(--panel-w) + var(--sp-3));
+    width: calc(var(--sp-7) * 3);
+    pointer-events: none;
+  }
+}
+
+@media (width < 1280px) {
+  .exportNote {
+    right: calc(var(--panel-w-sm) + var(--sp-3));
+  }
 }
