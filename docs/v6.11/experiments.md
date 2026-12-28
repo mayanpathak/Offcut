@@ -211,6 +211,19 @@ The places set by hand in TE-85 (pixels of the short per pixel of the recording)
 | 2 | still; table | yes |
 | 5 | still; table, far | yes |
 | 7, 8 | still; moving camera | yes |
+**P589, the time that is said and the time it takes** (`d1`, one run each, **measured**; other work ran in the first and third row's still):
+
+| Clip, cutter | Said before | Took | Milliseconds a picture, cut: still x factor, whole run |
+|---|---|---|---|
+| 4, 8.6 s, best | about 1 minute | 50.6 s | 164 (factor 1.2 then), 189 |
+| 4, 8.6 s, faster | about 1 minute | 30.3 s | 66 (factor 1.2 then), 99 |
+| 4 four times over, 34 s, best | about 5 minutes; after 12 s 3 | 171 s | 293, 174 |
+| the same, faster, guessed | about 2 minutes | 106 s | no still, 96 |
+| 1, tall, 11 s, faster, then best | about 1 minute each | 30.6 s, 45.6 s | 176, 144 (best); 85 (faster) |
+| a short of 15.6 s of two places, faster | about 1 minute | 50.4 s | |
+| a short of 22 s of two places, best | about 2 minutes | 107.4 s | |
+
+Another wall on a kept cut: 11.0 to 12.8 s for shorts of 16 to 22 s.
 
 | Read on this computer (`d1`), one run | |
 |---|---|

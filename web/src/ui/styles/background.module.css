@@ -163,6 +163,39 @@
   line-height: var(--lh-body);
 }
 
+/* --- The two cutters ------------------------------------------------------ */
+
+.ways {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+}
+
+.way {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--sp-2);
+  color: var(--text);
+  font-size: var(--fs-13);
+  line-height: var(--lh-body);
+  cursor: pointer;
+}
+
+.way:has(input:disabled) {
+  color: var(--text-2);
+  cursor: default;
+}
+
+.way input {
+  flex: none;
+  margin: 3px 0 0;
+  accent-color: var(--brand);
+}
+
+.wayNot {
+  display: block;
+}
+
 /* --- What may look weak --------------------------------------------------- */
 
 .notes {

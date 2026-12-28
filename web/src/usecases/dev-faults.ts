@@ -666,7 +666,7 @@ export async function setPlan(token: string): Promise<void> {
 }
 
 /** V6.11 (P578): what the open clip shows, the backgrounds that could not be opened, and (P578b) how many videos of batches went out without theirs. */
-export const roomShown = () => ({ shown: useBackgroundStore.getState().shown, broken: [...useBackgroundStore.getState().broken], lost: useBackgroundStore.getState().roomsLost });
+export const roomShown = () => ({ shown: useBackgroundStore.getState().shown, broken: [...useBackgroundStore.getState().broken], lost: useBackgroundStore.getState().roomsLost, paces: useBackgroundStore.getState().paces });
 
 /** V6.11 (P577): what the record says of a clip's new background, and the sweep as an opening runs it. */
 export const roomNow = (clipId: ClipId): ReturnType<typeof roomFiles.readRoom> => roomFiles.readRoom(clipId);

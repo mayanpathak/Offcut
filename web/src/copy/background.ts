@@ -54,6 +54,10 @@ export const backgroundPanel = {
     remove: (megabytes: number): string => `Delete the cut-out (${String(megabytes)} MB)`,
   },
   cutter: {
+    name: "How it is cut out",
+    /** Before anything is known of this computer's speed. */
+    bestUntimed: "Best edges",
+    fasterUntimed: "Faster. Edges are a little weaker.",
     best: (about: number): string => `Best edges, about ${minutes(about)}`,
     faster: (about: number): string => `Faster, about ${minutes(about)}. Edges are a little weaker.`,
     tooSlow: (about: number): string => `Too slow on this computer: about ${minutes(about)}.`,

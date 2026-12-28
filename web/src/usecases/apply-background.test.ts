@@ -135,7 +135,7 @@ function made({ ask, end }: Bake): string[] {
 
 beforeEach(() => {
   Object.assign(m, { rows: new Map(), files: new Set(), writeFails: undefined, bakes: [], held: undefined, opened: "open", free: null, noWall: false, keys: [], asked: [], walls: [], blames: false });
-  useBackgroundStore.setState({ bake: null, panel: null });
+  useBackgroundStore.setState({ bake: null, panel: null, paces: { best: { ms: 100, whole: false }, compose: { ms: 40, whole: false } } });
   useClipStore.setState({ clipId: CLIP, clipInfo: INFO });
   useShortsStore.setState({ rows: [{ clipId: CLIP, sourceId: "s1", shortId: 3 }] as never });
   setPanel(CLIP, { place: PLACE, still: { picture: { close: () => undefined } as unknown as ImageBitmap, wall: { kind: "ready", name: "shelf" }, cutter: "best", light: [0.3, 0.2, 0.1], facts: [], cutMs: 100, composeMs: 40, frames: 1800 } });
@@ -430,6 +430,21 @@ describe("the time that is said (D-1182)", () => {
     now = 230_000;
     expect(clock({ stage: "compose", done: 500, total: 1000 })).toMatchObject({ done: 120_000, leftMs: 30_000 });
     expect(clock({ stage: "compose", done: 1000, total: 1000 })).toMatchObject({ done: 140_000, total: 140_000, leftMs: 0 });
+  });
+
+  it("a step that was done whole says what a picture takes here; one that was not says nothing (P589)", async () => {
+    const { bake, end } = await press();
+    bake.progress({ stage: "cut", done: 0, total: 100 });
+    await settle();
+    bake.progress({ stage: "cut", done: 100, total: 100 });
+    bake.progress({ stage: "compose", done: 0, total: 100 });
+    bake.progress({ stage: "compose", done: 90, total: 100 });
+    const { paces } = useBackgroundStore.getState();
+    expect(paces.best?.whole).toBe(true);
+    expect(paces.best?.ms).toBeGreaterThan(0);
+    expect(paces.compose).toEqual({ ms: 40, whole: false });
+    bake.end({ failed: "cancelled" });
+    await end;
   });
 
   it("without a number for the cut nothing is said until enough pictures are done", () => {

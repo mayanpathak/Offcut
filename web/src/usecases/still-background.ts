@@ -9,7 +9,7 @@ import * as clipsRepo from "../persistence/clips-repo";
 import * as frameStore from "../persistence/frame-store";
 import * as opfs from "../persistence/opfs";
 import { changeRoom, readRoom, type WallRef, wholeCut, withoutCut } from "../persistence/room-files";
-import { type Panel, panelOf, type Refusal, setPanel, type StillStep, useBackgroundStore } from "../state/background-store";
+import { learnPace, type Paces, type Panel, panelOf, type Refusal, setPanel, type StillStep, useBackgroundStore } from "../state/background-store";
 import { useClipStore } from "../state/clip-store";
 import { useExportStore } from "../state/export-store";
 import { usePreviewStore } from "../state/preview-store";
@@ -117,6 +117,54 @@ export async function footageOf(clipId: ClipId): Promise<Footage | null> {
         return read === undefined ? [] : [{ part: read.part, atUs: (key.at - read.at + read.fromMs - read.startsAt) * 1000, key }];
       }),
   };
+}
+
+// ── The time (P589; D-1182, D-1183) ──────────────────────────────────────────
+
+/** A picture's drawing before this computer has shown its own (TE-89). */
+const DRAWING_MS = 40;
+/** A still times the model and the drawing alone. A whole run reads, repairs and writes as well: so many times that (P589, measured). */
+const WHOLE = { best: 1.4, fast: 1.8, compose: 1.6 };
+/** A cutter that has not run yet, by what the other one takes; on the careful side (C3-17). */
+const BESIDE: Record<Cutter, number> = { best: 1 / 0.42, fast: 0.64 };
+/** Over so many times the short's length a cutter is not offered. */
+const TOO_LONG = 10;
+
+const otherOf = (cutter: Cutter): Cutter => (cutter === "best" ? "fast" : "best");
+
+/** What a picture costs with `cutter`, in milliseconds. `cut`: 0 with a stored cut; absent when nothing is known yet. */
+export function paceOf(cutter: Cutter, hasCut: boolean, paces: Paces = useBackgroundStore.getState().paces): { cut?: number; compose: number } {
+  const beside = paces[otherOf(cutter)]?.ms;
+  const cut = hasCut ? 0 : (paces[cutter]?.ms ?? (beside === undefined ? undefined : beside * BESIDE[cutter]));
+  return { ...(cut === undefined ? {} : { cut }), compose: paces.compose?.ms ?? DRAWING_MS };
+}
+
+/** How long "Apply" takes with each cutter. `ms` is absent when nothing is known of it yet; `isTooSlow` only by a number. */
+export type Times = Record<Cutter, { ms?: number; isTooSlow: boolean }>;
+export function timesOf({ still, room }: Pick<Panel, "still" | "room">, { duration }: Pick<ClipInfo, "duration">, paces?: Paces): Times {
+  const of = (cutter: Cutter): Times[Cutter] => {
+    const { cut, compose } = paceOf(cutter, room?.cuts?.[cutter] !== undefined, paces);
+    if (cut === undefined || still === undefined) {
+      return { isTooSlow: false };
+    }
+    const ms = still.frames * (cut + compose);
+    return { ms, isTooSlow: ms > TOO_LONG * duration };
+  };
+  return { best: of("best"), fast: of("fast") };
+}
+
+/** The other cutter. Its tool is loaded when a still or "Apply" needs it, not before; with its cut kept none is needed. */
+export function chooseCutter(cutter: Cutter): void {
+  const { clipId } = useClipStore.getState();
+  if (clipId === undefined || panelOf(clipId).cutter === cutter) {
+    return;
+  }
+  closeStill();
+  setPanel(clipId, { cutter, problem: undefined });
+  const { wall, still, room } = panelOf(clipId);
+  if (wall !== null && still !== undefined && still.cutter !== cutter && room?.cuts?.[cutter] !== undefined) {
+    void showStill(wall, cutter);
+  }
 }
 
 // ── What is refused (P588) ───────────────────────────────────────────────────
@@ -325,8 +373,8 @@ export async function showStill(wall: WallRef, cutter: Cutter): Promise<void> {
       {
         signal,
         onProgress: (progress) => {
-          // With a still on the page the tool was loaded before: it comes from the browser's own store in a moment.
-          if (job === mine && panelOf(clipId).still === undefined) {
+          // With a still of this cutter on the page its tool was loaded before: it comes from the browser's own store in a moment.
+          if (job === mine && panelOf(clipId).still?.cutter !== cutter) {
             setPanel(clipId, { step: stepOf(progress) });
           }
         },
@@ -356,8 +404,19 @@ export async function showStill(wall: WallRef, cutter: Cutter): Promise<void> {
     const facts: Fact[] = blurry ? [...rest.facts, "blurry"] : rest.facts;
     mine.open = open;
     mine.wall = { ref: wall, ask };
+    if (rest.cutMs > 0) {
+      learnPace(cutter, { ms: rest.cutMs * WHOLE[cutter], whole: false });
+    }
+    if (rest.composeMs > 0) {
+      learnPace("compose", { ms: rest.composeMs * WHOLE.compose, whole: false });
+    }
     const panel = panelOf(clipId);
     setPanel(clipId, { step: undefined, still: { ...rest, facts, picture, wall, cutter }, place: panel.place ?? found, auto: panel.auto ?? found });
+    // Too slow here with this one: the other is the choice, if it is not too slow as well.
+    const times = timesOf(panelOf(clipId), clipInfo);
+    if (times[cutter].isTooSlow && !times[otherOf(cutter)].isTooSlow) {
+      setPanel(clipId, { cutter: otherOf(cutter) });
+    }
     rested(mine);
     // A slider or a wall may have moved while the first picture was made.
     await draw(mine, given ?? found);

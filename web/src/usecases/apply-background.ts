@@ -9,7 +9,7 @@ import * as opfs from "../persistence/opfs";
 import * as roomFiles from "../persistence/room-files";
 import type { BackgroundRecord, RoomRecord } from "../persistence/room-files";
 import * as shortsRepo from "../persistence/shorts-repo";
-import { type ApplyEnd, type Panel, panelOf, setBake, setPanel, useBackgroundStore, type WallRef } from "../state/background-store";
+import { type ApplyEnd, learnPace, type Paces, type Panel, panelOf, setBake, setPanel, useBackgroundStore, type WallRef } from "../state/background-store";
 import { useClipStore } from "../state/clip-store";
 import { useShortsStore } from "../state/shorts-store";
 import { type BakeProgress, type CutFiles, type Cutter, type Light, type Place, runBake, type WallAsk } from "../workers/bake/bake-protocol";
@@ -17,7 +17,7 @@ import { bakedClipInfo, bakedParts, wholePart } from "../workers/render/baked";
 import { pool } from "../workers/pool";
 import type { Opened } from "./control-preview";
 import { heldWhile } from "./one-heavy-thing";
-import { blamesCut, closeStill, dropCut, type Footage, footageOf, keptCut, showStill, toolOf } from "./still-background";
+import { blamesCut, closeStill, dropCut, type Footage, footageOf, keptCut, paceOf, showStill, toolOf } from "./still-background";
 import { listWalls, wallToDraw } from "./wall-intake";
 
 export type { ApplyEnd };
@@ -25,8 +25,6 @@ export type { ApplyEnd };
 // ── The time ─────────────────────────────────────────────────────────────────
 
 const MINUTE_MS = 60_000;
-/** A picture's drawing, in milliseconds, before this computer has shown its own (TE-89). */
-const DRAWING_MS = 40;
 /** So many pictures of a step are looked at before its own speed counts: the first ones are slow. */
 const SURE_AFTER = 60;
 
@@ -39,8 +37,8 @@ export function shownMinutes(before: number | undefined, leftMs: number): number
   return before === undefined || now < before || leftMs > (before + 0.5) * MINUTE_MS ? now : before;
 }
 
-/** A picture's time in each step, in milliseconds. `cut`: 0 with a stored cut; absent when this computer's is not known. */
-type Speed = { cut?: number; compose: number };
+/** A picture's time in each step, as the panel says it. */
+type Speed = ReturnType<typeof paceOf>;
 
 /** How far both steps are together, and what is left: from the still's numbers, then from what was really done. */
 export function clockOf(speed: Speed, now: () => number = () => performance.now()): (progress: BakeProgress) => { done: number; total: number; leftMs?: number } {
@@ -71,8 +69,25 @@ export function clockOf(speed: Speed, now: () => number = () => performance.now(
 }
 
 /** How long the drawing of a stored cut takes, in milliseconds. */
-export function drawingMs(cut: { parts: readonly { frames: number }[] }, composeMs?: number): number {
-  return cut.parts.reduce((sum, { frames }) => sum + frames, 0) * (composeMs ?? DRAWING_MS);
+export function drawingMs(cut: Pick<CutFiles, "cutter"> & { parts: readonly { frames: number }[] }, paces?: Paces): number {
+  return cut.parts.reduce((sum, { frames }) => sum + frames, 0) * paceOf(cut.cutter, true, paces).compose;
+}
+
+/** What each step really takes, a picture (P589): the next time that is said is this computer's own. The first pictures count: they are part of every run. */
+function paceKeeper(cutter: Cutter, now: () => number = () => performance.now()): (progress: BakeProgress) => void {
+  let stage: BakeProgress["stage"] | undefined;
+  let began = 0;
+  let from = 0;
+  return ({ stage: at, done, total }) => {
+    if (at !== stage) {
+      stage = at;
+      began = now();
+      from = done;
+    }
+    if (at !== "download" && done === total && done - from >= SURE_AFTER) {
+      learnPace(at === "cut" ? cutter : "compose", { ms: (now() - began) / (done - from), whole: true });
+    }
+  };
 }
 
 // ── The record ───────────────────────────────────────────────────────────────
@@ -215,6 +230,7 @@ async function make(wish: Wish, signal: AbortSignal): Promise<ApplyEnd> {
   const id = roomFiles.newRoomId();
   const into = opfs.paths.roomBake(clipId, id);
   const clock = clockOf(speed);
+  const keepPace = paceKeeper(cutter);
   let minutes: number | undefined;
   let isBegun = false;
   const result = await runBake(
@@ -244,6 +260,7 @@ async function make(wish: Wish, signal: AbortSignal): Promise<ApplyEnd> {
           // A pass over the faces may have begun while the short was being closed (4C-7).
           void pool.cancel("vision").catch(() => undefined);
         }
+        keepPace(progress);
         const { done, total, leftMs } = clock(progress);
         minutes = leftMs === undefined ? minutes : shownMinutes(minutes, leftMs);
         const { bake } = useBackgroundStore.getState();
@@ -301,9 +318,7 @@ async function wishOf(clipId: ClipId): Promise<Wish | { end: ApplyEnd; needsMb?:
   if (free !== null && free < needed) {
     return { end: "no_room", needsMb: Math.ceil(needed / 1e6) };
   }
-  const { cutMs, composeMs, light } = still;
-  const speed: Speed = { compose: composeMs > 0 ? composeMs : DRAWING_MS, ...(hasCut ? { cut: 0 } : cutMs > 0 && still.cutter === cutter ? { cut: cutMs } : {}) };
-  return { clipId, wall, picture, place, cutter, light, speed, footage };
+  return { clipId, wall, picture, place, cutter, light: still.light, speed: paceOf(cutter, hasCut), footage };
 }
 
 async function apply(clipId: ClipId): Promise<{ end: ApplyEnd; needsMb?: number }> {

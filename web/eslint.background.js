@@ -40,7 +40,7 @@ export function backgroundPolicies(to, fromFile) {
         { to: to("workers", "render/text-top.ts") },
       ],
     },
-    { from: [fromFile("usecases", "still-background.test.ts"), fromFile("ui", "components/background-panel.test.ts", "components/background-notes.test.ts")], allow: { to: to("workers", "bake/bake-protocol.ts"), dependency: { kind: "type" } } },
+    { from: [fromFile("usecases", "still-background.test.ts"), fromFile("ui", "components/background-panel.test.ts", "components/background-notes.test.ts", "components/cutter-choice.test.ts")], allow: { to: to("workers", "bake/bake-protocol.ts"), dependency: { kind: "type" } } },
     { from: fromFile("state", "background-store.ts"), allow: [{ to: to("persistence", "room-files.ts"), dependency: { kind: "type" } }, { to: to("workers", "bake/bake-protocol.ts"), dependency: { kind: "type" } }] },
     // P585 (D-1173): what a new background is made in: the preview's lock and swap, the last change of the short, the brand's.
     {
@@ -57,7 +57,7 @@ export function backgroundPolicies(to, fromFile) {
       from: fromFile("usecases", "apply-background.ts"),
       allow: [
         { to: to("usecases", "one-heavy-thing.ts") },
-        { to: to("usecases", "still-background.ts"), dependency: { specifiers: ["Footage", "blamesCut", "closeStill", "dropCut", "footageOf", "keptCut", "showStill", "toolOf"] } },
+        { to: to("usecases", "still-background.ts"), dependency: { specifiers: ["Footage", "blamesCut", "closeStill", "dropCut", "footageOf", "keptCut", "paceOf", "showStill", "toolOf"] } },
         { to: to("usecases", "control-preview.ts"), dependency: { kind: "type" } },
         { to: to("usecases", "wall-intake.ts"), dependency: { specifiers: ["listWalls", "wallToDraw"] } },
         { to: to("workers", "bake/bake-protocol.ts") },

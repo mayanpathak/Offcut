@@ -15470,3 +15470,27 @@ A video that cannot work is refused with its reason before any wait; one that ma
 **Tests.** `background-notes.test.ts` (new: every row of §10.2, word for word), `still-background.test.ts` 29 (6 more), `background-panel.test.ts` 42 (2 more), `apply-background.test.ts`: all pass.
 
 **Batch:** B2. Decided unattended: D-1224 whole; a refused short shows its reason and no control.
+
+## Entry 566 - 2026-12-28 - V6.11 P589: Two cutters; slow and weak computers. Milestone M2
+
+The person chooses between the best edges and the faster way, with a true time beside each; a computer that is too slow is told kindly. D-1181 to D-1183; D-1225 is new.
+
+- **The two choices** stand under the still with their times, "Best edges" first. Choosing the other one loads nothing: its size is said, and "Show me" or "Apply" loads it. With its cut kept it is seen at once.
+- **True times.** The still's numbers were about a fifth to a half too low against whole runs (measured): each cutter has its factor now, and after the first whole run the tab uses what it really took.
+- **Too slow** (over 10 times the length): the best one is not offered and says why, and the other is chosen; both: one sentence and nothing to apply. The first picture alone over 20 seconds, or no graphics chip: their own sentences.
+- **A chip without half precision, forced once in the browser:** the still is the same to the eye, the cut costs 192 in place of 161 ms a picture, and a whole "Apply" with "Faster" ended well.
+
+**M2, line by line**
+- [x] By hand's order on three real shorts of a 12-minute recording of two cameras (19, 16 and 22 s): own picture, still, sliders, "Apply", play, export, another wall, own room, the new one again. Twelve exports: the right room in each (looked at), pictures and sound as long in all four of a short, to the frame.
+- [x] TE-90 with its table (P580, P581, P588). Not found, and said there: two people whose shoulders touch, clip 3's hand-held movement.
+- [x] Cancelled at the start, at 30% of the cut, in the drawing (88%) and at 99%: the room it had after 1.6 to 1.7 s; nothing left before the cut is whole, the cut alone after it, and the next "Apply" asked for no tool.
+- [x] During a bake and the reopening nothing changes the short; a reopening that fails lets go of the lock (P585, with the stand-in cutter).
+- [x] A second tab cannot open the short during the bake and at its end (P585).
+- [x] The tab's title: the per cent up to 100, and itself again after each of the ten endings.
+- [x] `gate: ok`; `cargo deny check` and push 2: in the batch report.
+
+**Seen:** the first still of a short just after its import took 17 s (the face is read whole first; the cutter was then quick); the next two 8 and 10 s. Not a line of this milestone; TE-93 measures it.
+
+**Tests.** `cutter-choice.test.ts` (new, 9: the four cases, the times, what a choice loads), `background-panel.test.ts` 44, `apply-background.test.ts` 37, `still-background.test.ts` 29, `background-notes.test.ts`: 133 pass.
+
+**Batch:** B2, its last. Decided unattended: D-1225 whole; the words without a time (§10.1).

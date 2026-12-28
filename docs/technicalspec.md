@@ -1656,6 +1656,7 @@ offcut/
 │   │       │   ├── BackgroundRun.tsx      (V6.11, P586; §10.1) over the player while a new background is made: the still, how far, how long, "Cancel"
 │   │       │   ├── BackgroundWalls.tsx    (V6.11, P584; D-1192, D-1193) the walls to choose from, and a picture of the person's own
 │   │       │   ├── EmptyRoom.tsx          (V6.11, P584; D-1194, D-1195, §10.4) the text for ChatGPT and "Save my empty room"
+│   │       │   ├── cutter-choice.test.ts   (V6.11, P589; D-1181 to D-1183) the two cutters, their times, a computer that is too slow, what a choice loads
 │   │       │   ├── background-notes.test.ts  (V6.11, P588) every row of §10.2 word for word; two warnings at once, the rest under More
 │   │       │   ├── background-panel.test.ts  (V6.11, P584) every state of the section, as a person reads it
 │   │       │   ├── BrandForm.tsx          (V6.10, P548; v6.10implementation D-1129, §10.1) the person's brand: colours, font, "Remove my brand"; in the Style tab, loaded with `brand_kit` on

@@ -54,13 +54,18 @@ export type Panel = {
   unfinished?: true | undefined;
 };
 
+/** What one picture costs here, in milliseconds (P589). `whole`: read off a whole run; else worked out from a still. */
+export type Pace = { ms: number; whole: boolean };
+/** Of this computer, not of a clip: what the tab has seen so far. */
+export type Paces = Partial<Record<Cutter | "compose", Pace>>;
+
 /**
  * `broken`: for as long as the tab lives, the ids that could not be opened or decoded. `roomsLost`: how many videos of
  * the running batch show the own room, because the new one could not be opened.
  */
-export type BackgroundState = { bake: Bake | null; shown: Shown | null; broken: ReadonlySet<string>; roomsLost: number; panel: Panel | null };
+export type BackgroundState = { bake: Bake | null; shown: Shown | null; broken: ReadonlySet<string>; roomsLost: number; panel: Panel | null; paces: Paces };
 
-export const useBackgroundStore = create<BackgroundState>(() => ({ bake: null, shown: null, broken: new Set(), roomsLost: 0, panel: null }));
+export const useBackgroundStore = create<BackgroundState>(() => ({ bake: null, shown: null, broken: new Set(), roomsLost: 0, panel: null, paces: {} }));
 
 /** The bake as it goes; `null`: it is over, and the short is open again. */
 export function setBake(bake: Bake | null): void {
@@ -124,6 +129,11 @@ export function backgroundedEdit(edit: EditState): EditState {
   }
   const drawn: EditState & { background: { id: string } } = { ...edit, background };
   return drawn;
+}
+
+/** A whole run says more than a still does: a still never takes its place. */
+export function learnPace(what: keyof Paces, pace: Pace): void {
+  useBackgroundStore.setState(({ paces }) => (paces[what]?.whole === true && !pace.whole ? {} : { paces: { ...paces, [what]: pace } }));
 }
 
 const WALL_AT_FIRST: WallRef = { kind: "ready", name: "shelf" };

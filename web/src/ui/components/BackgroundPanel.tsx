@@ -2,12 +2,12 @@
 // still picture of the person in front of it, and three sliders that move them. Loaded by `lazy()`, only with
 // `new_background` on. What runs is `still-background.ts`'; it ends when this section goes.
 
-import { useEffect, useRef } from "react";
+import { useEffect, useId, useRef } from "react";
 
 import { backgroundFailed, backgroundNotes, backgroundPanel as copy, backgroundRun } from "../../copy/background";
 import { messages } from "../../copy/messages";
 import type { ClipInfo } from "../../gen/domain";
-import { type ApplyEnd, type Panel, panelOf, type Place, type StillStep, useBackgroundStore } from "../../state/background-store";
+import { type ApplyEnd, type Cutter, type Panel, panelOf, type Place, type StillStep, useBackgroundStore } from "../../state/background-store";
 import { effectiveNow, forBake } from "../../state/blockers";
 import { useBrollStore } from "../../state/broll-store";
 import { useClipStore } from "../../state/clip-store";
@@ -17,7 +17,7 @@ import { usePreviewStore } from "../../state/preview-store";
 import { useShortsStore } from "../../state/shorts-store";
 import { useSourceStore } from "../../state/source-store";
 import { applyBackground, deleteCut, drawingMs, lookAtRoom, minutesOf, spareCut } from "../../usecases/apply-background";
-import { closeStill, isSamePlace, movesAside, moveStill, placeWith, showStill, type Sliders, slidersOf, toolMegabytes, refuseEarly } from "../../usecases/still-background";
+import { closeStill, isSamePlace, movesAside, moveStill, placeWith, showStill, type Sliders, slidersOf, type Times, timesOf, toolMegabytes, refuseEarly, chooseCutter } from "../../usecases/still-background";
 import { Button } from "../primitives/Button";
 import { Slider } from "../primitives/Slider";
 import styles from "../styles/background.module.css";
@@ -94,6 +94,35 @@ function useWaitsFor(): string | null {
   useBrollStore((state) => state.waiting);
   const waits = forBake();
   return waits === null ? null : backgroundNotes.waitFor[waits];
+}
+
+/** The two ways to cut a person out, each with its time (D-1181 to D-1183). One that is too slow here cannot be chosen. */
+function Cutters({ cutter, times, disabled }: { cutter: Cutter; times: Times; disabled: boolean }) {
+  const name = useId();
+  const way = (one: Cutter, words: string) => (
+    <label className={styles.way} data-testid={`background-cutter-${one}`}>
+      <input
+        type="radio"
+        name={name}
+        checked={cutter === one}
+        disabled={disabled || times[one].isTooSlow}
+        onChange={() => {
+          chooseCutter(one);
+        }}
+      />
+      <span>
+        {words}
+        {times[one].isTooSlow && times[one].ms !== undefined ? <span className={styles.wayNot}>{copy.cutter.tooSlow(minutesOf(times[one].ms))}</span> : null}
+      </span>
+    </label>
+  );
+  const { best, fast } = times;
+  return (
+    <div className={styles.ways} role="radiogroup" aria-label={copy.cutter.name} data-testid="background-cutters">
+      {way("best", best.ms === undefined ? copy.cutter.bestUntimed : copy.cutter.best(minutesOf(best.ms)))}
+      {way("fast", fast.ms === undefined ? copy.cutter.fasterUntimed : copy.cutter.faster(minutesOf(fast.ms)))}
+    </div>
+  );
 }
 
 /** "Apply": with a still of what it will make, never without one. */
@@ -185,6 +214,7 @@ export function BackgroundPanel() {
   const video = useClipStore((state) => state.clipInfo);
   const locked = usePreviewStore((state) => state.status === "locked");
   const held = useBackgroundStore((state) => state.panel);
+  const paces = useBackgroundStore((state) => state.paces);
   // Asked again whenever the token or what was used of it changes.
   useEntitlementStore((state) => state.claims);
   const isFree = effectiveNow()?.plan !== "creator";
@@ -206,8 +236,33 @@ export function BackgroundPanel() {
   const spare = spareCut(room);
   const ended = applied === undefined ? null : endWords(applied, needsMb);
   const runs = step !== undefined || saving !== undefined;
+  const times = timesOf({ ...(still === undefined ? {} : { still }), room }, video, paces);
+  const isTooSlow = times.best.isTooSlow && times.fast.isTooSlow;
+  // The picture there is was cut by the other one: nothing of the chosen one is loaded until it is asked for.
+  const isOther = still !== undefined && problem === undefined && still.cutter !== cutter;
   const said = problem === undefined ? null : problemWords(problem);
   const why = locked ? messages.editor.availableAfterExport : wall === null ? copy.sliders.wallGone : undefined;
+  const showMe = (
+    <>
+      {(still === undefined || isOther) && step === undefined && room?.cuts?.[cutter] === undefined ? <p className={styles.hint}>{copy.toolFirst(toolMegabytes(cutter))}</p> : null}
+      <Button
+        disabled={why !== undefined || runs}
+        {...(why === undefined ? {} : { disabledReason: why })}
+        onClick={() => {
+          if (wall !== null) {
+            if (isTooSlow) {
+              // Timed anew: the computer may have been busy.
+              closeStill();
+            }
+            void showStill(wall, cutter);
+          }
+        }}
+        data-testid="background-show"
+      >
+        {copy.show}
+      </Button>
+    </>
+  );
   const head = (
     <div className={styles.head}>
       <h2 className={styles.title}>{copy.title}</h2>
@@ -244,27 +299,22 @@ export function BackgroundPanel() {
         {step === undefined ? null : <p className={styles.hint}>{stepWords(step)}</p>}
         {said === null ? null : <p className={styles.problem}>{said}</p>}
       </div>
-      {still !== undefined && problem === undefined ? null : (
-        <>
-          {still === undefined && step === undefined && room?.cuts?.[cutter] === undefined ? <p className={styles.hint}>{copy.toolFirst(toolMegabytes(cutter))}</p> : null}
-          <Button
-            disabled={why !== undefined || runs}
-            {...(why === undefined ? {} : { disabledReason: why })}
-            onClick={() => {
-              if (wall !== null) {
-                void showStill(wall, cutter);
-              }
-            }}
-            data-testid="background-show"
-          >
-            {copy.show}
-          </Button>
-        </>
-      )}
+      {still !== undefined && problem === undefined ? null : showMe}
       {still === undefined || place === undefined ? null : <PlaceSliders place={place} auto={auto} video={video} disabled={why !== undefined || saving !== undefined} reason={why} />}
+      {still === undefined ? null : isTooSlow ? (
+        <>
+          <p className={styles.problem} data-testid="background-too-slow">
+            {backgroundNotes.tooSlow(minutesOf(Math.min(times.best.ms ?? Infinity, times.fast.ms ?? Infinity)))}
+          </p>
+          {showMe}
+        </>
+      ) : (
+        <Cutters cutter={cutter} times={times} disabled={why !== undefined || runs} />
+      )}
+      {isOther && !isTooSlow ? showMe : null}
       {spare === undefined ? null : (
         <>
-          {spare.cutter === cutter ? <p className={styles.hint}>{copy.cutKept.line(minutesOf(drawingMs(spare, still?.composeMs)))}</p> : null}
+          {spare.cutter === cutter ? <p className={styles.hint}>{copy.cutKept.line(minutesOf(drawingMs(spare, paces)))}</p> : null}
           <button
             type="button"
             className={styles.textButton}
@@ -278,7 +328,7 @@ export function BackgroundPanel() {
           </button>
         </>
       )}
-      {isFree ? <p className={styles.hint}>{copy.onFree}</p> : <Apply reason={why} disabled={still === undefined || place === undefined || runs || problem !== undefined} />}
+      {isFree ? <p className={styles.hint}>{copy.onFree}</p> : <Apply reason={why} disabled={still === undefined || place === undefined || runs || problem !== undefined || isTooSlow} />}
       <BackgroundDone disabled={locked || runs} />
       <div role="status">
         {unfinished === true ? <p className={styles.hint}>{backgroundRun.notFinished}</p> : null}

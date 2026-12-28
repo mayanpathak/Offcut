@@ -117,7 +117,7 @@ beforeEach(() => {
   jobs.length = 0;
   Object.assign(m, { calls: [], record: { clipInfo: INFO }, keys: [], textTop: undefined, room: undefined, cutGone: false, read: undefined, saved: "saved", save: undefined, outcome: "ok", found: [], bytes: 1e9 });
   m.gone.clear();
-  useBackgroundStore.setState({ panel: null });
+  useBackgroundStore.setState({ panel: null, paces: {} });
   useClipStore.setState({ clipId: CLIP, clipInfo: INFO });
   usePreviewStore.setState({ status: "paused" });
   useExportStore.setState({ status: "idle" });

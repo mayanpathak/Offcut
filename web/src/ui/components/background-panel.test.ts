@@ -133,7 +133,7 @@ beforeEach(async () => {
   Object.assign(m, { walls: [], drawn: [], opened: 0, stopped: 0, plan: "creator", waits: null, asked: [] });
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue({ drawImage: vi.fn() } as never);
-  useBackgroundStore.setState({ panel: null });
+  useBackgroundStore.setState({ panel: null, paces: {} });
   useClipStore.setState({ clipId: clipOf("c1"), clipInfo: INFO });
   usePreviewStore.setState({ status: "paused" });
   host = document.body.appendChild(document.createElement("div"));
@@ -270,6 +270,40 @@ describe("Apply", () => {
     await answer({ ...LOOK(), facts: ["far"] });
     expect(at("background-notes")?.textContent).toBe(backgroundNotes.farBack);
     expect(at<HTMLButtonElement>("background-apply")?.disabled).toBe(false);
+  });
+
+  it("two ways to be cut out, each with its time; the other one says its size and loads nothing by itself (P589)", async () => {
+    expect(at("background-cutters")).toBeNull();
+    await click("background-show");
+    await answer({ ...LOOK(), cutMs: 1000, frames: 60 });
+    expect([at("background-cutter-best")?.textContent, at("background-cutter-fast")?.textContent]).toEqual([copy.cutter.best(2), copy.cutter.faster(1)]);
+    expect(at("background-show")).toBeNull();
+    await quiet(() => at("background-cutter-fast")?.querySelector("input")?.click());
+    expect(m.opened).toBe(1);
+    expect(words()).toContain(copy.toolFirst(7));
+    expect(at("background-show")).not.toBeNull();
+    // "Apply" may load it too.
+    expect(at<HTMLButtonElement>("background-apply")?.disabled).toBe(false);
+  });
+
+  it("too slow here: the best one is not to be chosen and says why; both: the sentence alone, and it can be tried again (P589)", async () => {
+    await click("background-show");
+    await answer({ ...LOOK(), cutMs: 250 });
+    expect(at("background-cutter-best")?.textContent).toBe(`${copy.cutter.best(2)}${copy.cutter.tooSlow(2)}`);
+    expect(at("background-cutter-best")?.querySelector("input")?.disabled).toBe(true);
+    expect(at("background-cutter-fast")?.querySelector("input")?.checked).toBe(true);
+    await quiet(() => {
+      useClipStore.setState({ clipId: clipOf("c2") });
+      useBackgroundStore.setState({ panel: null, paces: {} });
+    });
+    await click("background-show");
+    await answer({ ...LOOK(), cutMs: 2000, frames: 300 });
+    expect(at("background-too-slow")?.textContent).toBe(backgroundNotes.tooSlow(9));
+    expect(at("background-cutters")).toBeNull();
+    expect(at<HTMLButtonElement>("background-apply")?.disabled).toBe(true);
+    const before = m.opened;
+    await click("background-show");
+    expect(m.opened).toBe(before + 1);
   });
 
   it("on Free there is its sentence in its place", async () => {
