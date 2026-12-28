@@ -949,3 +949,17 @@ The founder's yes from B4. "Stop" in the first seconds of an export took 6 to 10
 **Walked by touch** with the real scene at both sizes: the empty tab, a row, words moved, the fit, another clip, removed, undone; the back count and the page under the sheet are right after each. Nothing under 48 px, nothing wider than the screen.
 
 **Tests.** New: 9 (`phone-broll-row`); the older tests of the rows, the suggestions, the picker and the words (the scan for banned words too) pass. Type check and linter clean; `gate: ok`. **Real calls:** none.
+
+## Entry 59 - 2026-12-28 - P501: TE-80: B-roll on the real phone, first part
+
+**Stock, a large download, both own clips and an export with two B-rolls work on the real phone. Four, eight and the preview over a B-roll are owed: the phone locked itself in the night.** All numbers are in `experiments.md`, TE-80.
+
+- **Searches:** five real ones, 0.6 to 1.2 seconds. A 39 MB clip comes in 22 seconds; Cancel answers at once; its loop plays without a dropped picture.
+- **The own clip in 4K cannot be played by this phone,** and the picker gave an untrue reason. It now says **"This clip is too large for B-roll on a phone. Use one filmed in 1080p."** ★ (this replaces the 4K row of Entry 58's table). In 1080p it is taken in 2.5 seconds (D-1249).
+- **Found and cured:** a chosen clip's download, its Cancel and its failure stood above the results, out of sight. On a phone they now stand at the bottom of the screen.
+- **Exports:** none 177 s (the first after opening), two 138 s; nothing missing in either; the frames were looked at.
+- **Owed:** the exports with four and eight, none again, the preview's smoothness, and with it whether P501b is needed. Nothing here says that they work.
+
+**Decided unattended (reversible):** committed with what is proven, so that the night goes on without the phone.
+
+**Tests.** New: 3 (`phone-hevc`, `asset.worker.phone`): refused only where the hardware says no, Full HD and a computer never asked, the phone's own words. The picker's, the box's and the words' older tests pass. Type check and linter clean. **Real calls:** none to the AI; five searches at Pixabay with the founder's yes.

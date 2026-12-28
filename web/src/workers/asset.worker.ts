@@ -10,7 +10,7 @@ import { fileHandle, OpfsError, paths } from "../persistence/opfs";
 import { type AssetDetail, loadRender } from "../wasm/load-render";
 import { giveOneIndex } from "./asset-index";
 import type { AssetWorkerAnswer, AssetWorkerRequest, TakeAsk, TakenAsset, TakeRefusal, TakeResult } from "./asset-protocol";
-import { hdrBrollOk } from "./media/phone-hevc";
+import { hdrBrollOk, tooLargeForBroll } from "./media/phone-hevc";
 import { closeVideo, LONGEST_SIDE, openVideo } from "./render/asset-feed";
 import { normalPicture, standInEngine } from "./render/phone-hdr";
 import { WorkerFailure } from "./rpc-worker";
@@ -158,6 +158,10 @@ async function takeVideo({ id, file }: TakeAsk): Promise<TakenAsset> {
     throw new Refused("hdr");
   }
   const [codedWidth, codedHeight] = turned(rotation) ? [height, width] : [width, height];
+  // App (P501, D-1249): only a phone is asked.
+  if (await tooLargeForBroll(detail.video_codec_string, codedWidth, codedHeight)) {
+    throw new Refused("too_many_pixels");
+  }
   const { supported } = await VideoDecoder.isConfigSupported({ codec: detail.video_codec_string, codedWidth, codedHeight });
   if (supported !== true) {
     throw new Refused("unreadable");

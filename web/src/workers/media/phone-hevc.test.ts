@@ -24,3 +24,27 @@ describe("a phone's own recordings, in the workers", () => {
     expect(await answersOn(phone, mobile)).toMatchObject({ hevc: false, hdr: false });
   });
 });
+
+describe("an own clip too large for this phone (P501, TE-80)", () => {
+  /** What `isConfigSupported` answers to the question about the phone's own hardware; in general it always says yes. */
+  async function asked(phone: boolean, hardware: boolean | "throws", width: number, height: number) {
+    vi.resetModules();
+    vi.stubGlobal("__OFFCUT_FEATURES__", { phone: true });
+    vi.stubGlobal("navigator", { userAgentData: { mobile: phone, platform: phone ? "Android" : "Windows" } });
+    const ask = vi.fn((config: VideoDecoderConfig) =>
+      hardware === "throws" ? Promise.reject(new TypeError("no")) : Promise.resolve({ supported: config.hardwareAcceleration !== "prefer-hardware" || hardware }),
+    );
+    vi.stubGlobal("VideoDecoder", { isConfigSupported: ask });
+    const { tooLargeForBroll } = await import("./phone-hevc");
+    return [await tooLargeForBroll("hvc1.1.6.L150.B0", width, height), ask.mock.calls.length];
+  }
+  it("is refused only where the phone's hardware says no", async () => {
+    expect(await asked(true, false, 2160, 3840)).toEqual([true, 1]);
+    expect(await asked(true, true, 2160, 3840)).toEqual([false, 1]);
+    expect(await asked(true, "throws", 3840, 2160)).toEqual([false, 1]);
+  });
+  it("Full HD is not asked, and a computer never", async () => {
+    expect(await asked(true, false, 1080, 1920)).toEqual([false, 0]);
+    expect(await asked(false, false, 2160, 3840)).toEqual([false, 0]);
+  });
+});

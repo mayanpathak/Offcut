@@ -79,6 +79,29 @@ No clip here is HDR; two were made for P476 from a chart of known colours and a 
 
 **Lines.** `brollsMissing` = 0 in every export. The export with four takes at most twice the time of the one with none. The highest count that worked is written. Own clips that cannot be decoded: limited to 1080p on a phone, with words.
 
+**Results (P501, 2026-12-28; SM-M136B, Android 14, Chrome 158.0.8127.125; screen awake, cable in; raw readings in `$KIT/phone/te80/`). Measured, unless it says otherwise.**
+
+| Reading | Result |
+|---|---|
+| Five real searches, 10 s and more apart | 1.17, 0.72, 0.61, 0.62, 0.62 s; 12 clips each; the largest clip of each search 24.1, 38.9, 13.6, 12.7, 24.9 MB |
+| The largest one, 38.9 MB (1920 x 1080, 15 s), from the tap to the second step | 21.6 s |
+| Cancel at 25% of it | answers in 0.17 s; the 12 results stay |
+| Its loop over 8 s | 245 pictures, none dropped |
+| The picker's first opening, its code fetched | 1.06 s |
+| The own clip in 4K (HEVC, 35 Mbit/s) | refused in 2.8 s; this phone's video hardware does not play it. Until P501 the reason given was untrue ("Offcut can't read this video"), now it says 1080p (D-1249) |
+| The own clip in 1080p (HEVC) | taken in 2.5 s |
+
+| Export of the 90-second clip (a short of 80 s, 720p) | Time | Chrome's memory at its peak | Missing | Battery before and after |
+|---|---|---|---|---|
+| no B-roll (the first export after opening) | 177.0 s | 1403 MB | 0 | 37.5 to 37.8 °C |
+| 2 B-rolls | 138.4 s | 1338 MB | 0 | 37.7 to 38.2 °C |
+| 4 B-rolls | owed | | | |
+| 8 B-rolls | owed | | | |
+
+Stills of both files at 8.5 s and 47.6 s: the clip fills the frame where its row says, the captions and the emoji stand over it. The time with none is that of the first export after opening and has to be taken again; "at most twice" is not proven by these two alone.
+
+**Owed:** four and eight B-rolls, none again, and the preview's pictures a second over a B-roll. The phone locked itself (its own reason: "application") before the export with four; what was then written down (no export in 600 s) was a locked screen and is not a reading. **The highest count that worked so far: two.**
+
 ## TE-79b. Five minutes on this phone (P521)
 
 **Method.** A real recording of 4:45 to 5:00, on the real path: the choice, captions, sections, preparation, the editor, one B-roll, the export at 1080p, then at 720p. Three runs, one through the real chooser by hand. The memory of all of Chrome's processes; kills; each stage's time; how many sections answered; whether the framing path is whole, how many keys it has and whether the look's own path was used; the file's size; the temperature. The saved file played in the gallery to the end, and uploaded once by the founder, private, then deleted.

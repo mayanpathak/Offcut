@@ -206,7 +206,7 @@ export const phoneOverlay: Overlay<typeof COPY> = {
     box: {
       refused: {
         no_room: "Not enough space on this phone.",
-        too_many_pixels: "This video is larger than 4K. Use one filmed in 4K or smaller.",
+        too_many_pixels: "This clip is too large for B-roll on a phone. Use one filmed in 1080p.",
         hdr: "This video is HDR. Use one filmed without HDR.",
       },
       notLasting: "Your phone may remove these when its storage is full.",

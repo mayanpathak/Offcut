@@ -530,6 +530,30 @@ dialog.picker {
   flex: 1 1 0;
 }
 
+/* The clip that is coming, with its Cancel, and why it did not come: at the thumb, however far down the list it was chosen
+   (P501: on the real phone both stood out of sight, above twelve results). */
+:global([data-device="phone"]) .stock > :is(.work:has([data-testid="stock-cancel"]), .problem) {
+  position: fixed;
+  z-index: 1;
+  right: var(--ph-side);
+  bottom: calc(var(--ph-side) + var(--ph-safe-bottom));
+  left: var(--ph-side);
+  justify-content: space-between;
+  margin: 0;
+  padding: var(--ph-gap) var(--ph-gap) var(--ph-gap) var(--ph-side);
+  border-radius: var(--ph-r-card);
+  background: var(--ph-pill);
+}
+
+:global([data-device="phone"]) .stock > .problem {
+  padding: 12px var(--ph-side);
+}
+
+/* The list's last row can be scrolled up over it. */
+:global([data-device="phone"]) .stock:has(> :is(.work [data-testid="stock-cancel"], .problem)) {
+  padding-bottom: 80px;
+}
+
 /* The question's two answers, side by side under it. */
 :global([data-device="phone"]) .question {
   gap: var(--ph-side) var(--ph-gap);

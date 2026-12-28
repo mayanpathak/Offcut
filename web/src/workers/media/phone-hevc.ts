@@ -20,3 +20,22 @@ export function hevcClipOk(): boolean {
 export function hdrBrollOk(route: HdrRoute = HDR_ROUTE): boolean {
   return onPhone() && route === "accepted";
 }
+
+/** The long side of Full HD: every phone plays its own recordings of that size. */
+const FULL_HD = 1920;
+
+/**
+ * P501 (TE-80, D-1249): an own clip over Full HD that this phone's video hardware cannot play. Asked in general, Chrome says
+ * yes and the first picture then fails; asked for the hardware, it says the truth (TE-74). A question that cannot be asked
+ * refuses nothing.
+ */
+export async function tooLargeForBroll(codec: string, codedWidth: number, codedHeight: number): Promise<boolean> {
+  if (!onPhone() || Math.max(codedWidth, codedHeight) <= FULL_HD) {
+    return false;
+  }
+  try {
+    return (await VideoDecoder.isConfigSupported({ codec, codedWidth, codedHeight, hardwareAcceleration: "prefer-hardware" })).supported === false;
+  } catch {
+    return false;
+  }
+}
