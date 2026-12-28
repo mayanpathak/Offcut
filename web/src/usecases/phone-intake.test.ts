@@ -31,7 +31,7 @@ vi.mock("./run-pipeline", () => ({ runPipeline: copy.runPipeline }));
 vi.mock("./phone-picture", () => ({ firstPicture: () => Promise.resolve(new Blob(["p"])) }));
 
 
-import { canTake, goOn, homeShown, letGo, recordingBack, recordingLost, recordingOpened, takeSample, takeVideo, workAgain, workIsKept } from "./phone-intake";
+import { canTake, goOn, homeShown, letGo, longLeft, recordingBack, recordingLost, recordingOpened, takeSample, takeVideo, workAgain, workIsKept } from "./phone-intake";
 
 const film = new File(["film"], "a.mp4", { type: "video/mp4" });
 const step = () => useIntakeStore.getState().step;
@@ -223,8 +223,8 @@ it.each(["idle", "failed", "gated"] as const)("Home starts no work nobody asked 
 
 it("Home keeps no place for work that was let go of, though the device still has it (D-1252); a hidden list has its place until it is read", async () => {
   old.newest.mockResolvedValue({ sourceId: "s" });
-  source("shorts_ready");
-  source("idle");
+  expect(await workIsKept()).toBe(true);
+  longLeft();
   expect(await workIsKept()).toBe(false);
   source("shorts_ready");
   await takeVideo(film);

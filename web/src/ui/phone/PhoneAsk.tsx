@@ -20,7 +20,7 @@ export function PhoneTell({ open, title, body, close, onClose }: { open: boolean
   );
 }
 
-export type Question = "startOver" | "stopExport" | "newPlan" | "lastExport";
+export type Question = "startOver" | "leaveList" | "stopExport" | "newPlan" | "lastExport";
 
 export function PhoneAsk({ question, open, onYes, onNo }: { question: Question; open: boolean; onYes: () => void; onNo: () => void }) {
   const words = phoneWords.ask[question];

@@ -19,13 +19,13 @@ import { useIntakeStore } from "../../state/phone-intake-store";
 import { type ListedShort, useShortsStore } from "../../state/shorts-store";
 import { useSourceStore } from "../../state/source-store";
 import { continueSource, restoreSource, resumeSource } from "../../usecases/continue-source";
+import { longLeft } from "../../usecases/phone-intake";
 import { cancelSource } from "../../usecases/run-source-pipeline";
 import { FirstRunNote } from "../components/FirstRunNote";
 import { SourceGate } from "../components/SourceGate";
 import { SourceProgress } from "../components/SourceProgress";
 import { SourceTranscript } from "../components/SourceTranscript";
 import { useBlobUrl } from "../hooks/use-blob-url";
-import { ShortsPage } from "../pages/ShortsPage";
 import { Button } from "../primitives/Button";
 import { Spinner } from "../primitives/Spinner";
 import shared from "../styles/components.module.css";
@@ -33,6 +33,7 @@ import long from "../styles/long.module.css";
 import styles from "./long-video.module.css";
 import { cameFromOurs } from "./PhoneChrome";
 import { PhoneSays } from "./PhoneSays";
+import { PhoneShorts } from "./PhoneShorts";
 import { PhoneSignIn } from "./PhoneSignIn";
 import { PictureIcon } from "./phone-icons";
 
@@ -159,6 +160,7 @@ function useHomeWhenEmpty(empty: boolean, appPath: string): void {
       return undefined;
     }
     if (had.current) {
+      longLeft();
       goHome();
       return undefined;
     }
@@ -211,7 +213,7 @@ export function PhoneLongPage({ appPath }: { appPath: string }) {
     case "preparing_shorts":
     case "shorts_ready":
       listed = status !== "shorts_ready" || !noShort || FEATURES.shorts_control;
-      content = listed ? <ShortsPage appPath={appPath} /> : <NoShorts />;
+      content = listed ? <PhoneShorts appPath={appPath} /> : <NoShorts />;
       break;
     case "rejected":
       content = <Problem card={rejected === "REJECT_DURATION" ? longPageDuration : errorCard(rejected ?? "E_INTERNAL")} code={rejected ?? "E_INTERNAL"} retry={false} />;

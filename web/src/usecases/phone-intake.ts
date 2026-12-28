@@ -80,11 +80,13 @@ async function captionsReachable(): Promise<boolean> {
 
 /** Finished work of a long video, which `dropSource` takes off the page before it knows a file's length. */
 let hidden = false;
-/** A long video has stood on the page since it was loaded: what was kept has been read, and one let go of does not come back. */
-let stood = false;
+/** The person let go of a long video: what the device still has of it does not come back by itself (D-1252). */
+let left = false;
+export function longLeft(): void {
+  left = true;
+}
 /** The list that was hidden is being read again. */
 let returning = false;
-useSourceStore.subscribe(({ status }) => { stood = stood || status !== "idle"; });
 const FINISHED: readonly SourceStatus[] = ["shorts_ready", "transcribed", "awaiting_file"];
 
 function listStands(): boolean {
@@ -103,7 +105,7 @@ export async function homeShown(): Promise<void> {
 
 /** Whether this device has a long video's work, so that Home keeps its place free while it is being read. */
 export async function workIsKept(): Promise<boolean> {
-  if (stood && !hidden && !returning) return false;
+  if (left && !hidden && !returning) return false;
   return FEATURES.long_video && (await sources.newest().catch(() => undefined)) !== undefined;
 }
 

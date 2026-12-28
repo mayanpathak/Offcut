@@ -177,6 +177,13 @@ export const phoneWords = {
       yes: "Start over",
       no: "Keep editing",
     },
+    /** P505: from the list of shorts. */
+    leaveList: {
+      title: "Start over?",
+      body: "This list of shorts closes. Save the ones you want to keep first.",
+      yes: "Start over",
+      no: "Keep the list",
+    },
     stopExport: {
       title: "Stop the export?",
       body: "The export starts from the beginning next time.",

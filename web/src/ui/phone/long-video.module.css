@@ -13,7 +13,9 @@
   line-height: var(--ph-lh-body);
 }
 
-.page > section {
+.page > section,
+.list,
+.list > section {
   display: flex;
   flex: 1 0 auto;
   flex-direction: column;

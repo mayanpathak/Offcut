@@ -358,3 +358,32 @@ p:empty:has(+ .pickedWhy) {
   align-items: stretch;
   gap: var(--ph-gap);
 }
+
+/* P505: the block above the list. Its buttons are small and slide sideways in one row, so that the first short is on
+   the first screen; while a card of theirs is open they stand aside. */
+:global([data-device="phone"] [data-phone-long]) .note {
+  padding: var(--ph-action-pad) var(--ph-side);
+  border: 0;
+  border-radius: var(--ph-r-card);
+  background: var(--ph-card);
+}
+
+:global([data-device="phone"] [data-phone-long]) .more > .actions:has([data-testid="more-ask"]) {
+  flex-flow: row nowrap;
+  margin: 0 calc(-1 * var(--ph-side));
+  padding: 0 var(--ph-side);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+:global([data-device="phone"] [data-phone-long]) .more:has(> .card) > .actions:has([data-testid="more-ask"]) {
+  display: none;
+}
+
+:global([data-device="phone"] [data-phone-long]) .more > .actions:has([data-testid="more-ask"]) button {
+  flex: none;
+  min-height: var(--ph-tap);
+  padding: 0 var(--ph-action-pad);
+  border-radius: calc(var(--ph-tap) / 2);
+  font-size: var(--ph-fs-second);
+}

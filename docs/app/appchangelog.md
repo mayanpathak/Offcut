@@ -1024,3 +1024,14 @@ The founder's yes from B4. "Stop" in the first seconds of an export took 6 to 10
 - The words are today's; the styles hold only under `[data-phone-long]`, so the list's "Ask for more shorts" card has them too.
 
 **Tests.** New: 3 (the keys on a phone and on a computer, "2:10" typed key by key). The older tests of the card and of the list's card (102) pass unchanged. Pictures at 360 and 412 px: nothing wider than the screen, nothing to tap under 48 px, no field under 16 px. Type check and linter clean. **Real calls:** none.
+
+## Entry 64 - 2026-12-28 - P505: the list of shorts on a phone
+
+**Each short is one card: its poster beside its title, length and reason, then Open, Delete and Keep. "Start over" asks first.**
+
+- **The list:** Open is a quiet button on a phone, so that the only violet one is "Export kept shorts". A deleted short stands without a surface, with Restore.
+- **"Ask for more shorts", "Pick a short yourself", "Best moments without AI"** slide sideways in one row, so that the first short is on the first screen; while one of their cards is open the row steps aside.
+- **"Start over?" (D-1077):** the tap is caught on its way to the website's button (one attribute line in `ShortsPage.tsx`, `data-testid="shorts-start-over"`); "Start over" lets it through once, so today's own code runs, also while shorts are still being made. ★ "This list of shorts closes. Save the ones you want to keep first." / "Start over" / "Keep the list".
+- **Found and cured:** after "Start over" on a page that had been loaded again, Home kept its empty place (D-1252 was told by what the page had seen; the long page now says it itself).
+
+**Tests.** New: 4 (No keeps the list; Yes runs the old code once; also in the middle of the work; every other tap goes through). The list's, the card's and the intake's older tests pass. Pictures at 360 and 412 px; type check and linter clean. **Real calls:** none.

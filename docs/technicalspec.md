@@ -1588,6 +1588,7 @@ offcut/
 │   │       │   ├── PhoneWork.tsx           (App, P473; §8.3) a clip on its way: its picture, the true steps, Cancel; cancelled, refused, failed
 │   │       │   ├── PhoneWordSheet.tsx          (App, P483; D-1055) a word fixed by touch, above the keyboard, through the editor's own field; the nearest word to a tap
 │   │       │   ├── PhoneSays.tsx           (App, P473; §9.8) the live region, the toasts and the sign-in they open, for the phone's screens
+│   │       │   ├── PhoneShorts.tsx             (App, P505; D-1077) the list of shorts, whose "Start over" is asked about first
 │   │       │   ├── PhoneEditor.tsx         (App, P474; §8.4) the editor: the video above, two rows, the sheet with the five tabs and today's panels
 │   │       │   ├── PhoneTabs.tsx           (App, P474) the tabs on the sheet's edge
 │   │       │   ├── PhoneStyle.tsx              (App, P485, P486) the Style tab: the chosen card in sight, the surface of the track list
@@ -1614,6 +1615,7 @@ offcut/
 │   │       │   ├── phone-panels.test.ts        (App, P485 to P487) what the phone adds around the reused panels
 │   │       │   ├── phone-refusals.test.ts      (App, P490) a phone that cannot run Offcut; the used-up month
 │   │       │   ├── phone-says.test.ts          (App, P489) messages: said once, over sheets and buttons, sign-in
+│   │       │   ├── phone-shorts.test.ts        (App, P505) No keeps the list, Yes runs the website's code once
 │   │       │   ├── phone-brand.test.ts         (App, P488b) the row, its ways out, the bar's line on Free
 │   │       │   ├── phone-account.test.ts       (App, P491) every state of the account, one read, and the visit without phone screens
 │   │       │   ├── phone-broll-button.test.ts  (App, P497) every tap on "B-roll" has an answer; two quick taps are one; off during an export, with the reason
