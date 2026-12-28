@@ -194,6 +194,23 @@ The places set by hand in TE-85 (pixels of the short per pixel of the recording)
 **Result (P580, measured with this repo's code on six samples of each clip): passed, except that clip 9's captions stand on the hair, which the founder chose at CP 1.** One number was moved (825 px for a close face, D-1223) and one condition added (a movement counts when it is sure): before it, clips 1 and 6 were told of a movement that a bare or a blurred wall only seemed to make. The wide clips' hair is at row 196 or lower. **Not found:** clip 3's true movement, and two people who touch in the cutout. The turned and the HEVC recording, and the samples from the product's own cutter: P581.
 
 **P581, the same through the product's own job** (real model "Best edges", real files, a browser on this computer): clips 1 to 9 gave the same places and the same facts as the table. The turned recording: 1.25, table (its desk is cut, so it is enlarged as the plan says). The HEVC one: 1.78, today's size, nothing told.
+**P588, what the panel says** (the product, the real "Best edges", a browser on this computer; the clips derived from clips 4, 5, 6 and 8):
+
+| Clip | The panel | Tool loaded |
+|---|---|---|
+| a page of text | screen, as soon as the panel opens | no |
+| the same with the speaker in a small window | screen, as soon as the panel opens | no |
+| the speaker 8 s, then the page of text 6 s | screen, after 4.5 s of reading | no |
+| an empty sofa, moving | nobody | yes |
+| head cut off (6, cropped) | head | yes |
+| two people (5 beside a smaller 5) | two people | yes |
+| sliding (4) | still; moving camera | yes |
+| 6 and 8 joined | still; another camera | yes |
+| 640 x 360 at 250 kbit | still; low quality | yes |
+| 1, 3, 4, 6 | still; nothing | yes |
+| 2 | still; table | yes |
+| 5 | still; table, far | yes |
+| 7, 8 | still; moving camera | yes |
 
 | Read on this computer (`d1`), one run | |
 |---|---|

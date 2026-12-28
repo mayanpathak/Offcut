@@ -17,11 +17,12 @@ import { usePreviewStore } from "../../state/preview-store";
 import { useShortsStore } from "../../state/shorts-store";
 import { useSourceStore } from "../../state/source-store";
 import { applyBackground, deleteCut, drawingMs, lookAtRoom, minutesOf, spareCut } from "../../usecases/apply-background";
-import { closeStill, isSamePlace, movesAside, moveStill, placeWith, showStill, type Sliders, slidersOf, toolMegabytes } from "../../usecases/still-background";
+import { closeStill, isSamePlace, movesAside, moveStill, placeWith, showStill, type Sliders, slidersOf, toolMegabytes, refuseEarly } from "../../usecases/still-background";
 import { Button } from "../primitives/Button";
 import { Slider } from "../primitives/Slider";
 import styles from "../styles/background.module.css";
 import { BackgroundDone } from "./BackgroundDone";
+import { BackgroundNotes, refusalWords } from "./BackgroundNotes";
 import { BackgroundWalls } from "./BackgroundWalls";
 import { EmptyRoom } from "./EmptyRoom";
 
@@ -194,24 +195,40 @@ export function BackgroundPanel() {
   useEffect(() => {
     if (clipId !== undefined) {
       void lookAtRoom(clipId);
+      void refuseEarly(clipId);
     }
   }, [clipId]);
 
   if (clipId === undefined || video === undefined) {
     return null;
   }
-  const { wall, cutter, place, auto, still, step, saving, problem, saveProblem, room, applied, needsMb, unfinished } = panelOf(clipId, { panel: held });
+  const { wall, cutter, place, auto, still, step, saving, problem, saveProblem, room, applied, needsMb, unfinished, refused } = panelOf(clipId, { panel: held });
   const spare = spareCut(room);
   const ended = applied === undefined ? null : endWords(applied, needsMb);
   const runs = step !== undefined || saving !== undefined;
   const said = problem === undefined ? null : problemWords(problem);
   const why = locked ? messages.editor.availableAfterExport : wall === null ? copy.sliders.wallGone : undefined;
+  const head = (
+    <div className={styles.head}>
+      <h2 className={styles.title}>{copy.title}</h2>
+      {isFree ? <span className={styles.plan}>{copy.plan}</span> : null}
+    </div>
+  );
+  // Nothing is offered here: no wall, no picture, no "Apply" (D-1190, D-1191).
+  if (refused !== undefined) {
+    return (
+      <section className={styles.panel} aria-label={copy.title} data-testid="background-panel">
+        {head}
+        <p className={styles.hint}>{copy.line}</p>
+        <p className={styles.problem} role="status" data-testid="background-refused">
+          {refusalWords(refused)}
+        </p>
+      </section>
+    );
+  }
   return (
     <section className={styles.panel} aria-label={copy.title} data-testid="background-panel">
-      <div className={styles.head}>
-        <h2 className={styles.title}>{copy.title}</h2>
-        {isFree ? <span className={styles.plan}>{copy.plan}</span> : null}
-      </div>
+      {head}
       <p className={styles.hint}>{copy.line}</p>
       <BackgroundWalls wall={wall} disabled={locked} />
       {wall === null ? <p className={styles.hint}>{copy.sliders.wallGone}</p> : null}
@@ -220,6 +237,7 @@ export function BackgroundPanel() {
         <>
           <Picture picture={still.picture} />
           <p className={styles.hint}>{copy.stillNote}</p>
+          <BackgroundNotes facts={still.facts} />
         </>
       )}
       <div role="status">

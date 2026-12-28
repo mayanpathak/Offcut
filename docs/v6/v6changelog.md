@@ -15452,3 +15452,21 @@ The old room is one click away and so is the new one; another wall costs only th
 **Tests.** `apply-background.test.ts` 36 (12 more), `background-panel.test.ts` 40, `still-background.test.ts` 23, `preview-interact.test.ts` (one more), with those of the record, the frame and the preview: 167 pass.
 
 **Batch:** B2. Decided unattended: the buttons stand under "Apply"; "Delete the new background" is offered in the own room only, as §10.1 has it.
+
+## Entry 565 - 2026-12-28 - V6.11 P588: refused and warned
+
+A video that cannot work is refused with its reason before any wait; one that may look weak is warned about, and the person decides. D-1190, D-1191, §7.5, §10.2; D-1224 is new.
+
+- **Before the tool is loaded**: a short with two pictures side by side, or that shows a screen (D-1224). Where the face path is known already the panel says it as soon as it opens; nothing else stands there then.
+- **With the first still**: two people, a head cut off, nobody. The picture is let go, the job ends, and only the reason is shown. No other wall, cutter or slider loads the tool again for this short; another short asks anew.
+- **Not taken back**: who has seen themselves in a new room of this short, or has made one, is not refused afterwards.
+- **`BackgroundNotes.tsx`**: the warnings beside the still, the two most important and the rest under "More". First stands what the still cannot show. "You moved your captions" comes from the short's own edit and goes when they are put back.
+- **Low quality** is told by the page (`isPoor`) from the clip's record, or from the short's own part files.
+
+**Found in the browser and fixed:** an empty sofa was called "two people": two patches where no face was followed are now "nobody".
+
+**In a real browser, the real model:** nine clips made for it and the eight strangers, 17 answers, all as TE-90 expects (table in `experiments.md`). Still not found: two people whose shoulders touch, and clip 3's hand-held movement (TE-90).
+
+**Tests.** `background-notes.test.ts` (new: every row of §10.2, word for word), `still-background.test.ts` 29 (6 more), `background-panel.test.ts` 42 (2 more), `apply-background.test.ts`: all pass.
+
+**Batch:** B2. Decided unattended: D-1224 whole; a refused short shows its reason and no control.

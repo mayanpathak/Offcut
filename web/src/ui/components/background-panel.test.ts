@@ -256,6 +256,22 @@ describe("Apply", () => {
     expect(m.asked).not.toContain("apply");
   });
 
+  it("a short that is refused: the reason, and nothing to press (P588)", async () => {
+    await click("background-show");
+    await answer({ ...LOOK(), facts: ["head_cut", "desk"] });
+    expect(at("background-refused")?.textContent).toBe(backgroundNotes.headCut);
+    expect(host.querySelectorAll("button, input, canvas")).toHaveLength(0);
+    expect(m.stopped).toBe(1);
+  });
+
+  it("what may look weak stands beside the picture, and Apply is there: the person decides (P588)", async () => {
+    await click("background-show");
+    expect(at("background-notes")).toBeNull();
+    await answer({ ...LOOK(), facts: ["far"] });
+    expect(at("background-notes")?.textContent).toBe(backgroundNotes.farBack);
+    expect(at<HTMLButtonElement>("background-apply")?.disabled).toBe(false);
+  });
+
   it("on Free there is its sentence in its place", async () => {
     m.plan = "free";
     await quiet(() => root.render(createElement(BackgroundPanel, { key: "again" })));

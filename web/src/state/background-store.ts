@@ -19,6 +19,8 @@ export type { Cutter, Place, WallRef };
 export type StillStep = "reading" | { percent: number } | "cutting";
 /** The last still: `wall` is what stands in it. */
 export type Still = Omit<Look, "still" | "place"> & { picture: ImageBitmap; wall: WallRef; cutter: Cutter };
+/** Why this short gets no new background (P588; D-1190, D-1191). `split`: two pictures side by side, or a screen. */
+export type Refusal = "split" | "two_people" | "head_cut" | "nobody";
 /**
  * How "Apply" ended (P586, §6.9). `held_elsewhere`: made, but another tab has the short, which could not be opened
  * again. `no_space`: the disk ran full in the middle; `no_room` with `needsMb`: it was not begun. `wall`: its picture is gone.
@@ -41,6 +43,8 @@ export type Panel = {
   saving?: StillStep | undefined;
   problem?: BakeFailure | "wall" | undefined;
   saveProblem?: BakeFailure | undefined;
+  /** Nothing is offered for this short, whatever the wall or the cutter: the tool is not asked a second time. */
+  refused?: Refusal | undefined;
   /** What the clip's record names, as last read (P586). */
   room?: RoomRecord | undefined;
   /** The last "Apply"; gone at the next one. `needsMb`: what has to be free first. */

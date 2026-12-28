@@ -22,8 +22,11 @@ type Stood = {
   read: Promise<void> | undefined;
   saved: string;
   save: unknown;
+  outcome: string;
+  found: number[];
+  bytes: number;
 };
-const m = vi.hoisted<Stood>(() => ({ jobs: [], calls: [], record: undefined, keys: [], textTop: undefined, room: undefined, cutGone: false, gone: new Set(), read: undefined, saved: "saved", save: undefined }));
+const m = vi.hoisted<Stood>(() => ({ jobs: [], calls: [], record: undefined, keys: [], textTop: undefined, room: undefined, cutGone: false, gone: new Set(), read: undefined, saved: "saved", save: undefined, outcome: "ok", found: [], bytes: 1e9 }));
 const { jobs } = m;
 
 vi.mock("../workers/bake/bake-protocol", () => ({
@@ -62,7 +65,8 @@ vi.mock("./frame-clip", async (original) => ({
 vi.mock("./frame-unread", () => ({ unreadAsPartial: () => Promise.resolve(void m.calls.push("unread")) }));
 vi.mock("./control-preview", () => ({ pause: () => Promise.resolve(void m.calls.push("pause")) }));
 vi.mock("../persistence/clips-repo", () => ({ get: () => Promise.resolve(m.record) }));
-vi.mock("../persistence/frame-store", () => ({ read: () => Promise.resolve({ keys: m.keys, outcome: "ok", found: [] }) }));
+vi.mock("../persistence/frame-store", () => ({ read: () => Promise.resolve({ keys: m.keys, outcome: m.outcome, found: m.found }) }));
+vi.mock("../persistence/opfs", async (original) => ({ ...(await original<typeof import("../persistence/opfs")>()), size: () => Promise.resolve(m.bytes) }));
 vi.mock("../persistence/room-files", () => ({
   readRoom: () => Promise.resolve(m.room),
   wholeCut: (room: { cuts?: Record<string, unknown> } | undefined, cutter: string) => Promise.resolve(m.cutGone ? undefined : room?.cuts?.[cutter]),
@@ -111,7 +115,7 @@ async function shown(wall = SHELF): Promise<Opened> {
 beforeEach(() => {
   vi.useFakeTimers();
   jobs.length = 0;
-  Object.assign(m, { calls: [], record: { clipInfo: INFO }, keys: [], textTop: undefined, room: undefined, cutGone: false, read: undefined, saved: "saved", save: undefined });
+  Object.assign(m, { calls: [], record: { clipInfo: INFO }, keys: [], textTop: undefined, room: undefined, cutGone: false, read: undefined, saved: "saved", save: undefined, outcome: "ok", found: [], bytes: 1e9 });
   m.gone.clear();
   useBackgroundStore.setState({ panel: null });
   useClipStore.setState({ clipId: CLIP, clipInfo: INFO });
@@ -203,6 +207,133 @@ describe("the still", () => {
     await s.showStill(SHELF, "best");
     expect(panel()?.problem).toBe("failed");
     expect(jobs).toHaveLength(1);
+  });
+});
+
+describe("refused, and what may look weak (P588)", () => {
+  const key = (at: number, kind: string) => ({ at, cx: 0.5, cut: true, layout: { kind }, zone: null }) as unknown as FrameKey;
+  const refused = async (): Promise<string | undefined> => {
+    s.closeStill();
+    useBackgroundStore.setState({ panel: null });
+    void s.showStill(SHELF, "best");
+    await settle();
+    return panel()?.refused;
+  };
+
+  it("two pictures, or a screen shown whole with no face in it: before the tool is loaded", async () => {
+    m.keys = [key(0, "single"), key(4_000, "split")];
+    expect(await refused()).toBe("split");
+    expect(panel()).toMatchObject({ step: undefined, refused: "split" });
+    m.keys = [key(0, "single"), key(4_000, "fit"), key(6_000, "single")];
+    m.found = [500, 3_900, 6_000];
+    expect(await refused()).toBe("split");
+    expect(jobs).toEqual([]);
+    // The panel says it as soon as it is opened.
+    useBackgroundStore.setState({ panel: null });
+    await s.refuseEarly(CLIP);
+    expect(panel()?.refused).toBe("split");
+  });
+
+  it("a doubt refuses nobody: a face in the stretch shown whole, a face read not finished, a plain crop", async () => {
+    m.keys = [key(0, "single"), key(4_000, "fit")];
+    m.found = [500, 8_000];
+    expect(await refused()).toBeUndefined();
+    m.found = [500];
+    m.outcome = "partial";
+    expect(await refused()).toBeUndefined();
+    m.outcome = "ok";
+    m.keys = [key(0, "single")];
+    m.found = [];
+    expect(await refused()).toBeUndefined();
+    await s.refuseEarly(CLIP);
+    expect(panel()?.refused).toBeUndefined();
+    expect(jobs).toHaveLength(3);
+  });
+
+  it("what the first picture shows: it is let go, the job is over, and no wall, cutter or slider loads the tool again; another short asks anew", async () => {
+    for (const [facts, why] of [[["far", "head_cut", "two_people"], "two_people"], [["head_cut"], "head_cut"], [["nobody"], "nobody"]] as const) {
+      useBackgroundStore.setState({ panel: null });
+      jobs.length = 0;
+      m.found = [500, 1_000];
+      void s.showStill(SHELF, "best");
+      await settle();
+      const seen = picture();
+      jobs[0]?.answer({ ...look(seen), facts: [...facts] });
+      await settle();
+      expect(panel()).toMatchObject({ refused: why, step: undefined });
+      expect(panel()?.still).toBeUndefined();
+      expect(gone.get(seen)).toBe(1);
+      expect(jobs[0]?.signal.aborted).toBe(true);
+      s.chooseWall(BRIGHT);
+      await s.showStill(BRIGHT, "fast");
+      s.moveStill({ ...PLACE, cx: 900 });
+      await settle();
+      expect(jobs).toHaveLength(1);
+    }
+    useClipStore.setState({ clipId: clipOf("c2") });
+    void s.showStill(SHELF, "best");
+    await settle();
+    expect(jobs).toHaveLength(2);
+    expect(panel()?.refused).toBeUndefined();
+  });
+
+  it("two patches and no face in the whole short but a stray find: nobody; a face read not finished says nothing about that", async () => {
+    m.keys = [key(0, "single")];
+    m.found = [0];
+    const why = async (outcome: string): Promise<string | undefined> => {
+      m.outcome = outcome;
+      jobs.length = 0;
+      await refused();
+      jobs[0]?.answer({ ...look(), facts: ["two_people"] });
+      await settle();
+      return panel()?.refused;
+    };
+    expect(await why("none")).toBe("nobody");
+    expect(await why("partial")).toBe("two_people");
+    m.found = [0, 500];
+    expect(await why("ok")).toBe("two_people");
+  });
+
+  it("who has seen themselves in a new room, or has made one, is not refused afterwards", async () => {
+    const job = await shown();
+    s.closeStill();
+    void s.showStill(SHELF, "fast");
+    await settle();
+    expect(jobs.at(-1)).not.toBe(job);
+    jobs.at(-1)?.answer({ ...look(), facts: ["two_people"] });
+    await settle();
+    expect(panel()).toMatchObject({ still: { cutter: "fast", facts: ["two_people"] } });
+    expect(panel()?.refused).toBeUndefined();
+    s.closeStill();
+    m.keys = [key(0, "split")];
+    for (const room of [{ v: 1, background: {} }, { v: 1, cuts: { fast: { cutter: "fast" } } }]) {
+      m.room = room;
+      expect(await refused()).toBeUndefined();
+      await s.refuseEarly(CLIP);
+      expect(panel()?.refused).toBeUndefined();
+    }
+  });
+
+  it("a recording of few bits is added to the facts: a clip by its record, a short by its own files", async () => {
+    const small = { ...INFO, display_width: 854, display_height: 480 } as unknown as ClipInfo;
+    const facts = async (): Promise<unknown> => {
+      s.closeStill();
+      useBackgroundStore.setState({ panel: null });
+      jobs.length = 0;
+      void s.showStill(SHELF, "best");
+      await settle();
+      jobs[0]?.answer({ ...look(), facts: ["far"] });
+      await settle();
+      return panel()?.still?.facts;
+    };
+    m.record = { clipInfo: small, sourceBytes: 400_000 };
+    expect(await facts()).toEqual(["far", "blurry"]);
+    m.record = { clipInfo: small, sourceBytes: 4_000_000 };
+    expect(await facts()).toEqual(["far"]);
+    const partFiles = [{ path: "a", covers: { start: 9_000, end: 18_000 }, starts_at: 9_000 }];
+    m.record = { clipInfo: small, sourceBytes: 1e9, short: { assembly: { source_duration: 90_000, parts: [{ src: { start: 9_000, end: 18_000 }, role: "body" }] }, partFiles } };
+    m.bytes = 400_000;
+    expect(await facts()).toEqual(["far", "blurry"]);
   });
 });
 

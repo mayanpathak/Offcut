@@ -9,16 +9,17 @@ import * as clipsRepo from "../persistence/clips-repo";
 import * as frameStore from "../persistence/frame-store";
 import * as opfs from "../persistence/opfs";
 import { changeRoom, readRoom, type WallRef, wholeCut, withoutCut } from "../persistence/room-files";
-import { type Panel, panelOf, setPanel, type StillStep, useBackgroundStore } from "../state/background-store";
+import { type Panel, panelOf, type Refusal, setPanel, type StillStep, useBackgroundStore } from "../state/background-store";
 import { useClipStore } from "../state/clip-store";
 import { useExportStore } from "../state/export-store";
 import { usePreviewStore } from "../state/preview-store";
-import { type BakeFailure, type BakePart, type BakeProgress, type CutFiles, type Cutter, type LookAsk, type OpenLook, openLook, type PartSpan, type Place, type Tool, type WallAsk } from "../workers/bake/bake-protocol";
+import { type BakeFailure, type BakePart, type BakeProgress, type CutFiles, type Cutter, type Fact, type LookAsk, type OpenLook, openLook, type PartSpan, type Place, type Tool, type WallAsk } from "../workers/bake/bake-protocol";
 import { PLACE, SHORT } from "../workers/bake/look-numbers";
 import { readTop } from "../workers/render/text-top";
 import { pause } from "./control-preview";
 import { holdReadForExport, readsOf, readWholeForExport } from "./frame-clip";
 import { unreadAsPartial } from "./frame-unread";
+import { isPoor } from "./poor-recording";
 import { saveEmptyRoom } from "./save-empty-room";
 import { wallToDraw } from "./wall-intake";
 
@@ -116,6 +117,56 @@ export async function footageOf(clipId: ClipId): Promise<Footage | null> {
         return read === undefined ? [] : [{ part: read.part, atUs: (key.at - read.at + read.fromMs - read.startsAt) * 1000, key }];
       }),
   };
+}
+
+// ── What is refused (P588) ───────────────────────────────────────────────────
+
+/** Of two reasons the first is said (D-1190's order). */
+const REFUSING = ["two_people", "head_cut", "nobody"] as const;
+
+/**
+ * Whether the short shows two pictures or a screen (D-1191): a key with the layout `Split`; or, once the whole short
+ * was read, a stretch shown whole in which no face was found. That is only ever a screen (`layout.rs`); a stretch shown
+ * whole with a face in it may be a doubt, and refuses nobody.
+ */
+export function showsScreen({ keys, outcome, found }: Pick<frameStore.StoredFrame, "keys" | "outcome" | "found">): boolean {
+  return keys.some(({ at, layout }, i) => layout.kind === "split" || (layout.kind === "fit" && outcome === "ok" && !found.some((one) => one >= at && one < (keys[i + 1]?.at ?? Infinity))));
+}
+
+/** Why the first still refuses the short. Two patches where no face was followed are things, not people; one stray find (a pattern, a poster) is none. */
+function refusalOf(facts: readonly Fact[], stored: frameStore.StoredFrame | undefined): Refusal | undefined {
+  const why = REFUSING.find((one) => facts.includes(one));
+  const isFaceless = stored !== undefined && stored.outcome !== "partial" && stored.found.length <= 1 && stored.keys.every(({ zone }) => zone === null);
+  return why === "two_people" && isFaceless ? "nobody" : why;
+}
+
+/** The person has seen themselves in a new room of this short, or has made one: that is not taken back. */
+async function isAccepted(clipId: ClipId): Promise<boolean> {
+  const room = await readRoom(clipId);
+  return panelOf(clipId).still !== undefined || room?.background !== undefined || Object.keys(room?.cuts ?? {}).length > 0;
+}
+
+/** When the panel opens: what is known of the short already refuses it, before anybody presses anything. */
+export async function refuseEarly(clipId: ClipId): Promise<void> {
+  const [stored, accepted] = await Promise.all([frameStore.read(clipId), isAccepted(clipId)]).catch(() => [undefined, true] as const);
+  if (stored !== undefined && !accepted && showsScreen(stored) && useClipStore.getState().clipId === clipId) {
+    setPanel(clipId, { refused: "split" });
+  }
+}
+
+/** D-1167's limits on the short's own files. The worker cannot tell it: this is the page's rule. */
+async function isBlurry(clipId: ClipId): Promise<boolean> {
+  const record = await clipsRepo.get(clipId);
+  if (record === undefined) {
+    return false;
+  }
+  const { clipInfo, short } = record;
+  const picture = { width: clipInfo.display_width, height: clipInfo.display_height };
+  if (short === undefined) {
+    return isPoor({ ...picture, bytes: record.sourceBytes, durationMs: clipInfo.duration });
+  }
+  const bytes = await Promise.all(short.partFiles.map(({ path }) => opfs.size(path)));
+  return isPoor({ ...picture, bytes: bytes.reduce<number>((sum, one) => sum + (one ?? 0), 0), durationMs: short.partFiles.reduce((sum, { covers }) => sum + covers.end - covers.start, 0) });
 }
 
 // ── The one job ──────────────────────────────────────────────────────────────
@@ -216,7 +267,7 @@ export const blamesCut = (why: BakeFailure): boolean => why === "decode" || why 
 /** The person in front of `wall`: with the job open one more drawing, else the job from its start. The panel's state says how it goes. */
 export async function showStill(wall: WallRef, cutter: Cutter): Promise<void> {
   const { clipId, clipInfo } = useClipStore.getState();
-  if (clipId === undefined || clipInfo === undefined) {
+  if (clipId === undefined || clipInfo === undefined || panelOf(clipId).refused !== undefined) {
     return;
   }
   setPanel(clipId, { wall, cutter, problem: undefined });
@@ -235,12 +286,24 @@ export async function showStill(wall: WallRef, cutter: Cutter): Promise<void> {
     holdReadForExport(clipId);
     await unreadAsPartial(clipId);
     await readWholeForExport(clipId, signal);
-    const [ask, footage, stored, textTop, cut] = await Promise.all([wallToDraw(wall), footageOf(clipId), frameStore.read(clipId), readTop(clipId), keptCut(clipId, cutter)]);
+    const [ask, footage, stored, textTop, cut, accepted, blurry] = await Promise.all([
+      wallToDraw(wall),
+      footageOf(clipId),
+      frameStore.read(clipId),
+      readTop(clipId),
+      keptCut(clipId, cutter),
+      isAccepted(clipId),
+      isBlurry(clipId).catch(() => false),
+    ]);
     if (job !== mine) {
       return;
     }
     if (ask === null || footage === null) {
       fails(mine, { problem: ask === null ? "wall" : "failed" });
+      return;
+    }
+    if (!accepted && stored !== undefined && showsScreen(stored)) {
+      fails(mine, { refused: "split" });
       return;
     }
     setPanel(clipId, { step: "cutting" });
@@ -283,11 +346,18 @@ export async function showStill(wall: WallRef, cutter: Cutter): Promise<void> {
       fails(mine, { problem: first.failed });
       return;
     }
+    const refused = accepted ? undefined : refusalOf(first.facts, stored);
+    if (refused !== undefined) {
+      first.still.close();
+      fails(mine, { refused });
+      return;
+    }
     const { still: picture, place: found, ...rest } = first;
+    const facts: Fact[] = blurry ? [...rest.facts, "blurry"] : rest.facts;
     mine.open = open;
     mine.wall = { ref: wall, ask };
     const panel = panelOf(clipId);
-    setPanel(clipId, { step: undefined, still: { ...rest, picture, wall, cutter }, place: panel.place ?? found, auto: panel.auto ?? found });
+    setPanel(clipId, { step: undefined, still: { ...rest, facts, picture, wall, cutter }, place: panel.place ?? found, auto: panel.auto ?? found });
     rested(mine);
     // A slider or a wall may have moved while the first picture was made.
     await draw(mine, given ?? found);
