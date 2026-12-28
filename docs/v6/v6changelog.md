@@ -15403,3 +15403,21 @@ The first thing of the new background a person can see and use. In the Style tab
 **Tests.** New: `still-background.test.ts` (18), `background-panel.test.ts` (15); `bake-protocol.test.ts` (11) and `style-cards.test.ts` pass.
 
 **Batch:** B2. Decided unattended: a wall is chosen from the start (the warm shelf); the empty room's steps are folded in; the still's size.
+
+## Entry 562 - 2026-12-28 - V6.11 P585: Nothing else at the same time
+
+The frame "Apply" will stand in, built and tested before it. While a background is made, and while the short is opened again after it, nothing can change the short, nothing else that is heavy starts, no second tab harms it, and every way out ends it. D-1173, D-1178, D-1179, D-1216, D-1217, DC-95.
+
+- **`one-heavy-thing.ts`**, `heldWhile`: the last change drawn and kept, the tab's lock on the room, the face pass stopped, the preview locked and kept so, the short closed, the mark, the screen awake, the per cent in the tab's title, the question on closing the tab; the work; all of it given back; the short open again.
+- **`control-preview.ts`**: `swapSession` (one of `open`, `failed`, `held`, `another`), `keepLocked`; `reloadPreview` answers at once while a background is made; `attach` waits until it is over.
+- **`blockers.ts`**: `forBake`, and Export, import and a long source wait for a background. The words of DC-95: "Available when Offcut has finished".
+- `pipeline-steps.ts`: the next short waits for one that was left. The player's cleanup ends it.
+- `bakeRoom` runs in this frame from here on; the hooks `holdPart` and `letPart` hold a file as another tab would.
+
+**In a real browser** (the stand-in cutter, a short of a 12-minute video; the numbers are measured). From the start to the reopened short, 34 s with a busy page, the undo key, the styles, a switch, Export, "Faster" and "Back" were pressed 564 times: the edit made just before is there, nothing else changed, undo works after it. A second tab that changed the brand and opened the same short: refused as today, nothing swept. The file held by another tab at the end: the card, "Reload preview" works, nothing stays locked, the new room is there. Back then Forward, Back then another short, Back then the same, a reload in the middle: each comes back with the room it had. A second tab that imports while a dropped clip is baked: nothing left behind, no error.
+
+**Two faults of this prompt's own first version, found there and repaired.** (1) "Apply" pressed in the moment after an edit answered "busy" (6 of 30): a change that is being drawn is now waited for (0 of 32). (2) Back, then another short at once, ended in "Something went wrong" (5 of 26): the worker still opened the short that was left. The next one waits (0 of 26, twice).
+
+**Tests.** New: `one-heavy-thing.test.ts` (23). The existing ones of every file that was touched pass unedited, 969 in 74 files, and after the repairs the 8 files of the opening again (160). Not run: a word typed and an AI plan that arrives during a bake, in the browser; both go through the same queue, `settled()`, which the tests hold.
+
+**Batch:** B2. Decided unattended: none.

@@ -46,6 +46,31 @@ export type BackgroundState = { bake: Bake | null; shown: Shown | null; broken: 
 
 export const useBackgroundStore = create<BackgroundState>(() => ({ bake: null, shown: null, broken: new Set(), roomsLost: 0, panel: null }));
 
+/** The bake as it goes; `null`: it is over, and the short is open again. */
+export function setBake(bake: Bake | null): void {
+  useBackgroundStore.setState({ bake });
+}
+
+/** Ends the bake, if one runs: "Cancel", and every way out of the editor (the player's cleanup calls it). */
+export function stopBake(): void {
+  useBackgroundStore.getState().bake?.end();
+}
+
+/** Once no bake runs and the short it was made for is open again, or was left. At once when none runs. */
+export function bakeOver(): Promise<void> {
+  if (useBackgroundStore.getState().bake === null) {
+    return Promise.resolve();
+  }
+  return new Promise((resolve) => {
+    const stop = useBackgroundStore.subscribe(({ bake }) => {
+      if (bake === null) {
+        stop();
+        resolve();
+      }
+    });
+  });
+}
+
 /** Set at every opening of a clip; `null` when what it shows is not known to have a background. */
 export function show(shown: Shown | null): void {
   useBackgroundStore.setState({ shown });

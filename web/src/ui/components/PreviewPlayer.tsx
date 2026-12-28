@@ -11,6 +11,7 @@ import { useEffect, useRef, useState } from "react";
 
 import { DEV_HOOKS } from "../../config/env";
 import { messages } from "../../copy/messages";
+import { stopBake } from "../../state/background-store";
 import { programLength, useClipStore } from "../../state/clip-store";
 import { type PreviewState, usePreviewStore } from "../../state/preview-store";
 import { useUiStore } from "../../state/ui-store";
@@ -134,6 +135,8 @@ export function PreviewPlayer() {
       });
     }
     return () => {
+      // V6.11 (P585, D-1179): every way out of the editor ends a new background that is being made.
+      stopBake();
       inTurn(detach);
     };
   }, []);

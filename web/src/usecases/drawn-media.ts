@@ -8,7 +8,7 @@ import * as clipsRepo from "../persistence/clips-repo";
 import * as opfs from "../persistence/opfs";
 import { type BackgroundRecord, readRoom } from "../persistence/room-files";
 import * as entitlementRepo from "../persistence/entitlement-repo";
-import { show, useBackgroundStore } from "../state/background-store";
+import { bakeOver, show, useBackgroundStore } from "../state/background-store";
 import { type EntitlementClaims, setToken, useEntitlementStore } from "../state/entitlement-store";
 import { useShortsStore } from "../state/shorts-store";
 import { wholePart } from "../workers/render/baked";
@@ -54,8 +54,12 @@ async function isCreator(): Promise<boolean> {
   return isCreatorNow(useEntitlementStore.getState().claims);
 }
 
-/** `clipInfo`: the original's. `owed` where a background is on and the original is what opens. */
-export async function drawnMedia(clipId: ClipId, clipInfo: ClipInfo): Promise<OpenedAs> {
+/** `isAgain`: the clip of the page is opened again (a reload): the end of a bake is just that, and must not wait for itself. `clipInfo`: the original's. `owed` where a background is on and the original is what opens. */
+export async function drawnMedia(clipId: ClipId, clipInfo: ClipInfo, isAgain = false): Promise<OpenedAs> {
+  // P585 (B3-7): a bake that was left still ends: its worker holds the parts, and its short may be opening again.
+  if (!isAgain) {
+    await bakeOver();
+  }
   const background = FEATURES.new_background ? (await readRoom(clipId))?.background : undefined;
   if (background?.on !== true) {
     show({ clipId, background: null });

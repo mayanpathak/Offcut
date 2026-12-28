@@ -69,6 +69,9 @@ ALLOW=(
   'web/src/persistence/render-cache-repo.ts|^  if \(inputs\.profileKind !== "free" \|\| !\("brand" in inputs\.edit\)\) \{$'  # D-1176
   'web/src/persistence/render-cache-repo.ts|^  const edit: EditState & \{ brand\?: unknown \} = \{ \.\.\.inputs\.edit \};$'  # D-1176
   'web/vite.config.ts|^const RENDERER_FILES = \["src/wasm/pkg/render/offcut_render_bg\.wasm", "src/workers/render/export-loop\.ts", "src/workers/render/encoders\.ts", "src/workers/render/video-source\.ts"\];$'  # D-1176
+  'web/src/ui/components/ExportButton.tsx|^        \{\.\.\.\(disabled \? \{ disabledReason: blockerText\(blocker\) \} : \{\}\)\}$'  # D-1179
+  'web/src/ui/components/ExportButton.tsx|^      \{FEATURES\.finished_look \? <FasterExport clipId=\{clipId\} disabled=\{disabled\} \{\.\.\.\(disabled \? \{ disabledReason: blockerText\(blocker\) \} : \{\}\)\} /> : null\}$'  # D-1179
+  'web/src/copy/messages.ts|^    availableAfterExport: "Available when the export finishes",$'  # DC-95
 )
 
 # additive_only <file> <what the failure line calls it>: the file may differ

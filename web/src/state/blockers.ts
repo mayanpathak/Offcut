@@ -11,6 +11,10 @@ import type { ClipStatus } from "./machines/clip-machine";
 import type { ExportStatus } from "./machines/export-machine";
 import type { SourceStatus } from "./machines/source-machine";
 import { useSourceStore } from "./source-store";
+// V6.11 (P585, D-1179): a new background is being made; what one waits for.
+import { useBackgroundStore } from "./background-store";
+import { useBrollStore } from "./broll-store";
+import { useShortsStore } from "./shorts-store";
 
 // Every blocker, in the order of TS §12.5. scripts/check-copy-codes.mjs reads
 // this list: one code on a line.
@@ -32,10 +36,36 @@ const EXPORT_RUNNING: readonly ExportStatus[] = ["gating", "rendering", "muxing"
 /** V6.1 (D-416): a source job that holds the workers. Paused, transcribed or waiting for its file, it does not. */
 const SOURCE_WORKING: readonly SourceStatus[] = ["probing", "extracting_audio", "transcribing"];
 
+/** V6.11 (D-1179): from "Apply" until the short is open again. Nothing else that is heavy starts meanwhile. */
+const baking = (): boolean => useBackgroundStore.getState().bake !== null;
+
+/**
+ * V6.11 (D-1179): what a new background waits for, or `null`: the export, the batch, a video that is taken in or worked
+ * on, a B-roll on its way in. A change of the short that is being drawn is not one of them: it is over in a moment, and
+ * `heldWhile` waits for it.
+ */
+export function forBake(): "export" | "exports" | "video" | "clip" | null {
+  const batch = useShortsStore.getState().exporting?.phase;
+  if (batch !== undefined && batch !== "confirm" && batch !== "done") {
+    return "exports";
+  }
+  if (EXPORT_RUNNING.includes(useExportStore.getState().status)) {
+    return "export";
+  }
+  const clip = useClipStore.getState().status;
+  if ((clip !== "updating" && CLIP_BUSY.includes(clip)) || SOURCE_WORKING.includes(useSourceStore.getState().status)) {
+    return "video";
+  }
+  return useBrollStore.getState().waiting > 0 ? "clip" : null;
+}
+
 /** The first thing that stands in the way of importing a clip, or `null`. */
 export function forImport(): BlockerCode | null {
   if (useCapabilityStore.getState().status !== "supported") {
     return "B_UNSUPPORTED";
+  }
+  if (baking()) {
+    return "B_PIPELINE_BUSY";
   }
   if (CLIP_BUSY.includes(useClipStore.getState().status)) {
     return "B_PIPELINE_BUSY";
@@ -56,6 +86,9 @@ export function forImport(): BlockerCode | null {
 export function forSource(): BlockerCode | null {
   if (useCapabilityStore.getState().status !== "supported") {
     return "B_UNSUPPORTED";
+  }
+  if (baking()) {
+    return "B_PIPELINE_BUSY";
   }
   if (CLIP_BUSY.includes(useClipStore.getState().status) || EXPORT_RUNNING.includes(useExportStore.getState().status)) {
     return "B_PIPELINE_BUSY";
@@ -108,6 +141,9 @@ export function forExport(room?: ExportRoom): BlockerCode | null {
     return "B_EXPORT_IN_PROGRESS";
   }
   if (useClipStore.getState().status !== "ready") {
+    return "B_PIPELINE_NOT_READY";
+  }
+  if (baking()) {
     return "B_PIPELINE_NOT_READY";
   }
   if (room !== undefined) {

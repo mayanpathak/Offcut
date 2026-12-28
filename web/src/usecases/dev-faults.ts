@@ -480,13 +480,14 @@ export async function visionFrame(budgetMs: number): Promise<FramedClip | { refu
 
 // V6.11 (P569): the cutout tool on one picture, before any job of the bake is built.
 import cutout from "../config/models/cutout.json";
-import { reloadPreview } from "./control-preview";
+import { type Opened, reloadPreview } from "./control-preview";
+import { heldWhile } from "./one-heavy-thing";
 // V6.11 (P577): the record of a new background, and the finished files' facts.
 import * as roomFiles from "../persistence/room-files";
 import * as entitlementRepo from "../persistence/entitlement-repo";
 import { setToken } from "../state/entitlement-store";
 import * as shortsRepo from "../persistence/shorts-repo";
-import { useBackgroundStore } from "../state/background-store";
+import { setBake, useBackgroundStore } from "../state/background-store";
 import { useShortsStore } from "../state/shorts-store";
 import type { WallRef } from "../persistence/room-files";
 import { bakedClipInfo, bakedParts, wholePart } from "../workers/render/baked";
@@ -545,13 +546,16 @@ async function bakeParts(clipId: ClipId): Promise<BakePart[]> {
 
 type RoomRun = { result: BakeResult | { failed: BakeFailure }; ms: number; last: BakeProgress | undefined };
 
-/** One job on a clip's own files, the preview closed for it; its caller opens it again. `cancelAt`: a cancel once so many pictures of `stage` are done. */
-async function roomJob(ask: Parameters<typeof runBake>[0], o: { stage: BakeProgress["stage"]; cancelAt?: number; onCut?: (cut: CutFiles) => Promise<boolean> }): Promise<RoomRun> {
+/** One job on a clip's own files, the preview closed for it, or `isClosed` already; its caller opens it again. `cancelAt`: a cancel once so many pictures of `stage` are done. */
+async function roomJob(ask: Parameters<typeof runBake>[0], o: { stage: BakeProgress["stage"]; cancelAt?: number; signal?: AbortSignal; isClosed?: true; onCut?: (cut: CutFiles) => Promise<boolean> }): Promise<RoomRun> {
   // A preview that was just opened still draws, and would refuse the close: the original would stay locked.
   const close = () => whenFree(() => pool.render.closeSession());
   // V6.11 (P578): on a busy computer its first drawings take longer than `whenFree` waits.
-  await close().catch(close).catch(close);
+  if (o.isClosed !== true) {
+    await close().catch(close).catch(close);
+  }
   const stop = new AbortController();
+  o.signal?.addEventListener("abort", () => stop.abort());
   const began = performance.now();
   let last: BakeProgress | undefined;
   const result = await runBake(ask, {
@@ -559,6 +563,10 @@ async function roomJob(ask: Parameters<typeof runBake>[0], o: { stage: BakeProgr
     ...(o.onCut === undefined ? {} : { onCut: o.onCut }),
     onProgress: (progress) => {
       last = progress;
+      const { bake } = useBackgroundStore.getState();
+      if (bake !== null && progress.stage !== "download") {
+        setBake({ ...bake, stage: progress.stage, done: progress.done, total: progress.total });
+      }
       if (progress.stage === o.stage && progress.done >= (o.cancelAt ?? Infinity)) {
         stop.abort();
       }
@@ -578,24 +586,36 @@ type BakeRoom = { clipId: ClipId; wall: Blob; area: WallAsk["area"]; place: Plac
 
 /**
  * V6.11 (P576, P577): a new background for a clip or a short, whole: the cut that the record holds or a new one, the
- * drawing, and the record at the end. The only way to one until the panel's "Apply" (P586). `taken`: another tab
- * holds the room. `cancelAt`: a cancel once so many pictures are drawn.
+ * drawing, and the record at the end; inside `heldWhile` (P585), which opens the short again. The only way to one until
+ * the panel's "Apply" (P586). `cancelAt`: a cancel once so many pictures are drawn.
  */
-export function bakeRoom(o: BakeRoom): Promise<RoomRun | "taken"> {
-  return roomFiles.whileRoomHeld(o.clipId, async () => {
-    await roomFiles.sweepHeld(o.clipId);
-    await roomFiles.markRunning(o.clipId);
-    try {
-      return await bakeHeld(o);
-    } finally {
-      await roomFiles.sweepHeld(o.clipId);
-      await roomFiles.unmarkRunning(o.clipId);
-    }
-    // P578: opened last, once the record names what was made: a preview opened before it shows the own room.
-  }).finally(reloadPreview);
+export async function bakeRoom(o: BakeRoom): Promise<(RoomRun & { opened?: Opened }) | "busy" | "cancelled"> {
+  const run = await heldWhile(o.clipId, (signal) => bakeHeld(o, signal));
+  if (typeof run === "string") {
+    return run;
+  }
+  if (run.opened !== "held") {
+    await roomFiles.sweepRoom(o.clipId);
+  }
+  return { ...run.done, opened: run.opened };
 }
 
-async function bakeHeld({ clipId, cutter, place, light, ...o }: BakeRoom): Promise<RoomRun> {
+let part: FileSystemWritableFileStream | undefined;
+/** V6.11 (P585): holds the first file of a short as another tab would, as soon as nothing else does. Nothing is written to it. */
+export async function holdPart(clipId: ClipId): Promise<void> {
+  const [first] = await bakeParts(clipId);
+  const file = await opfs.fileHandle(first?.path ?? "", { create: false });
+  while (part === undefined) {
+    part = await file.createWritable({ keepExistingData: true }).catch(() => undefined);
+    await new Promise((resolve) => setTimeout(resolve, 5));
+  }
+}
+export async function letPart(): Promise<void> {
+  await part?.abort();
+  part = undefined;
+}
+
+async function bakeHeld({ clipId, cutter, place, light, ...o }: BakeRoom, signal: AbortSignal): Promise<RoomRun> {
   const record = await clipsRepo.get(clipId);
   if (record === undefined) {
     throw new Error("no such clip");
@@ -617,7 +637,7 @@ async function bakeHeld({ clipId, cutter, place, light, ...o }: BakeRoom): Promi
       ...(cut === undefined ? {} : { cut }),
       ...(light === undefined ? {} : { light }),
     },
-    { stage: "compose", onCut: (made) => roomFiles.changeRoom(clipId, (room) => roomFiles.withCut(room, made)), ...o },
+    { stage: "compose", signal, isClosed: true, onCut: (made) => roomFiles.changeRoom(clipId, (room) => roomFiles.withCut(room, made)), ...o },
   );
   const made = run.result;
   if ("job" in made && made.job === "apply") {

@@ -11,9 +11,9 @@ import type { Baked, Owed } from "../workers/render/baked";
 export type OpenedAs = { baked?: Baked; owed?: Owed };
 
 /** How the clip opens. Never a failure: then as today, and the store is empty. */
-export async function openedAs(clipId: ClipId, clipInfo: ClipInfo): Promise<OpenedAs> {
+export async function openedAs(clipId: ClipId, clipInfo: ClipInfo, isAgain = false): Promise<OpenedAs> {
   try {
-    return await (await import("./drawn-media")).drawnMedia(clipId, clipInfo);
+    return await (await import("./drawn-media")).drawnMedia(clipId, clipInfo, isAgain);
   } catch {
     show(null);
     return {};
@@ -26,9 +26,9 @@ function saysNothing(error: unknown): boolean {
   return detail === "NoModificationAllowedError" || detail === "Busy";
 }
 
-/** Opens the clip through `open`. A finished file that does not open is told as gone, and the clip opens once more, on its original (D-1212). */
-export async function openDrawn<T>(clipId: ClipId, clipInfo: ClipInfo, open: (as: OpenedAs) => Promise<T>): Promise<T> {
-  const as = await openedAs(clipId, clipInfo);
+/** Opens the clip through `open`. A finished file that does not open is told as gone, and the clip opens once more, on its original (D-1212). `isAgain`: a reload. */
+export async function openDrawn<T>(clipId: ClipId, clipInfo: ClipInfo, open: (as: OpenedAs) => Promise<T>, isAgain = false): Promise<T> {
+  const as = await openedAs(clipId, clipInfo, isAgain);
   try {
     return await open(as);
   } catch (error) {

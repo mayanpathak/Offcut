@@ -11,6 +11,7 @@ import { FEATURES } from "../../config/features";
 import { messages } from "../../copy/messages";
 import { LIMITS } from "../../gen/domain";
 import { useAuthStore } from "../../state/auth-store";
+import { useBackgroundStore } from "../../state/background-store";
 import { type BlockerCode, disablesExport, effectiveNow, forExport } from "../../state/blockers";
 import { useClipStore } from "../../state/clip-store";
 import { useEntitlementStore } from "../../state/entitlement-store";
@@ -83,6 +84,9 @@ export function ExportButton() {
   useEntitlementStore((state) => state.outboxFree);
   const blocker = forExport();
   const disabled = blocker !== null && disablesExport(blocker);
+  // V6.11 (P585, D-1179): while a new background is made, its own words.
+  const baking = useBackgroundStore((state) => state.bake !== null);
+  const wordsOf = (code: BlockerCode): string => (baking ? messages.editor.availableAfterExport : blockerText(code));
 
   // Signed in, here or in the tab the link opened: the dialog's work is done, and the person clicks Export again (TS C-8).
   useEffect(() => {
@@ -101,7 +105,7 @@ export function ExportButton() {
         variant="primary"
         icon={<Download />}
         disabled={disabled || clipId === undefined}
-        {...(disabled ? { disabledReason: blockerText(blocker) } : {})}
+        {...(disabled ? { disabledReason: wordsOf(blocker) } : {})}
         onClick={() => {
           if (clipId !== undefined) {
             // V6.10 (D-1129): a colour chosen a moment ago is in the file too.
@@ -112,7 +116,7 @@ export function ExportButton() {
         {messages.export.button}
       </Button>
       {/* V6.6b (QT21): the second choice, "Faster: 720p", with the finished look. */}
-      {FEATURES.finished_look ? <FasterExport clipId={clipId} disabled={disabled} {...(disabled ? { disabledReason: blockerText(blocker) } : {})} /> : null}
+      {FEATURES.finished_look ? <FasterExport clipId={clipId} disabled={disabled} {...(disabled ? { disabledReason: wordsOf(blocker) } : {})} /> : null}
       {gate === "sign_in" ? <SignInDialog onClose={closeGate} /> : null}
       {gate === "confirm_last" && clipId !== undefined ? (
         <LastExportDialog

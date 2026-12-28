@@ -17,7 +17,7 @@ export function backgroundPolicies(to, fromFile) {
     { from: fromFile("usecases", "dev-faults.ts"), allow: { to: to("workers", "bake/bake-protocol.ts") } },
     { from: fromFile("usecases", "dev-faults.ts"), allow: { to: to("workers", "bake/bake.worker.ts"), dependency: { kind: "type" } } },
     // P573: the development hook that cuts a whole clip opens the preview again after it.
-    { from: fromFile("usecases", "dev-faults.ts"), allow: { to: to("usecases", "control-preview.ts"), dependency: { specifiers: ["reloadPreview"] } } },
+    { from: fromFile("usecases", "dev-faults.ts"), allow: { to: to("usecases", "control-preview.ts"), dependency: { specifiers: ["Opened", "reloadPreview"] } } },
     { from: fromFile("usecases", "dev-faults.ts"), allow: { to: to("workers", "render/baked.ts"), dependency: { specifiers: ["bakedClipInfo", "bakedParts", "wholePart"] } } },
     // P577 (§6.4): the record of a new background holds what the bake worker answers: its types only.
     { from: fromFile("persistence", "room-files.ts", "room-files.test.ts"), allow: { to: to("workers", "bake/bake-protocol.ts"), dependency: { kind: "type" } } },
@@ -40,6 +40,16 @@ export function backgroundPolicies(to, fromFile) {
     },
     { from: [fromFile("usecases", "still-background.test.ts"), fromFile("ui", "components/background-panel.test.ts")], allow: { to: to("workers", "bake/bake-protocol.ts"), dependency: { kind: "type" } } },
     { from: fromFile("state", "background-store.ts"), allow: [{ to: to("persistence", "room-files.ts"), dependency: { kind: "type" } }, { to: to("workers", "bake/bake-protocol.ts"), dependency: { kind: "type" } }] },
+    // P585 (D-1173): what a new background is made in: the preview's lock and swap, the last change of the short, the brand's.
+    {
+      from: fromFile("usecases", "one-heavy-thing.ts", "one-heavy-thing.test.ts"),
+      allow: [
+        { to: to("usecases", "control-preview.ts"), dependency: { specifiers: ["Opened", "keepLocked", "lockForExport", "swapSession", "unlockAfterExport"] } },
+        { to: to("usecases", "review-update.ts"), dependency: { specifiers: ["settled"] } },
+        { to: to("usecases", "apply-brand.ts") },
+      ],
+    },
+    { from: fromFile("usecases", "dev-faults.ts"), allow: { to: to("usecases", "one-heavy-thing.ts") } },
     // P583 (D-1195): the empty room is one job of the bake worker.
     { from: fromFile("usecases", "save-empty-room.ts"), allow: { to: to("workers", "bake/bake-protocol.ts") } },
     // P578 (§6.5): what a session opens: the two doors, the file that is loaded when it is needed, the finished files' facts.

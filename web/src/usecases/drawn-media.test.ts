@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ClipId, ClipInfo, EditState } from "../gen/domain";
 import { cacheKey, type CacheInputs, canonicalJson } from "../persistence/render-cache-repo";
 import type { BackgroundRecord } from "../persistence/room-files";
-import { backgroundedEdit, broke, undecoded, useBackgroundStore } from "../state/background-store";
+import { backgroundedEdit, broke, setBake, undecoded, useBackgroundStore } from "../state/background-store";
 import { setToken, useEntitlementStore } from "../state/entitlement-store";
 import { useShortsStore } from "../state/shorts-store";
 
@@ -239,5 +239,21 @@ describe("the export's key (D-1176)", () => {
     useBackgroundStore.setState({ shown: null });
     expect([backgroundedEdit(EDIT), drawnEdit(EDIT)].map((edit) => edit === EDIT)).toEqual([true, true]);
     expect(canonicalJson(inputs("creator"))).not.toContain("background");
+  });
+});
+
+// P585 (B3-7): the worker of a bake that was left still holds the parts for a moment.
+describe("while a new background is made", () => {
+  it("a clip that is opened waits until that is over; the short of the bake itself, opened again, does not", async () => {
+    setBake({ clipId: CLIP, stage: "cut", done: 0, total: 0, end: () => undefined });
+    let opened = false;
+    const waits = drawnMedia(clipOf("another"), INFO).then(() => {
+      opened = true;
+    });
+    await expect(drawnMedia(CLIP, INFO, true)).resolves.toBeDefined();
+    expect(opened).toBe(false);
+    setBake(null);
+    await waits;
+    expect(opened).toBe(true);
   });
 });

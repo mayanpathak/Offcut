@@ -194,7 +194,7 @@ export const messages = {
     undo: "Undo", redo: "Redo",
     // The toast after an undo or a redo (D-184), with the other one as its action.
     undone: "Change undone.", redone: "Change redone.",
-    availableAfterExport: "Available when the export finishes",
+    availableAfterExport: "Available when Offcut has finished",
     // A tab of its own, so that the clip in this one stays open (v6implementation §13).
     account: "Account", newTab: "(opens in a new tab)",
   },

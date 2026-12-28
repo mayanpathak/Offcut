@@ -45,6 +45,7 @@ import { choosePlan, startPlan, storedPlanOnly } from "./choose-plan";
 import { type Framing, startFraming } from "./frame-clip";
 // V6.11 (P578): what the session opens.
 import { type OpenedAs, openDrawn } from "./opened-as";
+import { bakeOver, useBackgroundStore } from "../state/background-store";
 import { holdVoice, programOn, voiceOf } from "./voice-program";
 // V6.6b (D-673): the edit as this build draws it.
 import { drawnEdit, effectiveLook } from "./look-defaults";
@@ -231,6 +232,10 @@ export async function processPrepared(
   signal: AbortSignal,
   o: PreparedOptions = {},
 ): Promise<void> {
+  // V6.11 (P585, B3-7): a new background that was left still opens its own short again, in the worker this one needs.
+  if (useBackgroundStore.getState().bake !== null) {
+    await bakeOver();
+  }
   // V6.5 (D-641, §11): the clip's vision pass starts first and runs beside
   // everything below; nothing waits for it. With `vision` off it is a pass
   // that is over, with nothing, and this is the run of before.
