@@ -38,6 +38,8 @@ export function BackgroundDone({ disabled }: { disabled: boolean }) {
     </Button>
   );
   const isGone = shown?.owed === "gone";
+  // Opened while the token had run out: the own room is on the screen, and the new one is one press away.
+  const isKept = shown?.owed === "plan";
   const { on } = room.background;
   const remove = act(copy.removeSized(Math.max(Math.round(roomBytes(room) / 1e6), 1)), deleteBackground, "background-delete");
   // The plan has ended (P590, AC-31): the own room is what there is, the new one is kept and comes back with Creator. Only its space can be had back.
@@ -48,15 +50,15 @@ export function BackgroundDone({ disabled }: { disabled: boolean }) {
       </div>
     );
   }
-  const said = !on ? copy.ownRoomBack : isGone ? backgroundFailed.gone : applied === "done" ? copy.done : null;
+  const said = !on || isKept ? copy.ownRoomBack : isGone ? backgroundFailed.gone : applied === "done" ? copy.done : null;
   return (
     <div className={styles.done} data-testid="background-done">
       <p className={on && isGone ? styles.problem : styles.hint} role="status">
         {said}
       </p>
       <div className={styles.row}>
-        {on ? act(copy.ownRoom, ownRoom, "background-own-room") : act(copy.useNew, newRoomAgain, "background-use-new")}
-        {on ? act(copy.change, changeIt, "background-change") : remove}
+        {on && !isKept ? act(copy.ownRoom, ownRoom, "background-own-room") : act(copy.useNew, newRoomAgain, "background-use-new")}
+        {on && !isKept ? act(copy.change, changeIt, "background-change") : remove}
       </div>
     </div>
   );

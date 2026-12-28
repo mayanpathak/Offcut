@@ -398,6 +398,18 @@ describe("after it was made", () => {
     await quiet(() => useBackgroundStore.setState({ shown: null }));
   });
 
+  it("opened while the token had run out: the own room is what is there, and it is not called done (P595)", async () => {
+    await quiet(() => {
+      setPanel(CLIP, { room: room(true), applied: "done" });
+      useBackgroundStore.setState({ shown: { clipId: CLIP, background: { id: "00112233445566ff" }, owed: "plan" } });
+    });
+    expect(said()).toBe(backgroundDone.ownRoomBack);
+    expect(at("background-own-room")).toBeNull();
+    await click("background-use-new");
+    expect(m.asked.at(-1)).toBe("new room");
+    await quiet(() => useBackgroundStore.setState({ shown: null }));
+  });
+
   it("its wall was removed: the panel asks for a picture", async () => {
     await quiet(() => setPanel(CLIP, { room: room(true), wall: null }));
     expect(words()).toContain(copy.sliders.wallGone);

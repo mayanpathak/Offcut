@@ -271,7 +271,7 @@ async function make(wish: Wish, signal: AbortSignal): Promise<ApplyEnd> {
     },
   );
   if ("failed" in result) {
-    if (cut !== undefined && blamesCut(result.failed)) {
+    if (cut !== undefined && blamesCut(result.failed, cut)) {
       await dropCut(clipId, cutter);
     }
     if (result.failed !== "no_room") {

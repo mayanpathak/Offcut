@@ -26,6 +26,7 @@ export function backgroundPolicies(to, fromFile) {
     { from: fromFile("usecases", "wall-intake.ts"), allow: { to: to("workers", "bake/bake-protocol.ts"), dependency: { kind: "type" } } },
     // P584 (§6.9): the still picture: the player paused, the face read whole as an export reads it (D-1215), the empty room, the wall; the bake worker and its numbers.
     { from: fromFile("usecases", "still-background.ts", "still-background.test.ts"), allow: { to: to("usecases", "control-preview.ts"), dependency: { specifiers: ["pause"] } } },
+    { from: fromFile("usecases", "still-background.ts"), allow: { to: to("usecases", "review-update.ts"), dependency: { specifiers: ["settled", "undoFailedChange"] } } },
     { from: fromFile("usecases", "still-background.ts"), allow: { to: to("usecases", "frame-clip.ts"), dependency: { specifiers: ["holdReadForExport", "readsOf", "readWholeForExport"] } } },
     {
       from: fromFile("usecases", "still-background.ts"),

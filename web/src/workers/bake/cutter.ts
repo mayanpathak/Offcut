@@ -163,7 +163,7 @@ export async function openCutter(
     };
     try {
       return await Promise.race([
-        work(),
+        onItsWay(work()),
         new Promise<never>((_, reject) => {
           timer = setTimeout(() => {
             late = true;
@@ -209,4 +209,43 @@ export async function openCutter(
       letGo();
     },
   };
+}
+
+// V6.11 (P595; §6.1, A-18): a graphics device that is still on its way when its job ends. The browser cannot be told to
+// stop making one, so whoever asked for it lets it go when it comes, and the worker is ended only after that: one that
+// is never let go of makes later ones wait.
+
+/** How long an ending waits for one that is still being made. Under the page's own patience (`CANCEL_WAIT_MS`). */
+export const CHIP_WAIT_MS = 3_000;
+
+const coming = new Set<Promise<unknown>>();
+
+/** `making` holds a device from its start to its end, or lets go of it by itself. It is handed on as it is. */
+export function onItsWay<T>(making: Promise<T>): Promise<T> {
+  const here = (): void => void coming.delete(making);
+  coming.add(making);
+  making.then(here, here);
+  return making;
+}
+
+/** `opening`, unless `within` gives up first: then it is closed as soon as it is there. */
+export async function openWithin<T extends { close: () => void }>(within: (work: Promise<T>) => Promise<T>, opening: Promise<T>): Promise<T> {
+  try {
+    return await within(opening);
+  } catch (thrown) {
+    void onItsWay(opening.then((one) => one.close())).catch(() => undefined);
+    throw thrown;
+  }
+}
+
+/** Resolves when none is on its way any more, or after `CHIP_WAIT_MS`. */
+export async function noneComing(): Promise<void> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  await Promise.race([
+    Promise.allSettled([...coming]),
+    new Promise<void>((resolve) => {
+      timer = setTimeout(resolve, CHIP_WAIT_MS);
+    }),
+  ]);
+  clearTimeout(timer);
 }

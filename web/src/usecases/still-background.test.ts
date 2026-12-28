@@ -62,6 +62,7 @@ vi.mock("./frame-clip", async (original) => ({
     return m.read ?? Promise.resolve();
   },
 }));
+vi.mock("./review-update", () => ({ settled: () => Promise.resolve(void m.calls.push("settled")), undoFailedChange: () => Promise.resolve(void m.calls.push("scene again")) }));
 vi.mock("./frame-unread", () => ({ unreadAsPartial: () => Promise.resolve(void m.calls.push("unread")) }));
 vi.mock("./control-preview", () => ({ pause: () => Promise.resolve(void m.calls.push("pause")) }));
 vi.mock("../persistence/clips-repo", () => ({ get: () => Promise.resolve(m.record) }));
@@ -136,7 +137,7 @@ describe("the still", () => {
     });
     void s.showStill(SHELF, "best");
     await settle();
-    expect(m.calls).toEqual(["pause", "hold", "unread", "whole"]);
+    expect(m.calls).toEqual(["pause", "hold", "unread", "settled", "whole"]);
     expect(panel()?.step).toBe("reading");
     expect(jobs).toEqual([]);
     read();
@@ -207,6 +208,46 @@ describe("the still", () => {
     await s.showStill(SHELF, "best");
     expect(panel()?.problem).toBe("failed");
     expect(jobs).toHaveLength(1);
+  });
+});
+
+describe("a change of the short beside it (P595)", () => {
+  /** "Show me", held where the face is read whole. */
+  async function reading(): Promise<() => void> {
+    let read: () => void = () => undefined;
+    m.read = new Promise((resolve) => {
+      read = resolve;
+    });
+    void s.showStill(SHELF, "best");
+    await settle();
+    return () => read();
+  }
+  const edited = (): void => useClipStore.setState({ edit: { ...useClipStore.getState().edit } });
+
+  it("made while the face is read whole: the scene is set once more, from what the short holds; without one it is not", async () => {
+    const read = await reading();
+    // The last change is waited for before the read.
+    expect(m.calls.indexOf("settled")).toBeLessThan(m.calls.indexOf("whole"));
+    edited();
+    read();
+    await settle();
+    expect(m.calls).toContain("scene again");
+    expect(jobs).toHaveLength(1);
+    s.closeStill();
+    m.calls = [];
+    m.read = undefined;
+    void s.showStill(SHELF, "best");
+    await settle();
+    expect(m.calls).not.toContain("scene again");
+  });
+
+  it("an export has begun meanwhile: its scene is left alone", async () => {
+    const read = await reading();
+    edited();
+    usePreviewStore.setState({ status: "locked" });
+    read();
+    await settle();
+    expect(m.calls).not.toContain("scene again");
   });
 });
 
@@ -338,8 +379,11 @@ describe("refused, and what may look weak (P588)", () => {
 });
 
 describe("a kept cut (P587)", () => {
+  let n = 0;
   beforeEach(() => {
-    m.room = { v: 1, cuts: { best: { cutter: "best" } } };
+    // Another file for each test: what was doubted once is remembered.
+    n += 1;
+    m.room = { v: 1, cuts: { best: { cutter: "best", parts: [{ matte: `m${String(n)}` }] } } };
   });
 
   it("its files are gone: it leaves the record, and the tool is asked", async () => {
@@ -350,7 +394,7 @@ describe("a kept cut (P587)", () => {
     expect(m.calls).toContain("cut best dropped");
   });
 
-  it.each<[BakeFailure, boolean]>([["decode", true], ["failed", true], ["gpu_lost", false]])("the still with it ends with %s: it leaves the record %s, so that the next one does without", async (why, isDropped) => {
+  it.each<[BakeFailure, boolean]>([["decode", true], ["failed", false], ["gpu_lost", false]])("the still with it ends with %s: it leaves the record %s, so that the next one does without", async (why, isDropped) => {
     void s.showStill(SHELF, "best");
     await settle();
     expect(jobs[0]?.ask.cut).toBeDefined();
@@ -358,6 +402,16 @@ describe("a kept cut (P587)", () => {
     await settle();
     expect(panel()?.problem).toBe(why);
     expect(m.calls.includes("cut best dropped")).toBe(isDropped);
+  });
+
+  it("something failed: the cut may be blameless and is tried once more; the second time it goes (P595)", async () => {
+    for (const times of [0, 1, 1]) {
+      void s.showStill(SHELF, "best");
+      await settle();
+      jobs.at(-1)?.answer({ failed: "failed" });
+      await settle();
+      expect(m.calls.filter((call) => call === "cut best dropped")).toHaveLength(times);
+    }
   });
 
   it("with the place of a room that is there: the automatic one is asked for first, then this one is drawn", async () => {
@@ -410,6 +464,25 @@ describe("the sliders", () => {
     expect(job.wishes[1]?.wall).toBe(job.wishes[0]?.wall);
     expect(panel()?.still?.wall).toEqual(BRIGHT);
     expect(jobs).toHaveLength(1);
+  });
+
+  it("the other way was chosen: a slider and a wall draw with the tool that is there, and the choice stays (P595)", async () => {
+    const job = await shown();
+    setPanel(CLIP, { cutter: "fast" });
+    s.moveStill({ ...PLACE, cx: 900 });
+    await settle();
+    s.chooseWall(BRIGHT);
+    job.wishes[0]?.resolve(picture());
+    await settle();
+    expect(jobs).toHaveLength(1);
+    expect(job.wishes).toHaveLength(2);
+    expect(panel()).toMatchObject({ cutter: "fast", still: { cutter: "best" } });
+    // Closed: it starts again with the same tool.
+    s.closeStill();
+    s.moveStill({ ...PLACE, cx: 880 });
+    await settle();
+    expect(jobs.map(({ ask }) => ask.cutter)).toEqual(["best", "best"]);
+    expect(panel()?.cutter).toBe("fast");
   });
 
   it("without a still a wall is only chosen; chosen while the first picture is made, it is drawn after it", async () => {

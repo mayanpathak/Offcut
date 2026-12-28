@@ -43,7 +43,7 @@ async function closeSession(): Promise<void> {
   await close().catch(close).catch(close);
 }
 
-/** What stands while `work` runs: the mark of a running bake, the screen awake, the question on closing the tab, the per cent in its title. */
+/** What stands while `work` runs: the mark of a running bake (another room put on the short is none: nothing of it can be left unfinished), the screen awake, the question on closing the tab, the per cent in its title. */
 async function guarded<T>(clipId: ClipId, work: () => Promise<T>): Promise<T> {
   const { title } = document;
   const ask = (event: BeforeUnloadEvent): void => event.preventDefault();
@@ -58,7 +58,9 @@ async function guarded<T>(clipId: ClipId, work: () => Promise<T>): Promise<T> {
     // D-1217. Nobody waits for the answer, and it changes nothing.
     void navigator.storage.persist().catch(() => undefined);
     await sweepHeld(clipId);
-    await markRunning(clipId);
+    if (useBackgroundStore.getState().bake?.stage !== "swap") {
+      await markRunning(clipId);
+    }
     return await work();
   } finally {
     untitled();
@@ -91,6 +93,8 @@ async function closedFor<T>(clipId: ClipId, work: (signal: AbortSignal) => Promi
 async function held<T>(clipId: ClipId, work: (signal: AbortSignal) => Promise<T>, signal: AbortSignal): Promise<Held<T>> {
   // The face-finding pass reads the same files; it goes on at the next opening.
   await pool.cancel("vision");
+  // Changes made since: one that still stood in the line when the lock comes would not be taken (P595).
+  await settled();
   await lockForExport();
   const letGo = keepLocked();
   try {

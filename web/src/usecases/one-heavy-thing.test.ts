@@ -204,10 +204,20 @@ describe("a new background is made", () => {
     };
     await heldWhile(CLIP, () => Promise.resolve());
     const at = (what: string) => m.asked.indexOf(what);
-    expect(waits).toBe(4);
+    expect(waits).toBe(5);
+    // Once more when the face pass is stopped: what came into the line since is drawn, not dropped (P595).
+    expect(m.asked.indexOf("settled paused", at("cancel vision"))).toBeGreaterThan(at("cancel vision"));
     expect(m.asked.indexOf("settled locked")).toBeLessThan(at("close"));
     expect(m.asked.lastIndexOf("settled locked")).toBeGreaterThan(at("unmark"));
     expect(m.asked.lastIndexOf("settled locked")).toBeLessThan(at("restart"));
+  });
+});
+
+describe("another room put on the short", () => {
+  it("leaves no mark of a run: a page closed in the middle says nothing of an unfinished background (P595)", async () => {
+    await heldWhile(CLIP, () => Promise.resolve(), "swap");
+    expect(m.asked).toContain("sweep");
+    expect(m.asked).not.toContain("mark");
   });
 });
 

@@ -5,7 +5,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { BakeFailure, Tool } from "./bake-protocol";
-import { type Build, FIRST_CUT_MS, type From, type Net, openCutter, Trouble } from "./cutter";
+import { type Build, CHIP_WAIT_MS, FIRST_CUT_MS, type From, type Net, openCutter, openWithin, Trouble } from "./cutter";
 import { FIGURE, figureBox } from "./fake-cutter";
 
 const FILE = new Uint8Array([1, 2, 3, 4, 5, 6, 7, 8]);
@@ -198,6 +198,27 @@ describe("the first cut's 20 seconds (D-1182)", () => {
     expect(one.destroyed).toBe(1);
   });
 
+  it("the job is over while the model is built: the ending waits, and the device is back before it (P595)", async () => {
+    const one = net();
+    let ready: (n: Net) => void = () => undefined;
+    // A worker of its own: the tests before this one left models that are never ready.
+    vi.resetModules();
+    const { openCutter: openOne } = await import("./cutter");
+    const { noneComing } = await import("./cutter");
+    const { from: f } = from({ build: () => new Promise((resolve) => (ready = resolve)) });
+    const cutter = await openOne(TOOL, "best", { signal: new AbortController().signal, from: f });
+    const cut = cutter.cut(FRAME, WIDE).then(String, (thrown: Trouble) => thrown.why);
+    await vi.advanceTimersByTimeAsync(0);
+    cutter.close();
+    let isOver = false;
+    void noneComing().then(() => (isOver = true));
+    await vi.advanceTimersByTimeAsync(1_000);
+    expect([isOver, one.destroyed]).toEqual([false, 0]);
+    ready(one);
+    await vi.advanceTimersByTimeAsync(1);
+    expect([isOver, one.destroyed, await cut]).toEqual([true, 1, "cancelled"]);
+  });
+
   it("the limit is the first cut's alone, and no timer stays", async () => {
     const one = net();
     const cutter = await open(from({ nets: [one] }).from);
@@ -236,5 +257,61 @@ describe("the stand-in finds the drawn figure", () => {
     expect(figureBox(picture, w, h)).toEqual({ x0: 0.3, y0: 0.2, x1: 0.7, y1: 1 });
     for (let y = 5; y < 20; y += 1) for (let x = 2; x < 6; x += 1) picture.set([FIGURE.r - 9, FIGURE.g + 12, FIGURE.b - 20, 255], (y * w + x) * 4);
     expect(figureBox(picture, w, h)).toEqual({ x0: 0.2, y0: 0.25, x1: 0.6, y1: 1 });
+  });
+});
+
+/** A promise and its ends. */
+function gate<T>() {
+  let end: (value: T) => void = () => undefined;
+  const wait = new Promise<T>((resolve) => {
+    end = resolve;
+  });
+  return { wait, end: (value: T) => end(value) };
+}
+
+describe("a device on its way", () => {
+  beforeEach(() => void vi.useFakeTimers());
+  afterEach(() => void vi.useRealTimers());
+
+  it("an ending waits for it, and not longer than it may", async () => {
+    // A module of its own: the tests above left models that are never ready.
+    vi.resetModules();
+    const { noneComing, onItsWay } = await import("./cutter");
+    const one = gate<string>();
+    void onItsWay(one.wait);
+    let over = false;
+    void noneComing().then(() => (over = true));
+    await vi.advanceTimersByTimeAsync(100);
+    expect(over).toBe(false);
+    one.end("here");
+    await vi.advanceTimersByTimeAsync(0);
+    expect([over, vi.getTimerCount()]).toEqual([true, 0]);
+
+    void onItsWay(new Promise(() => undefined));
+    over = false;
+    void noneComing().then(() => (over = true));
+    await vi.advanceTimersByTimeAsync(CHIP_WAIT_MS - 1);
+    expect(over).toBe(false);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(over).toBe(true);
+  });
+
+  it("given up on: it is closed when it comes, once; one that never could be made is no fault", async () => {
+    const close = vi.fn();
+    const one = gate<{ close: () => void }>();
+    const stopped = () => Promise.reject(new Error("cancelled"));
+    await expect(openWithin(stopped, one.wait)).rejects.toThrow("cancelled");
+    expect(close).not.toHaveBeenCalled();
+    one.end({ close });
+    await vi.advanceTimersByTimeAsync(0);
+    expect(close).toHaveBeenCalledTimes(1);
+    await expect(openWithin(stopped, Promise.reject(new Error("no chip")))).rejects.toThrow("cancelled");
+  });
+
+  it("in time it is handed on, open", async () => {
+    const close = vi.fn();
+    const one = { close };
+    expect(await openWithin((work) => work, Promise.resolve(one))).toBe(one);
+    expect(close).not.toHaveBeenCalled();
   });
 });

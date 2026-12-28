@@ -276,7 +276,8 @@ describe("reading a part", () => {
   it("at 60 a second the ones not taken are closed at once", async () => {
     const { part, log } = open(samplesAt(evenTimes(60, 240)));
     expect(await readAll(part)).toHaveLength(120);
-    expect(log.frames).toHaveLength(240);
+    // The last one is not taken, and nobody waits for it.
+    expect(log.frames.length).toBeGreaterThanOrEqual(239);
     expect(log.frames.every((f) => f.closed === 1)).toBe(true);
   });
 
@@ -285,6 +286,17 @@ describe("reading a part", () => {
     expect(got).toHaveLength(120);
     expect(got.map((p) => p.writeUs)).toEqual(got.map((_, i) => Math.round(i * STEP)));
     expect(got.every((p) => p.frame.timestamp === p.atUs)).toBe(true);
+  });
+
+  it("a few pictures of a long file: with the last of them it is over, and the rest is not decoded (P595)", async () => {
+    const samples = samplesAt(evenTimes(25, 2_000));
+    const made = fakePart(samples);
+    const run = framesTaken(tableOf(samples)).slice(10, 14);
+    const part = openPart(made.core, made.file, PART, made.from, WAITING_MAX, () => run);
+    expect((await readAll(part)).map((p) => p.n)).toEqual([0, 1, 2, 3]);
+    expect(made.log.fed.length).toBeLessThan(60);
+    part.close();
+    expect(made.log.frames.every((f) => f.closed === 1)).toBe(true);
   });
 
   it("never more than three wait, and nothing is fed while they do", async () => {

@@ -8,7 +8,7 @@ import { loadCore } from "../../wasm/load-core";
 import { applyJob } from "./apply-job";
 import type { BakeAnswer, BakeAsk, BakeFailure, BakeResult, BakeSay, Cutter, Look, Tool } from "./bake-protocol";
 import { cutShort, holdOriginals } from "./cut-short";
-import { type OpenCutter, openCutter, Trouble } from "./cutter";
+import { noneComing, type OpenCutter, openCutter, Trouble } from "./cutter";
 import { emptyRoomJob } from "./empty-room";
 import { type OpenedLook, openLookJob } from "./look-job";
 
@@ -136,7 +136,11 @@ function whyOf(thrown: unknown): BakeFailure {
 }
 
 scope.addEventListener("message", ({ data }) => {
-  const failed = (thrown: unknown): void => scope.postMessage({ type: "failed", why: whyOf(thrown) });
+  // The page ends this worker at the answer: a graphics device that is still being made is let go of first (§6.1).
+  const failed = (thrown: unknown): void => {
+    const why = whyOf(thrown);
+    void noneComing().then(() => scope.postMessage({ type: "failed", why }));
+  };
   if (data.type === "ask") {
     void run(data.ask).then((result) => {
       if ("job" in result) {
@@ -148,7 +152,10 @@ scope.addEventListener("message", ({ data }) => {
   } else if (data.type === "cutKept") {
     kept(data.kept);
   } else if (data.type === "again") {
-    opened?.again(data).then((still) => scope.postMessage({ type: "still", still }, [still]), failed);
+    opened?.again(data).then((still) => scope.postMessage({ type: "still", still }, [still]), (thrown: unknown) => {
+      opened?.close();
+      failed(thrown);
+    });
   } else if (data.type === "cancel") {
     stop.abort();
     // A job that runs ends by itself; a look that was answered is only open.

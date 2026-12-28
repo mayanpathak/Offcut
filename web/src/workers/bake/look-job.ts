@@ -11,7 +11,7 @@ import { type From as ComposeFrom, matteOf, own as ownCompose, SAMPLES, taking }
 import type { Compositor } from "./compositor";
 import { cutFrames, type Watch, watch } from "./cut-frames";
 import { matteSize, smallSize, takenOf } from "./cut-short";
-import { type OpenCutter, Trouble } from "./cutter";
+import { type OpenCutter, openWithin, Trouble } from "./cutter";
 import { findFacts, isAgainst } from "./facts";
 import { BAKED, oldLight, recordingUnder } from "./look-numbers";
 import { findPlace, middleOf, rowWidths, seenBits, type SmallCutout } from "./place";
@@ -264,7 +264,7 @@ export async function openLookJob(
       }
     });
 
-    const on = (compositor = await within(from.openCompositor(BAKED)));
+    const on = (compositor = await openWithin(within, from.openCompositor(BAKED)));
     const setWall = async ({ picture, area }: WallAsk): Promise<void> => {
       const bitmap = await within(from.bitmap(picture));
       on.setWall(bitmap, area, light);

@@ -15656,3 +15656,30 @@ In brackets: what the bake added to the page's memory. **Not run:** the wide one
 **My mistakes, corrected.** The first four 90 s runs measured nothing: the clips were 0.12 s over Offcut's 90 s. The first "hidden" run was not hidden: the test tool keeps every tab visible; a second try in a plain Chrome did not get past the captions while other tests ran beside it. The third worked: the tab really hidden (2,954 of 3,010 lines of the page's own log), the bake ended by itself with all 1,502 frames. So "You can use other tabs." would be true on this computer. It is not added now, after the last build was proven: the page still says "Keep this tab open.", and the sentence is offered for the next change of these words.
 
 **Batch:** B3. Decided unattended: three rounds instead of five for the exports, at the founder's wish for a shorter batch (the first line holds with room to spare).
+
+## Entry 572 - 2026-12-28 - V6.11 P595: The audit of this half, the browser specs
+
+A fresh reader, who saw none of the build, read the whole difference against the plan; the background's behaviour is held by two specs. INV-34, INV-35, §15.2, §15.4, §15.7.
+
+**The five questions first.** A Free export can not carry a baked picture; no original can be written; with the flags off nothing reads `room`. An edit could be lost at the lock (finding 5) and a graphics device kept (finding 3): both below.
+
+| # | Severity | Found | Ended |
+|---|---|---|---|
+| 1 | medium | Each of the still's six samples decoded the rest of the file | `read-part.ts` ends when the pictures asked for were given |
+| 2 | medium | An edit made while "Show me" set its fact could leave the older picture on the player | the scene is set once more after the change; a failed change is taken back |
+| 3 | small | A graphics device still being made when its job ends was kept | `noneComing` in `bake/cutter.ts`: the worker answers only after it is let go of |
+| 4 | small | Deleting the account can leave a short's `room/` that another tab holds | **left:** the videos themselves stay on the computer too; gone at the next opening |
+| 5 | small | A second quick edit is dropped as the lock comes | one more wait before the lock; **the rest left:** today's export has the same gap |
+| 6 | small | One failure for any reason threw a good cut away | a cut is dropped only at the second failure |
+| 7 | small | "Done" although the own room shows after a plan ended | it says so, and offers the new one again |
+| 8 | small | "Not finished" after an ordinary change of files; a slider loaded the other tool unasked | both fixed |
+| 9 | small | An export that waits over 20 s for another tab ends without a sentence | **left, listed** |
+
+None is open above "small". Not reached by the reader: `repair.ts`, the look's shader, the tests' own quality, the keyboard and the screen reader.
+
+- **`background.spec.ts`** (new; project `media-room`, `dist-room`, a stand-in cutter, a drawn figure, no face): one video from the panel to the file, with the other wall that needs no second cut, Cancel and a file that is gone; **a Free export of a baked short is the own room**; the colour chart; the title, cards, stock clips, the end card, Regenerate and a cut put back on a baked short; a short of a long video with Back, a second tab and a reload.
+- **`background-off.spec.ts`** (new; project `media-room-off`, `dist-brand`): no word of the background, no file of it asked for, nothing kept.
+
+**Tests.** `background.spec.ts` whole on a new `dist-room`: 5 of 5 pass (four in one run; the fifth, a minute of recording, needed 6 minutes instead of 3 beside other work and passed in a run of its own). Its first runs found faults of the spec itself and none of the product: a field read that does not exist; a 40 MB file asked for in one answer; two chart fields on the edge of the figure (moved inside, the tolerance unchanged); and the panel refused the chart as a screen, rightly, so that case now runs without the face pass. `background-off.spec.ts` on `dist-brand`: 1 passed. Unit tests: `src/workers/bake` and the five page files, 410 pass.
+
+**Batch:** B3. Decided unattended: a cut is dropped at the second failure, not the first (reversible).

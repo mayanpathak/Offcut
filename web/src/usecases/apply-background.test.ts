@@ -333,7 +333,7 @@ describe("a kept cut that is not whole any more", () => {
     await end;
   });
 
-  it.each<[BakeFailure, boolean]>([["decode", false], ["failed", false], ["gpu_lost", true], ["encode", true]])("it was there, and the drawing ended with %s: kept %s", async (why, isKept) => {
+  it.each<[BakeFailure, boolean]>([["decode", false], ["failed", true], ["gpu_lost", true], ["encode", true]])("it was there, and the drawing ended with %s: kept %s", async (why, isKept) => {
     given({ v: 1, cuts: { best: cutOf("best") } });
     const { end, bake } = await press();
     bake.end({ failed: why });

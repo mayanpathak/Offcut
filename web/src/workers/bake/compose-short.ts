@@ -12,7 +12,7 @@ import type { BakePart, CutFiles, Light, Place, WallAsk } from "./bake-protocol"
 import { type Compositor, openCompositor } from "./compositor";
 import { type Watch, watch } from "./cut-frames";
 import { codecOf, framerateOf, type From as CutFrom, matteSize, openPictureFile, own as ownCut, smallSize, takenOf } from "./cut-short";
-import { Trouble } from "./cutter";
+import { openWithin, Trouble } from "./cutter";
 import { BAKED, type BakedSize, oldLight, recordingUnder, type RoomSample } from "./look-numbers";
 import { everyPicture, openPart, type PartFrame, type PartReader, type Taken } from "./read-part";
 import { unpackPlane, unpackPlanes } from "./runs";
@@ -204,7 +204,7 @@ export async function composeShort(
     onProgress(0, total);
     const old = light ?? (await roomLight(core, all, place, within, from));
     moved();
-    compositor = await within(from.openCompositor(size));
+    compositor = await openWithin(within, from.openCompositor(size));
     picture = await within(from.bitmap(wall.picture));
     compositor.setWall(picture, wall.area, old);
 

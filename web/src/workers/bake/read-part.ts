@@ -336,6 +336,10 @@ export function openPart(core: CoreApi, file: Blob, part: BakePart, from: From =
         const at = n > 0 ? place : { atUs: 0, writeUs: 0, lengthUs: place.writeUs + place.lengthUs };
         return { ...at, n, frame: from.standUp(first.frame, part) };
       }
+      // The last one is given: what the file holds after it is nobody's (P595; a sample of the still is four pictures of a long file).
+      if (given === taken.length) {
+        return undefined;
+      }
       if (isDrained) {
         if (expected !== taken.length) {
           throw new Trouble("decode", `${String(expected)} of ${String(taken.length)} pictures`);

@@ -20,6 +20,7 @@ import { pause } from "./control-preview";
 import { holdReadForExport, readsOf, readWholeForExport } from "./frame-clip";
 import { unreadAsPartial } from "./frame-unread";
 import { isPoor } from "./poor-recording";
+import { settled, undoFailedChange } from "./review-update";
 import { saveEmptyRoom } from "./save-empty-room";
 import { wallToDraw } from "./wall-intake";
 
@@ -309,16 +310,53 @@ export async function keptCut(clipId: ClipId, cutter: Cutter): Promise<CutFiles 
   return cut;
 }
 export const dropCut = (clipId: ClipId, cutter: Cutter): Promise<boolean> => changeRoom(clipId, (room) => withoutCut(room, cutter)).catch(() => false);
-/** Endings that may be the kept cut's own fault: it is not tried again. */
-export const blamesCut = (why: BakeFailure): boolean => why === "decode" || why === "failed";
+/** A kept cut with which something has failed once, by its first file. */
+const doubted = new Set<string>();
+/**
+ * Whether the kept cut is not tried again. One that cannot be read is at fault itself. "failed" says no more than that
+ * something did, the chip or the wall as well: it takes a second time, since a new cut takes minutes (D-1209, P595).
+ */
+export function blamesCut(why: BakeFailure, { parts }: CutFiles): boolean {
+  const name = parts[0]?.matte ?? "";
+  if (why === "decode" || (why === "failed" && doubted.delete(name))) {
+    return true;
+  }
+  if (why === "failed") {
+    doubted.add(name);
+  }
+  return false;
+}
 
-/** The person in front of `wall`: with the job open one more drawing, else the job from its start. The panel's state says how it goes. */
-export async function showStill(wall: WallRef, cutter: Cutter): Promise<void> {
+/**
+ * The face path read whole, as an export does it; but here the editor is open. That call sets the scene of the edit it
+ * found, so a change made meanwhile could end up under an older picture: then the scene is set once more, from what the
+ * short holds, in the line of its changes (P595).
+ */
+async function readWhole(clipId: ClipId, signal: AbortSignal): Promise<void> {
+  const holds = () => {
+    const { edit, plan, timeMap } = useClipStore.getState();
+    return [edit, plan, timeMap] as const;
+  };
+  await settled();
+  const before = holds();
+  await readWholeForExport(clipId, signal);
+  await settled();
+  const now = useClipStore.getState();
+  if (now.clipId === clipId && now.failure === undefined && usePreviewStore.getState().status !== "locked" && holds().some((one, i) => one !== before[i])) {
+    await undoFailedChange();
+  }
+}
+
+/**
+ * The person in front of `wall`: with the job open one more drawing, else the job from its start. The panel's state says
+ * how it goes. `chosen`: the way that "Apply" will take, where the picture on the page is another one's.
+ */
+export async function showStill(wall: WallRef, cutter: Cutter, chosen = cutter): Promise<void> {
   const { clipId, clipInfo } = useClipStore.getState();
   if (clipId === undefined || clipInfo === undefined || panelOf(clipId).refused !== undefined) {
     return;
   }
-  setPanel(clipId, { wall, cutter, problem: undefined });
+  setPanel(clipId, { wall, cutter: chosen, problem: undefined });
   if (job?.kind === "still" && job.clipId === clipId && job.cutter === cutter) {
     // Before its first answer the job finds the new wall in the panel by itself.
     await draw(job);
@@ -333,7 +371,7 @@ export async function showStill(wall: WallRef, cutter: Cutter): Promise<void> {
     // D-1215: what an export calls first, so that the place is found from the whole path.
     holdReadForExport(clipId);
     await unreadAsPartial(clipId);
-    await readWholeForExport(clipId, signal);
+    await readWhole(clipId, signal);
     const [ask, footage, stored, textTop, cut, accepted, blurry] = await Promise.all([
       wallToDraw(wall),
       footageOf(clipId),
@@ -388,7 +426,7 @@ export async function showStill(wall: WallRef, cutter: Cutter): Promise<void> {
       return;
     }
     if ("failed" in first) {
-      if (cut !== undefined && blamesCut(first.failed)) {
+      if (cut !== undefined && blamesCut(first.failed, cut)) {
         await dropCut(clipId, cutter);
       }
       fails(mine, { problem: first.failed });
@@ -482,7 +520,8 @@ export function moveStill(place: Place): void {
     return;
   }
   setPanel(clipId, { place: next });
-  void showStill(wall, cutter);
+  // With the tool that made this picture: the other one is loaded only when its own is asked for.
+  void showStill(wall, still.cutter, cutter);
 }
 
 /** Another wall. With a still on the page it is seen at once; without one nothing is loaded yet. */
@@ -494,7 +533,7 @@ export function chooseWall(wall: WallRef): void {
   const { still, cutter } = panelOf(clipId);
   setPanel(clipId, { wall, problem: undefined });
   if (still !== undefined) {
-    void showStill(wall, cutter);
+    void showStill(wall, still.cutter, cutter);
   }
 }
 
