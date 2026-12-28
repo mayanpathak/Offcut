@@ -24,7 +24,7 @@ async function isWhole({ partFiles, sizes }: BackgroundRecord): Promise<boolean>
 const RENEW_WAIT_MS = 2_000;
 
 /** Whether the worker would take the token as a Creator's now: it asks for both ends (B3-5). */
-function isCreatorNow(claims: EntitlementClaims | null): boolean {
+export function isCreatorNow(claims: EntitlementClaims | null): boolean {
   const now = Date.now() / 1000;
   return claims?.plan === "creator" && now <= claims.exp && now <= claims.period_end;
 }
@@ -38,14 +38,28 @@ async function renew(): Promise<void> {
   }
 }
 
-/** Whether this device's token is a Creator's now; a Creator's that has run out is renewed first. */
-async function isCreator(): Promise<boolean> {
-  // What is stored is the truth across tabs; storage that cannot be read leaves what the page holds.
+/** The token of this device, read again. What is stored is the truth across tabs; storage that cannot be read leaves what the page holds. */
+async function storedClaims(): Promise<EntitlementClaims | null> {
   const stored = await entitlementRepo.get().then((record) => ({ token: record?.token ?? null }), () => undefined);
   if (stored !== undefined) {
     setToken(stored.token);
   }
-  const held = useEntitlementStore.getState().claims;
+  return useEntitlementStore.getState().claims;
+}
+
+/** P590 (D-1177, 2): the same before an export: whoever's token has run out, by either end, gets a new one first, however long the answer takes. */
+export async function freshClaims(): Promise<EntitlementClaims | null> {
+  const held = await storedClaims();
+  const now = Date.now() / 1000;
+  if (held !== null && (now > held.exp || now > held.period_end)) {
+    await renew().catch(() => undefined);
+  }
+  return useEntitlementStore.getState().claims;
+}
+
+/** Whether this device's token is a Creator's now; a Creator's that has run out is renewed first. */
+async function isCreator(): Promise<boolean> {
+  const held = await storedClaims();
   if (held?.plan === "creator" && !isCreatorNow(held)) {
     const batch = useShortsStore.getState().exporting?.phase;
     const answered = renew().catch(() => undefined);

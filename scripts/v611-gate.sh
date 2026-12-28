@@ -72,6 +72,10 @@ ALLOW=(
   'web/src/ui/components/ExportButton.tsx|^        \{\.\.\.\(disabled \? \{ disabledReason: blockerText\(blocker\) \} : \{\}\)\}$'  # D-1179
   'web/src/ui/components/ExportButton.tsx|^      \{FEATURES\.finished_look \? <FasterExport clipId=\{clipId\} disabled=\{disabled\} \{\.\.\.\(disabled \? \{ disabledReason: blockerText\(blocker\) \} : \{\}\)\} /> : null\}$'  # D-1179
   'web/src/ui/components/CropOffsetControl.tsx|^        disabled=\{locked\}$'  # D-1208
+  # P590: a click on Export first opens what the plan calls for; a batch's says that it is one
+  'web/src/usecases/after-brand.ts|^/\*\* `run`, once the brand.s last change is drawn, or after two seconds at the most\. \*/$'  # D-1177
+  'web/src/usecases/after-brand.ts|^export function afterBrand\(run: \(\) => void\): void \{$'  # D-1177
+  'web/src/ui/components/ExportShortsBar.tsx|^ +afterBrand\(\(\) => void (confirmExport\(\)|beginExport\(\)|beginExport\(undefined, true\)|retryFailed\(\))\);$'  # D-1177
   'web/src/copy/messages.ts|^    availableAfterExport: "Available when the export finishes",$'  # DC-95
 )
 

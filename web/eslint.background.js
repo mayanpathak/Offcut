@@ -65,6 +65,16 @@ export function backgroundPolicies(to, fromFile) {
       ],
     },
     { from: fromFile("usecases", "apply-background.test.ts"), allow: { to: to("workers", "bake/bake-protocol.ts"), dependency: { kind: "type" } } },
+    // P590 (D-1177): what a click on Export does first.
+    { from: fromFile("usecases", "after-brand.ts"), allow: { to: to("usecases", "before-export.ts") } },
+    {
+      from: fromFile("usecases", "before-export.ts", "before-export.test.ts"),
+      allow: [
+        { to: to("usecases", "drawn-media.ts"), dependency: { specifiers: ["freshClaims", "isCreatorNow"] } },
+        { to: to("usecases", "one-heavy-thing.ts"), dependency: { specifiers: ["changesDone"] } },
+        { to: to("usecases", "control-preview.ts"), dependency: { specifiers: ["Opened", "swapSession"] } },
+      ],
+    },
     // P583 (D-1195): the empty room is one job of the bake worker.
     { from: fromFile("usecases", "save-empty-room.ts"), allow: { to: to("workers", "bake/bake-protocol.ts") } },
     // P578 (§6.5): what a session opens: the two doors, the file that is loaded when it is needed, the finished files' facts.

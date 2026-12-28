@@ -18,6 +18,7 @@ import { useShortsStore } from "../../state/shorts-store";
 import { useSourceStore } from "../../state/source-store";
 import { applyBackground, deleteCut, drawingMs, lookAtRoom, minutesOf, spareCut } from "../../usecases/apply-background";
 import { closeStill, isSamePlace, movesAside, moveStill, placeWith, showStill, type Sliders, slidersOf, type Times, timesOf, toolMegabytes, refuseEarly, chooseCutter } from "../../usecases/still-background";
+import { freshClaims } from "../../usecases/drawn-media";
 import { Button } from "../primitives/Button";
 import { Slider } from "../primitives/Slider";
 import styles from "../styles/background.module.css";
@@ -141,6 +142,40 @@ function Apply({ reason, disabled }: { reason: string | undefined; disabled: boo
     >
       {copy.apply}
     </Button>
+  );
+}
+
+/** The page where Creator is bought. */
+const PLANS_PATH = "/account";
+
+/** On Free, in the place of "Apply": what it is part of, and the way there (D-1177). Whoever comes back with Creator finds "Apply". */
+function OnFree() {
+  useEffect(() => {
+    const again = (): void => {
+      if (document.visibilityState === "visible") {
+        void freshClaims();
+      }
+    };
+    document.addEventListener("visibilitychange", again);
+    return () => {
+      document.removeEventListener("visibilitychange", again);
+    };
+  }, []);
+  return (
+    <>
+      <p className={styles.hint} data-testid="background-on-free">
+        {copy.onFree}
+      </p>
+      <Button
+        size="sm"
+        onClick={() => {
+          window.open(PLANS_PATH, "_blank", "noopener");
+        }}
+        data-testid="background-plans"
+      >
+        {copy.plans}
+      </Button>
+    </>
   );
 }
 
@@ -328,7 +363,7 @@ export function BackgroundPanel() {
           </button>
         </>
       )}
-      {isFree ? <p className={styles.hint}>{copy.onFree}</p> : <Apply reason={why} disabled={still === undefined || place === undefined || runs || problem !== undefined || isTooSlow} />}
+      {isFree ? <OnFree /> : <Apply reason={why} disabled={still === undefined || place === undefined || runs || problem !== undefined || isTooSlow} />}
       <BackgroundDone disabled={locked || runs} />
       <div role="status">
         {unfinished === true ? <p className={styles.hint}>{backgroundRun.notFinished}</p> : null}

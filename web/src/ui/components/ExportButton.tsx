@@ -27,6 +27,9 @@ import { GateDialog, SignInDialog } from "./SignInDialog";
 // V6.10 (P550, §10.3): on Free, that the brand is exported on Creator.
 const BrandExportNote = FEATURES.brand_kit ? lazy(() => import("./BrandExportNote").then((file) => ({ default: file.BrandExportNote }))) : null;
 
+// V6.11 (P590, D-1207): the quiet lines of a new background.
+const BackgroundExportNote = FEATURES.new_background ? lazy(() => import("./BackgroundExportNote").then((file) => ({ default: file.BackgroundExportNote }))) : null;
+
 /** The words of a blocker. */
 function blockerText(code: BlockerCode): string {
   return messages.blockers[code];
@@ -100,6 +103,11 @@ export function ExportButton() {
       <p className={styles.exportStatus} role="status" data-testid="export-status">
         {stopped === undefined ? "" : blockerText(stopped)}
       </p>
+      {BackgroundExportNote === null ? null : (
+        <Suspense fallback={null}>
+          <BackgroundExportNote />
+        </Suspense>
+      )}
       <Counter />
       <Button
         variant="primary"

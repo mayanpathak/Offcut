@@ -64,6 +64,8 @@ export const backgroundPanel = {
   },
   apply: "Apply",
   onFree: "Exporting with a new background is part of Creator.",
+  /** The button beside it; the page of the plans opens in a new tab, so that nothing of this one is lost. */
+  plans: "See Creator",
   /** Before "Apply", on a video that was dropped in. */
   dropped: "Keep this tab open until you have exported. A dropped video is gone after a reload.",
   busy: "This short is busy, here or in another tab. Wait a moment, then press Apply again.",

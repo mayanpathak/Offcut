@@ -15494,3 +15494,23 @@ The person chooses between the best edges and the faster way, with a true time b
 **Tests.** `cutter-choice.test.ts` (new, 9: the four cases, the times, what a choice loads), `background-panel.test.ts` 44, `apply-background.test.ts` 37, `still-background.test.ts` 29, `background-notes.test.ts`: 133 pass.
 
 **Batch:** B2, its last. Decided unattended: D-1225 whole; the words without a time (§10.1).
+
+## Entry 567 - 2026-12-28 - V6.11 P590: Free and Creator; a plan that ends or begins; the lines beside Export
+
+Whatever happened to the plan, the last edit or the server since a short was opened, a click on Export gives the room the plan calls for, or nothing. D-1177, D-1207, D-1212, §10.3.
+
+- **`before-export.ts`**: the last change waited for, a run-out token renewed (by either end, as long as the server takes), then the short opened again where what is open is not what the plan calls for; the export starts once the player has its new canvas. "No" after a failed opening, on another clip, or after 20 s. A double click waits for the same answer.
+- **A file damaged inside**: the export of that background that failed on a picture puts it among the broken ones, so "Try again" opens the own room. A failure from before this background was made says nothing about it.
+- **Untouched**: a short without a background exports in the same moment as today; a batch's click ("list") waits for none of this.
+- **The lines beside Export**: on Free that the export shows the own room (one was made, or looked at); on Creator the line about labels; in a batch how many videos show the own room.
+- **On Free** "Apply" is the sentence and a button "See Creator", which opens the page of the plans in a new tab; whoever comes back with Creator finds "Apply". A plan that ended: the panel offers only "Delete the new background".
+
+**In a real browser** (stand-in cutter; every file looked at). Creator: the new room; the plan ends: the own room; Creator again: the new one; the paid time over with a token that still runs: the own room after one question to the server; a run-out token and a server that takes 8 s: the new room; an edit and Export in the same moment, on the same plan, a plan just ended, one just begun: the edit and the right room in all three. **INV-34 by hand:** with our step kept from loading, a new room open and a Free token, the worker refuses, the card shows, "Try again" gives the own room. A finished file written over in its middle: the export fails, "Try again" gives the own room and its sentence. Back by the browser with a short mounted, a run-out token and a server of 10 s: the folder question after 49 ms, two files.
+
+**Tests.** `before-export.test.ts` 24, `after-brand.test.ts` 5, `background-export-note.test.ts` 9 (new); with those of the opening, the frame, the panel, the brand's line and `export-job` (both refusals stood there since P578b): 148 pass.
+
+**ALLOW:** `after-brand.ts` (its comment and signature), `ExportShortsBar.tsx` (its four calls): D-1177.
+
+**Batch:** B3. Pre-answers used: the founder's old recordings for TE-96. Decided unattended: "See Creator" and its new tab (no word for that button in §10.1); what a plan that ended still offers.
+
+**Found, not fixed here:** a file damaged inside, in a batch: P591.

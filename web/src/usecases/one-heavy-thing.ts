@@ -29,7 +29,7 @@ function isSoonReady(clipId: ClipId): boolean {
 }
 
 /** The last change of the short, and the brand's last colour, are drawn and kept. */
-async function changesDone(): Promise<void> {
+export async function changesDone(): Promise<void> {
   await settled();
   if (FEATURES.brand_kit) {
     await import("./apply-brand").then(({ brandSettled }) => brandSettled()).catch(() => undefined);

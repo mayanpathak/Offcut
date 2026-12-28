@@ -4,7 +4,9 @@
 
 import { backgroundDone as copy, backgroundExport, backgroundFailed } from "../../copy/background";
 import { panelOf, useBackgroundStore } from "../../state/background-store";
+import { effectiveNow } from "../../state/blockers";
 import { useClipStore } from "../../state/clip-store";
+import { useEntitlementStore } from "../../state/entitlement-store";
 import { changeIt, deleteBackground, newRoomAgain, ownRoom, roomBytes } from "../../usecases/apply-background";
 import { Button } from "../primitives/Button";
 import styles from "../styles/background.module.css";
@@ -13,9 +15,12 @@ export function BackgroundDone({ disabled }: { disabled: boolean }) {
   const clipId = useClipStore((state) => state.clipId);
   const held = useBackgroundStore((state) => state.panel);
   const shown = useBackgroundStore((state) => state.shown);
+  // Asked again whenever the token changes.
+  useEntitlementStore((state) => state.claims);
   if (clipId === undefined) {
     return null;
   }
+  const isFree = effectiveNow()?.plan !== "creator";
   const { room, applied } = panelOf(clipId, { panel: held });
   if (room?.background === undefined) {
     return null;
@@ -34,6 +39,15 @@ export function BackgroundDone({ disabled }: { disabled: boolean }) {
   );
   const isGone = shown?.owed === "gone";
   const { on } = room.background;
+  const remove = act(copy.removeSized(Math.max(Math.round(roomBytes(room) / 1e6), 1)), deleteBackground, "background-delete");
+  // The plan has ended (P590, AC-31): the own room is what there is, the new one is kept and comes back with Creator. Only its space can be had back.
+  if (isFree) {
+    return (
+      <div className={styles.done} data-testid="background-done">
+        <div className={styles.row}>{remove}</div>
+      </div>
+    );
+  }
   const said = !on ? copy.ownRoomBack : isGone ? backgroundFailed.gone : applied === "done" ? copy.done : null;
   return (
     <div className={styles.done} data-testid="background-done">
@@ -42,7 +56,7 @@ export function BackgroundDone({ disabled }: { disabled: boolean }) {
       </p>
       <div className={styles.row}>
         {on ? act(copy.ownRoom, ownRoom, "background-own-room") : act(copy.useNew, newRoomAgain, "background-use-new")}
-        {on ? act(copy.change, changeIt, "background-change") : act(copy.removeSized(Math.max(Math.round(roomBytes(room) / 1e6), 1)), deleteBackground, "background-delete")}
+        {on ? act(copy.change, changeIt, "background-change") : remove}
       </div>
     </div>
   );

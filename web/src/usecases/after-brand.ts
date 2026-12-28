@@ -3,9 +3,26 @@
 // click does at once what it did before. Its own file, so that the buttons load nothing of the brand.
 
 import { FEATURES } from "../config/features";
+import { useBackgroundStore } from "../state/background-store";
 
-/** `run`, once the brand's last change is drawn, or after two seconds at the most. */
-export function afterBrand(run: () => void): void {
+/**
+ * `run`, once the brand's last change is drawn, or after two seconds at the most. V6.11 (P590, D-1177): a short with a
+ * new background is first opened as its plan calls for it, and nothing runs when that could not be done. `from` "list":
+ * a batch's click, which waits for nothing of this: each of its shorts is opened anew.
+ */
+export function afterBrand(run: () => void, from?: "list"): void {
+  if (from !== "list" && FEATURES.new_background && (useBackgroundStore.getState().shown?.background ?? null) !== null) {
+    // The file that does not load leaves today's export.
+    void import("./before-export")
+      .then((before) => before.beforeExport())
+      .catch(() => "go" as const)
+      .then((answer) => {
+        if (answer === "go") {
+          afterBrand(run, "list");
+        }
+      });
+    return;
+  }
   if (!FEATURES.brand_kit) {
     run();
     return;

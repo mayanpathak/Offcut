@@ -343,3 +343,11 @@
   height: 100%;
   background: var(--brand);
 }
+
+/* Beside Export (P590), as the brand's line is: a few short lines in the top bar. */
+.exportNote {
+  max-width: calc(var(--sp-7) * 4);
+  color: var(--text-2);
+  font-size: var(--fs-12);
+  line-height: var(--lh-tight);
+}
