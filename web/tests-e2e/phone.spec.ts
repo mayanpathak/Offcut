@@ -18,6 +18,7 @@ import { genFixture, patient, routeAssets } from "./helpers/fixtures";
 import { faultsOf, SMALL_FOR_NOW } from "./helpers/phone";
 import { addOwnFromWord, addStockWhileWatching, changeAndRemove, makeClips, onTheEndCard, standInForStock, standsWhere, timeIt } from "./helpers/phone-broll";
 import { CONTROLS, tab, walkControls } from "./helpers/phone-controls";
+import { brollAtTheJoin, exportsAndReturns, hookTitleRow, listReady, openFirst, openForLong, partsAndBack, toTheGate } from "./helpers/phone-long";
 import { type Visit, walkClip, walkPages } from "./helpers/phone-states";
 import { LOOK_PLAN_ANSWER, PLAN_ANSWER } from "./helpers/plan-fixtures";
 
@@ -235,7 +236,28 @@ for (const [part, rows] of Object.entries(CONTROLS)) {
   });
 }
 
-/** §9.4: what stands in the Visuals tab when the AI's plan did not come. The opening title's own row needs a short that the rules cut from a long video (B8). */
+/** M6, P508: one short of a long video's list, opened, changed, exported, and the list again each time. */
+test("a short of a list: its parts, its title, a join, back without a question, its export", async ({ page }) => {
+  test.setTimeout(patient(400_000));
+  const folder = mkdtempSync(path.join(tmpdir(), "offcut-phone-short-"));
+  try {
+    await openForLong(page, SIZES[0]);
+    page.setDefaultTimeout(20_000);
+    await toTheGate(page);
+    await page.getByTestId("source-start").tap();
+    await listReady(page);
+    await openFirst(page);
+    await partsAndBack(page, (screen) => holds(page, screen, new Set()));
+    await openFirst(page, 2);
+    await hookTitleRow(page);
+    await brollAtTheJoin(page, makeClips(folder).own, "laptop.");
+    await exportsAndReturns(page);
+  } finally {
+    rmSync(folder, { recursive: true, force: true });
+  }
+});
+
+/** §9.4: what stands in the Visuals tab when the AI's plan did not come. The opening title's own row is walked in a short of a list, above. */
 test("a late plan: Try again, Use the AI plan", async ({ page }) => {
   test.setTimeout(patient(300_000));
   const api = await openHome(page, SIZES[0], { failure: { status: 503, code: "plan_unavailable" } });

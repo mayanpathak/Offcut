@@ -1060,3 +1060,15 @@ The founder's yes from B4. "Stop" in the first seconds of an export took 6 to 10
 **Walked on the emulated phone:** two of six kept, Free with 3 left: the question, the first saved after 30 s as a 10 MB file, the second skipped, "1 short saved", 1 left. A stop while one is made: closed after 0.9 s. A wrong file refused, the right one goes on. A piece picked by hand asks for the video, takes it, and is the seventh card.
 
 **Tests.** New: 11 on the screen, 1 on the folder, 1 on "Continue". The older tests of every changed file pass (batch, deliveries, folder, bar, Home, export screen, words). Pictures at 360 and 412 px: nothing too wide, too small or out of reach. **Real calls:** none.
+
+## Entry 67 - 2026-12-28 - P508: a short from the list, in the editor
+
+**A short opens from the list in about two seconds, is changed, exported, and the list is one step back, with no question. The parts were built in B4 to B7; this prompt walked them together and found nothing to mend.**
+
+- **Parts:** "Remove part" and "Restore part" answer the first tap; a part taken out is still out when the short is opened again.
+- **Back:** the arrow and Android's back both lead to the list; what was changed is saved.
+- **The hook title's own row** (open since B5, because only a short out of a long video has one) goes off and on.
+- **B-roll where two parts meet:** a range that runs over the join is shown on its longer side, by the rule of V6.8, and the row says the true times (asked for "everything … read", shown 0:08 to 0:11). One word before the join alone has no room and is refused: "This is where two moments meet. Choose words on one side." Nothing changes then.
+- **Its export** has the same screen as any other, and Done leads back to the short.
+
+**Tests.** `phone.spec.ts` grew by one walk over all of this (53 s, green), with its steps in `helpers/phone-long.ts`. Pictures of the five panels at 360 and 412 px: nothing too wide or too small to tap. No file of the product changed. **Real calls:** none.

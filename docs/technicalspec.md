@@ -1820,6 +1820,7 @@ offcut/
 │       ├── helpers/phone.ts            (App, P481) the four checks every phone screen is held to
 │       ├── helpers/phone-controls.ts   (App, P494; docs/app §9, M4) every control of the phone's editor by its row in §9, reached by a finger, each with the answer to its first tap
 │       ├── helpers/phone-broll.ts      (App, P502; docs/app §9.4, M5) the B-roll path by the finger at 360 px: added at the watched moment, timed, refused, changed, removed, seen in the finished file; Pixabay is a stand-in
+│       ├── helpers/phone-long.ts       (App, P508, P509; docs/app §9.6, M6) a long video by the finger: its gate, the list, a short opened and brought back, a join
 │       ├── helpers/phone-states.ts     (App, P492; docs/app §14.1) every state a phone's pages can be in, for the walks of `phone.spec.ts`
 │       ├── helpers/cuts.ts            (V6.3) the cut and stitched specs' helpers: the map and cuts through the dev hooks, an export saved, frames counted, white frames found, the ffmpeg reference for check 8 (P238)
 │       ├── helpers/shorts.ts          (V6.4) the fake Director's six shorts of long_12min.mp4 (two stitched across loops), the stored rows, a short's source spans, the prepared and opened snapshots, the picker stub, the posters (P268)
