@@ -24,6 +24,8 @@ pub mod quote_card;
 pub mod shape_frame;
 pub mod step_tracker;
 pub mod timeline;
+// V6.11 (P599, D-1200): the opening title behind the person.
+pub mod title_behind;
 // V6.6b (D-684, P324): the wipe at a change of topic.
 pub mod transition;
 pub mod versus;

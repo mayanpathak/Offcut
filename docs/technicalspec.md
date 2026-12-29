@@ -626,6 +626,7 @@ offcut/
 │   │   │   ├── events/punch_in.rs     (V6.2) PunchIn: the plan's zoom, Snap or Push, released over 300 ms; drawn by the video track (v6.2implementation D-478)
 │   │   │   ├── events/emoji.rs        (V6.2) Emoji: under its word below the lines, over them without room, or beside its line; placed by its chunk, drawn after the captions (v6.2implementation D-483)
 │   │   │   ├── events/icon_pop.rs     (V6.2) IconPop: an icon on an accent disc in the event zone, centred on its word, leaving with its chunk (D-483)
+│   │   │   ├── events/title_behind.rs       (V6.11, P599; D-1200, D-1201) the opening title behind the person: `Grid` (the person's share in each cell at some moments of the clip's clock), the search of the place by plan section 8, `title_behind`, `behind_at`, the four reasons it stays in front
 │   │   │   ├── events/hook_title.rs   (V6.2) HookTitle: the lockup over the first 2 s at the top of the safe area (V6.3 QD-1), entering 0.9 to 1.0; the captions hidden under it (D-484); V6.7 P359b (F8b): Track.panel, a dark panel (PANEL_ALPHA, padded, rounded) drawn first and entering with the lockup; None as before
 │   │   │   ├── events/emphasis.rs     (V6.2) Emphasis: a word, its treatment and program start, handed to the captions, which draw it (v6.2implementation D-481)
 │   │   │   ├── watermark.rs
@@ -680,6 +681,7 @@ offcut/
 │   │       ├── punch_in.rs            (V6.2) a model's zoom in a scene: held, released, with the drift, switched off, counted (D-478)
 │   │       ├── emoji_icon.rs          (V6.2) a model's emoji and icon in a scene: size, under, over, beside and its fallback, the pop and the exit, the disc in the event zone, only images added, hidden or off (D-483)
 │   │       ├── lockup.rs              (V6.2) the lockup, pure: short, long, one-word, impossible; as large as fits; against a brute force; widths linear in size (D-484)
+│   │       ├── title_behind.rs              (V6.11, P599) behind a drawn head as one block; each reason; no title; cuts move the moments; no place over a number; the picture's crop and caption cut; a grid that is none; a low head (D-1226)
 │   │       ├── hook_title.rs          (V6.2) the hook in a scene: the video and the hook for 2 s, then the frame without it; no caption hit; cannot fit or off: nothing, not counted (D-484)
 │   │       ├── punch_word.rs          (V6.2) a model's punch word in a scene: alone, the reading floor, two 6 s apart, the clip's last word, its sentence only, switched off or hidden (D-482, D-452)
 │   │       ├── emphasis.rs            (V6.2) a model's emphasis in a scene: its start to its chunk's end, its own chunk only, a hidden word, switched off, only the captions change, counted (D-481)

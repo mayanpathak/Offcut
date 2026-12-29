@@ -49,6 +49,8 @@ pub struct Piece {
     pub baseline: f32,
     pub fill: Rgba,
     pub drop: f32,
+    /// V6.11 (D-1201): which word of the title it is of, from 0.
+    pub word: usize,
 }
 
 /// The lockup placed, the point it enters about, and when it ends.
@@ -61,6 +63,19 @@ pub struct Track {
     /// V6.7 part T (P359b, F8b): the colour of a panel drawn under the lockup
     /// (`Scene::with_hook_panel`, under a look); `None`: none, as before.
     pub panel: Option<Rgba>,
+    /// V6.11 (D-1200): it stands behind the person (`title_behind.rs`).
+    pub behind: bool,
+}
+
+impl Track {
+    /// The strength of the lockup's shadow: more where no panel can hold it.
+    fn shadow_opacity(&self) -> f32 {
+        if self.behind {
+            super::title_behind::SHADOW_OPACITY
+        } else {
+            HOOK_SHADOW_OPACITY
+        }
+    }
 }
 
 /// The hook `text`, its word `accent` the accent, over the first
@@ -81,6 +96,7 @@ pub fn layout(
     // not its middle, so the lockup sits above a talking head's eyes.
     let top = room.y;
     let mut pieces = Vec::new();
+    let mut count = 0;
     for line in &lockup.lines {
         let left = room.x + (room.w - line.width) / 2.0;
         for word in &line.words {
@@ -97,9 +113,11 @@ pub fn layout(
                     baseline: top + line.baseline,
                     fill,
                     drop: HOOK_SHADOW_EM * word.size,
+                    word: count,
                 });
                 x += run.width;
             }
+            count += 1;
         }
     }
     Ok(Some(Track {
@@ -108,6 +126,7 @@ pub fn layout(
         centre: (room.x + room.w / 2.0, top + lockup.height / 2.0),
         until: OutMs::new(duration.get().min(HOOK_DUR_MS)),
         panel: None,
+        behind: false,
     }))
 }
 
@@ -143,7 +162,7 @@ pub fn draw(track: &Track, t: OutMs, out: &mut Vec<DrawCmd>) {
         text: piece.run.text.clone(),
     };
     out.push(DrawCmd::PushLayer {
-        opacity: HOOK_SHADOW_OPACITY,
+        opacity: track.shadow_opacity(),
         clip: None,
     });
     for piece in &track.pieces {

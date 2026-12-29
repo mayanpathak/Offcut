@@ -77,6 +77,8 @@ ALLOW=(
   'web/src/usecases/after-brand.ts|^export function afterBrand\(run: \(\) => void\): void \{$'  # D-1177
   'web/src/ui/components/ExportShortsBar.tsx|^ +afterBrand\(\(\) => void (confirmExport\(\)|beginExport\(\)|beginExport\(undefined, true\)|retryFailed\(\))\);$'  # D-1177
   'web/src/copy/messages.ts|^    availableAfterExport: "Available when the export finishes",$'  # DC-95
+  # P599: the shadow's strength is read from the track: exactly the old number when the title is not behind
+  'crates/offcut-scene/src/events/hook_title.rs|^        opacity: HOOK_SHADOW_OPACITY,$'  # D-1200
 )
 
 # additive_only <file> <what the failure line calls it>: the file may differ

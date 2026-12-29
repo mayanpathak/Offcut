@@ -15798,3 +15798,26 @@ Before the frame is put together, one extra pass takes the person out of the tex
 **Not run here.** What a frame costs: on a real graphics chip, in the browser, with P600.
 
 **Batch: B4.** Prompts so far: 38 and Setup.
+
+## Entry 577 - 2026-12-29 - V6.11 P599: The scene: where the title stands
+
+From the grid of P597 the scene finds the place where the title is partly hidden and still reads, or says why it stays in front. No session gives it a grid yet.
+
+**What changed.**
+
+- `events/title_behind.rs` (new): `Grid`, `Scene::title_behind`, `Scene::behind_at`, `WhyInFront` (too close, no reach, another shot, other seconds). Four sizes, 37 rows; the shares by summed cells, exact to a fraction of a cell. Every number of plan §8 is a constant there.
+- The lockup is not laid out again: its runs are scaled and moved as one block. No panel; the shadow 0.7.
+- What else the text layer shows is read from the finished frames of the title's time with the title left out (every 40 ms), so a track of a later release is seen too.
+- `events/hook_title.rs`: each piece knows its word, the track knows whether it is behind. One changed line, the shadow's strength: exactly `HOOK_SHADOW_OPACITY` when it is not behind (`ALLOW`, D-1200).
+
+**Decided unattended (reversible).** Places within 3 points of the best count as alike, and the larger title wins (as-read note under D-1200). Read to the last digit, the rule made titles smaller for one point.
+
+**On a low head** (D-1226: the hair at row 820, the captions above it): in front the title stands wholly over the hair; behind, it reaches into it. Tested with the face zone that such a short gets. How it looks: P602.
+
+**Found.** A plan keeps 2.5 s between the title and the next card, so a card comes under a title only when something between them is cut out, or by hand. The test makes it by a cut.
+
+**TE-94, first half: passed** (table in `experiments.md`): the close face stays in front with each of three titles, the five others stand behind with 10 to 23% hidden, at most 30% at one moment.
+
+**Tests.** `title_behind` 8. Beside it, not edited: the crate's unit tests 301 and 12 test files that hold a title or a snapshot, 92 passed. Clippy, all targets.
+
+**Batch: B4.** Prompts so far: 39 and Setup.

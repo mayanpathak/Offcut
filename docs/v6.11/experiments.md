@@ -332,9 +332,18 @@ In brackets: what the bake added to the page's memory. **Not run:** the wide one
 
 **If it fails.** The limits are moved once towards "in front". Then CP 3 shows the case.
 
-| Case | Behind | Hidden, middle / most | Worst word | Read |
-|---|---|---|---|---|
-| | | | | |
+**First half (P599), 2026-12-29: passed.** The product's rule on the six cutouts of TE-86 as grids of the finished picture, three titles of different length (Inter 800, as the product sets them); the shares counted by 400 points in each run, not by the rule's own sums. No word over 60% (the rule's limit).
+
+| Case | 6 words | 4 words | 8 words, 3 lines |
+|---|---|---|---|
+| w1 | behind, 20 / 22% | behind, 19 / 20% | behind, 19 / 20% |
+| w2 | behind, 20 / 22% | behind, 22 / 25% | behind, 21 / 23% |
+| w3 | behind, 21 / 21% | behind, 20 / 20% | behind, 20 / 20% |
+| w4, the close face | **in front** | **in front** | **in front** |
+| w5 | behind, 19 / 25% | behind, 23 / 30% | behind, 21 / 27% |
+| w6 | behind, 10 / 15% | behind, 21 / 26% | behind, 16 / 21% |
+
+(Hidden: the middle of 8 moments / the most at one of them. All at the largest size, 1.1.) The letters really hidden: P600. The ten recordings and the fresh reader: P603.
 
 ## TE-95 — Does a stranger notice? (the founder, before `new_background` goes on; never skipped, AC-32)
 
