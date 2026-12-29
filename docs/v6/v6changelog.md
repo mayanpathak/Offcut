@@ -16062,3 +16062,23 @@ With both flags off nothing changes: a scene without a title behind gets the sam
 **P608. "Show me" failed on a slow line.** Seen once live: "Loading the tool... 45%", then "The background could not be made". The look job's watch (nothing finished for 30 seconds ends the work) held the whole download of the cut-out tool as one piece of work, so about 15 MB had to come in 30 seconds, about 4 Mbit/s, whatever came. **Cure:** every piece of the file counts as something finished (`loadCutter`, for the still picture and for the empty room; Apply and the title load the tool outside the watch). A line that brings nothing for 30 seconds ends as `weights`, whose words say to check the connection. Why the founder's line stopped that once is not known; the next try loaded the file in 3.5 seconds.
 
 **Tests:** `landing-page-arrival.test.ts` (new, 2) and one case in `look-job.test.ts`; each is red without its cure (tried). The 15 test files of the bake folder, both type checks, ESLint on what changed, the file tree. Not run: the browser suites.
+
+## Entry 589 - 2026-12-30 - V6.11.1 P609: Cards stand on the wall, not on the face
+
+**What the founder saw live:** with a new background on the sample clip, numbers, the comparison, the list and the big emojis lay on the eyes, although the wall above the head was free. The captions were right.
+
+**The cause, measured:** a head too low for captions under it gets one made-up face for the whole short (D-1226). `zone_move` gives the cards of a stretch one place, and there the stretch is the whole short. It needs 320 rows and 40 of air between row 250 and the highest line of **any** caption, so row 610 or lower. In the live export the two-line captions begin near row 590. In the test one caption with an emoji over it was enough: every card, up to 50 seconds away from it, then stood at rows 1,204 to 1,476; the eyes are at 1,231. P602's test had one number and short captions, and there it fitted.
+
+**The cure (D-1228), `face_zones/wall.rs`, new:** over the made-up face only, each card, list, number, comparison, icon and big emoji gets the rows that are free over the captions **shown in its own time**, and keeps that place. In a lower room it is made smaller; under half its size, or with words under 22 rows high, it is left out and makes no sound. The captions, the person's size and place, and backgrounds already made stay as they are. A few lines in `face_zones.rs` and `sound_cues.rs` call it. The wasm is 6 kB larger (10,330,989 bytes).
+
+**Nothing else changes:** 48 drawing lists of 300 pictures each, written by the old build and by the new one (own room and new room, a high head, two styles, captions at the bottom and moved): the same, byte for byte. In the 16 of a low head only the cards differ. No golden picture, snapshot or fixture changed.
+
+**Two small faults, a line each:** the page was 4,612 rows high after the still picture, because a slider's hidden label stood outside the panel's scroll box; Start moved down when a link's picture came, now its room is kept.
+
+**Tests:** `baked.test.ts`, seven new cases through the real wasm (number, both comparisons, list, big emoji, icon, little wall), red on the old build; three in `wall.rs`; one in `link-box.test.ts`.
+
+**Looked at, one picture a second:** two exports of the sample clip, made and exported on this computer with the real cut-out: one with a stand-in plan (definition card, list, big emoji, on the shelf wall), one with the cards the product finds by itself (two numbers, the comparison, the list, on the bright wall). Every card stands on the wall for its whole time, none on the face. Applying took 346 s and 338 s for the minute of video, with light work beside it.
+
+**In the browser, on new builds:** the case "with everything else in the editor" of `background.spec.ts`, `behind.spec.ts` whole, `background-off.spec.ts` whole: all green; each served page was the build's, by hash. The page is 900 rows high with the still picture, in a window of 900.
+
+**Known, not changed:** without the AI the cards have no panel, and the white bar of a comparison is pale on the bright wall. With captions that find no room above a head whose hair begins very high (row 477 in a test; no recording known), the captions stay low, as before, over the face; the cards do not. **Not run:** the older media suites, and the whole Rust and page suites (CI's).

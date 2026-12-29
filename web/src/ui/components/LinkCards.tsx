@@ -275,7 +275,8 @@ export function DetailsCard({ onSignIn, onClip }: { onSignIn: () => void; onClip
   return (
     <Card id="link-details">
       <div className={styles.video}>
-        {thumbnail === null ? null : <img className={styles.picture} src={thumbnail} alt="" />}
+        {/* P609: its room is kept until it is there, so that Start does not move under the pointer. */}
+        {thumbnail === null ? <span className={styles.picture} aria-hidden="true" /> : <img className={styles.picture} src={thumbnail} alt="" />}
         <div>
           <h2 className={styles.title} data-testid="link-title">
             {details.title}
