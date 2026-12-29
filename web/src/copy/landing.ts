@@ -6,7 +6,9 @@
 //
 // Every claim is true on the day it ships (rule 2.4): what works today is
 // said plainly, and what is not live carries "Coming soon", with no date. The
-// brand's lines follow its flag, so they change with the switch (V6.10, D-1146).
+// brand's lines follow its flag, so they change with the switch (V6.10, D-1146),
+// and so do those of the new background and of the title behind the head
+// (V6.11, DC-93): first "On the way", then under what Offcut does today.
 
 import { FEATURES } from "../config/features";
 import { type LIMITS, SOURCE_LIMITS } from "../gen/domain";
@@ -18,6 +20,33 @@ const TWO_DIGITS = 10;
 // The long path's own limits: of a file, and of a video that came by a link.
 const LONG_VIDEO_MINUTES = SOURCE_LIMITS.MAX_SOURCE_DURATION / MS_PER_SECOND / SECONDS_PER_MINUTE;
 const LINK_VIDEO_MINUTES = SOURCE_LIMITS.MAX_LINK_SOURCE_DURATION / MS_PER_SECOND / SECONDS_PER_MINUTE;
+
+// V6.11 (DC-93). Each is one card, on the way or live, and a line of the prices once it is live.
+const NEW_BACKGROUNDS = { title: "New backgrounds", line: "Put a clean room behind you, made on your computer." };
+const TITLE_BEHIND = { title: "Your title behind you", line: "The opening title stands behind your head." };
+const CARDS = [
+  { card: NEW_BACKGROUNDS, isLive: FEATURES.new_background },
+  { card: TITLE_BEHIND, isLive: FEATURES.words_behind },
+];
+const LIVE = CARDS.filter(({ isLive }) => isLive).map(({ card }) => card);
+const COMING = CARDS.filter(({ isLive }) => !isLive).map(({ card }) => card);
+/** With nothing left on its way the section does not say that something is. */
+const IS_ALL_LIVE = COMING.length === 0 && FEATURES.brand_kit;
+
+/** What Free sees in the preview, after "Every feature above". */
+function previewed(): string {
+  const seen = [
+    ...(FEATURES.brand_kit ? ["your brand"] : []),
+    ...(FEATURES.new_background ? ["new backgrounds"] : []),
+    ...(FEATURES.words_behind ? ["the title behind you"] : []),
+  ];
+  const last = seen.pop();
+  if (last === undefined) {
+    return "Every feature above";
+  }
+  const list = seen.length === 0 ? last : `${seen.join(", ")} and ${last}`;
+  return LIVE.length === 0 ? `Every feature above, ${list} in the preview` : `Every feature above; ${list} as a preview`;
+}
 
 /** "00:07": a section's place on the page, written as a short's timecode (D-317). */
 function timecode(seconds: number): string {
@@ -55,7 +84,7 @@ export const landingCopy = {
     features: "Features",
     how: "How it works",
     pricing: "Pricing",
-    soon: "Coming soon",
+    soon: IS_ALL_LIVE ? "What else" : "Coming soon",
     /** V6.5 (D-645; the founder's F-10): the top bar's way to the long page, and its hint. */
     long: "Long → Shorts",
     longHint: "Make shorts from a long video",
@@ -72,7 +101,7 @@ export const landingCopy = {
     try: eyebrow(30, "Your clip"),
     privacy: eyebrow(38, "On your computer"),
     pricing: eyebrow(44, "Pricing"),
-    soon: eyebrow(50, "Coming soon"),
+    soon: eyebrow(50, IS_ALL_LIVE ? "What else" : "Coming soon"),
     updates: eyebrow(56, "Stay close"),
     final: eyebrow(60, "Your turn"),
   },
@@ -168,7 +197,7 @@ export const landingCopy = {
     fullList: "See the full list",
   },
   soon: {
-    heading: "Where Offcut is going.",
+    heading: IS_ALL_LIVE ? "What else Offcut does." : "Where Offcut is going.",
     lead: "Built in the open, one release at a time.",
     chip: "Coming soon",
     /** What is live and has no card of its own above (DC-89). */
@@ -194,6 +223,7 @@ export const landingCopy = {
           title: "B-roll and layouts",
           line: "Your own pictures and clips, or free stock, placed where you say it, and screen-and-face layouts.",
         },
+        ...LIVE,
       ],
     },
     /** With the brand live this is empty, and the page draws no such group: its line is in Creator's list then. */
@@ -203,14 +233,9 @@ export const landingCopy = {
     },
     later: {
       title: "On the way",
-      items: [
-        {
-          title: "Text behind you, new backgrounds",
-          line: "Text behind the speaker and background changes, released only if they meet our quality bar.",
-        },
-      ],
+      items: COMING,
     },
-    footnote: "In development. What ships, and when, may change.",
+    footnote: IS_ALL_LIVE ? "What ships next, and when, may change." : "In development. What ships, and when, may change.",
   },
   final: { line: "Your next short is one take away.", restsOn: "away." },
   footer: { line: "Speech-driven vertical shorts, made in your browser.", legal: "Legal", settingsLink: "Settings" },
@@ -239,12 +264,17 @@ export const pricingCopy = {
       `${String(limits.FREE_EXPORTS_PER_MONTH)} exports a month`,
       "720p, with a small watermark",
     ],
-    everything: FEATURES.brand_kit ? "Every feature above, your brand in the preview" : "Every feature above",
+    everything: previewed(),
   },
   creator: {
     name: "Creator",
     price: (monthlyUsd: number, annualUsd: number) => `$${String(monthlyUsd)}/month or $${String(annualUsd)}/year`,
-    features: ["Unlimited exports", "1080p, no watermark", ...(FEATURES.brand_kit ? ["Your logo, colours and font"] : [])],
+    features: [
+      "Unlimited exports",
+      "1080p, no watermark",
+      ...(FEATURES.brand_kit ? ["Your logo, colours and font"] : []),
+      ...LIVE.map(({ title }) => title),
+    ],
     tag: "For regular posting",
     soon: "On sale soon",
   },

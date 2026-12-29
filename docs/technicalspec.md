@@ -367,6 +367,7 @@ offcut/
 │   │   │   ├── mux.rs                 Mp4Muxer (faststart)
 │   │   │   ├── mux_boxes.rs           box writers for the muxer (v2implementation D-55); (V6.3) tkhd_with_matrix (D-512)
 │   │   │   ├── opus.rs                (V6.4) dOps (OpusConfig), and an Opus track's start with no edit list (v6.4implementation D-561, D-563, D-564)
+│   │   │   ├── picture_part.rs        (V6.11, P570) PicturePart: an MP4 of H.264 pictures only, written through a MuxSink while it is encoded, each with its own time and length in microseconds; its moov written by finish, behind the samples (D-1172)
 │   │   │   ├── remux.rs               [ONLY] (V6.3) remux_range: a source's range copied without re-encoding, moov first (§44.8, D-512, D-549); (V6.4) Opus with a dOps V6.4 decodes, copied as AAC (v6.4implementation D-566)
 │   │   │   ├── convert_part.rs        (V6.6b, QT28) a child of remux.rs: `convert_plan` (the source frames a conversion of a span decodes: those remux_range copies) and `convert_range` (the span written as an H.264 part: remux_range's range, covered times, audio copied with its stsd and edit list, and layout; the video an avc1 around the encoder's avcC at the source's coded size, its frames the encoder's, its sync samples the encoder's key frames); AV1 and VP9 shown in decode order only
 │   │   │   └── remux_boxes.rs         (V6.3) a part file's moov: the source's stsd and matrix, rebuilt tables, the edit
@@ -381,6 +382,7 @@ offcut/
 │   │       ├── decoder_config.rs      (V6.3, P233a) avcC as before; an HEVC clip's and its part file's hvcC
 │   │       ├── convert_codec.rs       (V6.6b, QT27) rej_av1.mp4 is convertible with its av1C's string; H.264 and HEVC are not; the file is still refused for its codec
 │   │       ├── demux_opus.rs          (V6.4) Opus in MP4: codec string, dOps, placement with edit list 312, 336 (yt-dlp) and none; no description; family 1 refused
+│   │       ├── picture_part.rs        (V6.11, P570) the file read back: bytes, times, lengths, keys, size, colour, upright, no sound; decode order and shown order; a stopped file does not open; refusals and a full disk
 │   │       ├── mux_reorder.rs         real B-frames through the muxer, read by ffprobe and ffmpeg (v5implementation D-212)
 │   │       ├── remux_opus.rs          (V6.4) Opus parts of ffmpeg's MP4 and yt-dlp's structure: sync start, every sample of the range and the pre-roll byte for byte, the edit list, stsd with dOps verbatim, the clip probe; family 1 refused (D-565, D-566)
 │   │       ├── convert_part.rs        (V6.6b, QT28) the AV1 fixture as an H.264 part, whole and from the key frame before a span: H.264 at the source's times, the encoder's bytes and key marks, the audio byte for byte, accepted by validate_probe; a frame short, a first frame not a key frame and an H.264 source refused
@@ -628,6 +630,7 @@ offcut/
 │   │   │   ├── events/punch_in.rs     (V6.2) PunchIn: the plan's zoom, Snap or Push, released over 300 ms; drawn by the video track (v6.2implementation D-478)
 │   │   │   ├── events/emoji.rs        (V6.2) Emoji: under its word below the lines, over them without room, or beside its line; placed by its chunk, drawn after the captions (v6.2implementation D-483)
 │   │   │   ├── events/icon_pop.rs     (V6.2) IconPop: an icon on an accent disc in the event zone, centred on its word, leaving with its chunk (D-483)
+│   │   │   ├── events/title_behind.rs       (V6.11, P599; D-1200, D-1201) the opening title behind the person: `Grid` (the person's share in each cell at some moments of the clip's clock), the search of the place by plan section 8, `title_behind`, `behind_at`, the four reasons it stays in front
 │   │   │   ├── events/hook_title.rs   (V6.2) HookTitle: the lockup over the first 2 s at the top of the safe area (V6.3 QD-1), entering 0.9 to 1.0; the captions hidden under it (D-484); V6.7 P359b (F8b): Track.panel, a dark panel (PANEL_ALPHA, padded, rounded) drawn first and entering with the lockup; None as before
 │   │   │   ├── events/emphasis.rs     (V6.2) Emphasis: a word, its treatment and program start, handed to the captions, which draw it (v6.2implementation D-481)
 │   │   │   ├── watermark.rs
@@ -682,6 +685,7 @@ offcut/
 │   │       ├── punch_in.rs            (V6.2) a model's zoom in a scene: held, released, with the drift, switched off, counted (D-478)
 │   │       ├── emoji_icon.rs          (V6.2) a model's emoji and icon in a scene: size, under, over, beside and its fallback, the pop and the exit, the disc in the event zone, only images added, hidden or off (D-483)
 │   │       ├── lockup.rs              (V6.2) the lockup, pure: short, long, one-word, impossible; as large as fits; against a brute force; widths linear in size (D-484)
+│   │       ├── title_behind.rs              (V6.11, P599) behind a drawn head as one block; each reason; no title; cuts move the moments; no place over a number; the picture's crop and caption cut; a grid that is none; a low head (D-1226)
 │   │       ├── hook_title.rs          (V6.2) the hook in a scene: the video and the hook for 2 s, then the frame without it; no caption hit; cannot fit or off: nothing, not counted (D-484)
 │   │       ├── punch_word.rs          (V6.2) a model's punch word in a scene: alone, the reading floor, two 6 s apart, the clip's last word, its sentence only, switched off or hidden (D-482, D-452)
 │   │       ├── emphasis.rs            (V6.2) a model's emphasis in a scene: its start to its chunk's end, its own chunk only, a hidden word, switched off, only the captions change, counted (D-481)
@@ -712,9 +716,11 @@ offcut/
 │   │   │   ├── blur.rs                (V6.5) the blur of §47.4: the frame's part at a quarter of the canvas, halved three times and doubled back (dual filter), drawn over the target dimmed by BACKDROP_DIM; none on a device that refuses it (v6.5implementation D-639); (P288) its pipelines are made on demand (`Renderer::ready_blur`), the first time a scene has a shot shown whole or split, never with the renderer
 │   │   │   ├── frost.rs               (V6.6b, P302) the second path's third shape (frosted_of: one Video { Main } first, as V4's rule has it, then the overlay with one or more Frost in it) and its pass: one draw a frost in the frame's own pass, from the blur's picture, inside a rounded rectangle, at an opacity, dimmed; one blur a frame however many frosts, none when no frost shows; without the pass a frost is its plain colour, drawn by the overlay (plain_panels) (D-680, DC-30)
 │   │   │   ├── layered.rs             (V6.5) the second path's rule (layers_of: a Backdrop first, one or two Video { Main } that do not overlap, then the overlay), path_of, the second video's placement (D-638, DC-8)
+│   │   │   ├── behind.rs                    (V6.11, P598; D-1196) letters behind the person: one pass copies the overlay and makes it clearer where a cutout says "person", inside one box; the compositor reads that copy; nothing to hide: nothing happens
 │   │   │   ├── mask.rs                (V6.6b, P322) the second path's fourth shape (masked_of: a Backdrop first, then one Video { Main } with a mask, then the overlay) and its pass: the mask path drawn by Vello into a texture as large as the target only when the path or the size is another (compared by value), the video drawn inside its rectangle as much as the mask covers each pixel, blended over the fill; made by Renderer::ready_mask, never with the renderer; without the pass the video is drawn without its mask, as layered.rs draws one; a frost over it is its plain panel (D-683, DC-33)
 │   │   │   ├── check.rs               (V6.2) TE-30's frame, defined once: the goldens' synthetic source and image_basic's list (v6.2implementation D-474)
 │   │   │   ├── shaders/video.wgsl
+│   │   │   ├── shaders/behind.wgsl    (V6.11, P598) the overlay's alpha times what the cutout leaves
 │   │   │   ├── shaders/mask.wgsl      (V6.6b, P322) video_masked: video.wgsl's placement, the frame's alpha the mask's cover read at the pixel itself, premultiplied (D-683)
 │   │   │   ├── shaders/blur.wgsl      (V6.5) down, up and fill: five, eight and one bilinear read a pixel (D-639)
 │   │   │   └── shaders/frost.wgsl     (V6.6b, P302) frost: the blurred picture read by where the pixel lies in the video's rectangle, the rounded-box test (one pixel soft), opacity and dim as uniforms, premultiplied (D-680)
@@ -725,6 +731,7 @@ offcut/
 │   │       ├── brand_golden.rs        (V6.10, P541; v6.10implementation D-1117, D-1121, §12) the person's brand in pixels: six golden pictures (`fixtures/golden/brand_*.png`), and the logo in the renderer: kept through `set_images` and through a frame of shapes only, replaced by another file, untouched by a damaged one
 │   │       ├── brand_words.rs         (V6.10, P548; v6.10implementation §10.1) `#[ignore]`: draws the five names of the brand's fonts for the form, each in its own face
 │   │       ├── frost.rs               (V6.6b, P302) a clear or an empty frost is the frame without it, byte for byte; a whole-canvas frost is V6.5's blurred fill within one step and far smoother than the frame; inside its rounded rectangle only; opacity and dim; two frosts, one blur; without the pass the plain panel, and nothing for a frost with no plain colour; the golden frost_rounded
+│   │       ├── behind_golden.rs             (V6.11, P598) hidden only inside the box, a half hidden edge keeps its colour, the picture's crop, a turned recording, a frost; every kind of list as before after a hidden frame; a refused pass; three goldens of a drawn figure
 │   │       ├── mask.rs                (V6.6b, P322) a list without a mask is the same bytes before the mask's pass, with it and after a masked frame; under a circle every pixel inside is the unmasked video's and every pixel outside the fill's, the edge soft; the mask drawn once for a run of frames with one path; without the pass the unmasked list's bytes; a frost over a masked video is its plain panel; the golden mask_circle (D-683)
 │   │       ├── look_lists.rs          (V6.6b, P326) the property test of the look's lists (v6.6bimplementation §15.5): 200 seeded plans of catalog 4 over the labeled clips (every kind, a random style, Look and frame path), validated and built as the worker does; at 20 times a scene path_of accepts the frame's list
 │   │       ├── layered.rs             (V6.5) the goldens' lists take V4's path; fit_plain and split_plain; three videos, an overlapping pair, a fill not first: Unsupported; a V4 list draws the same bytes before and after a layered one (D-638); fit_blur and split_blur, no hard edge, dimmed, the same fill at the export's size, the plain fallback (D-639)
@@ -765,6 +772,7 @@ offcut/
 │   │       ├── sound_api.rs           (V6.7) mix_program (the stereo mix for the audio worker, MixConfig::default()), mix_version (D-735, D-760)
 │   │       ├── source_api.rs          (V6.1) open_demuxer_reader (a File read in place), route_probe, the StreamResampler class (v6.1implementation D-399); (V6.4) route_probe_with (D-562)
 │   │       ├── convert_api.rs         (V6.6b, QT29) a child of source_api.rs: convertible_video (an AV1 or VP9 file's WebCodecs string, configuration and coded size, or null), convert_plan, the ConvertedVideo class (the encoder's avcC and frames) and convert_range (a span written as an H.264 part through a sink)
+│   │       ├── picture_api.rs         (V6.11, P570) PictureWriter (a file of pictures only, through an object with writeAt) and avcc_full_range
 │   │       ├── text_api.rs            normalize_transcript
 │   │       ├── vision_api.rs          (V6.5) build_frame_path: face samples, joins and the clip to the path's keys (v6.5implementation §6)
 │   │       ├── audio_api.rs           run_chain, measure_prosody
@@ -786,6 +794,7 @@ offcut/
 │           ├── part_api.rs            (V6.3) PartDemuxer: a short's other part files, demuxed for the video decoder (D-514)
 │           ├── shorts_api.rs          (V6.4) shorts_request_of, validate_shorts (with the rules' top-up), shorts_from_rules: the Director's stateless entries (D-602, P254)
 │           ├── asked_api.rs           (V6.9, P433, P436) shorts_request_asked, validate_shorts_asked: the doors of a wish; pick_short: the door of a pick (a short's spec, or the reason by name); each one object in and one out, with the silence profile (v6.9implementation §6.3)
+│           ├── behind_api.rs                (V6.11, P600; D-1196, D-1200, D-1203) the opening title behind the person in a session: the grid read from the edit on its own, none on Free, for a poster and a style card; where the title stands or why not; `render_behind`; the pass made with the fill's
 │           ├── brand_api.rs           (V6.10, P538, P541; v6.10implementation §6.1) the person's brand, read from `set_scene`'s input on its own: `given` (none on Free, none when it cannot be read), `dress` (the theme and the faces), `texts_of` (every text that is drawn: a letter the brand's font lacks keeps Offcut's for the whole short)
 │           ├── sound_api.rs           (V6.7, P332) music_library_ids: the library's ids for the page's manifest to match; later the cue list (P339) and the choice of track (P346) (v6.7implementation D-732)
 │           ├── mux_api.rs             Mp4MuxerHandle
@@ -937,6 +946,7 @@ offcut/
 │   ├── eslint.layers.js               (V6.8, P396; V6.9, P440) the lint edges of the B-roll's files, added to eslint.sound.js' and eslint.link.js' lists and given out again, so that eslint.config.js (at the line limit) changes in one line; from V6.9 it also hands on eslint.control.js' edges
 │   ├── eslint.control.js              (V6.9, P440, P442; v6.9implementation §4) the lint edges of the control's files (`controlPolicies`): `ask-shorts.ts` to the three helpers of `request-shorts.ts`, to `reasonNotToAsk`, `meterOn`, `readMeter`, `wishRest` and `sentenceRange`; `direct-source.ts` to `ask-shorts.ts`. Handed on by eslint.layers.js, so eslint.config.js does not change
 │   ├── eslint.brand.js                (V6.10, P544 on; v6.10implementation §15.2) the lint edges of the brand's files (`brandPolicies`), spread into the layer policies by eslint.layers.js, each added by its prompt
+│   ├── eslint.background.js           (V6.11, P565 on; v6.11implementation §15.2) the lint edges of the background's files (`backgroundPolicies`), spread into the layer policies by eslint.layers.js, each added by its prompt
 │   ├── eslint.phone.js             (App, P458; docs/app §4) the lint edges of the phone's files (`phonePolicies`), handed on by `eslint.layers.js`; empty until a file needs one
 │   ├── vercel.json                    [ONLY] response headers and /api rewrite
 │   ├── LICENSES.md                    licences of shipped assets: Inter (OFL-1.1), Lucide icons (ISC) (v4implementation D-180)
@@ -946,6 +956,8 @@ offcut/
 │   │   ├── og.png                     the open-graph image of a shared link, 1200 × 630, from the hero clip's poster (designimplementation D-335)
 │   │   ├── models/face-v1/face_detection_yunet_2026may.ebafce4e3c118d65.onnx  (V6.5) the face detector, YuNet, as OpenCV Zoo ships it (MIT); fetched from the app's own origin and checked against config/models/face.json before use (v6.5implementation D-625, D-626; docs/v6.5/face-model.md)
 │   │   ├── models/face-v1/LICENSE.txt  (V6.5) the model's origin, digest and MIT licence text
+│   │   ├── walls/                   (V6.11, P582; D-1193) the two ready walls, shelf.jpg and bright.jpg: the founder's own pictures; fetched when the background's panel opens
+│   │   ├── models/cutout-v1/      (V6.11, P569; D-1181) the cutout tool's two weights files (Longpipe, MIT) and their licence; fetched from the page's own origin, only when a person asks for a new background
 │   │   └── ort/                       ONNX Runtime .wasm files copied at build by vite.config.ts
 │   ├── src/
 │   │   ├── main.tsx
@@ -960,8 +972,9 @@ offcut/
 │   │   │   ├── allowlist-hosts.ts     [ONLY] hosts the client may contact
 │   │   │   ├── pricing.ts             [ONLY] display prices (PS §11)
 │   │   │   ├── model-manifest.json    model files: path, size, sha256
-│   │   │   ├── models/                (V6.5, V6.11) one manifest per extra model: face, person; the ASR manifest stays above (DC-4)
+│   │   │   ├── models/                (V6.5, V6.11) one manifest per extra model: face, cutout; the ASR manifest stays above (DC-4)
 │   │   │   ├── models/face.json       (V6.5) the face model: modelId, path, bytes, sha256, licence, origin (no address with a scheme: the network gate reads every built file)
+│   │   │   ├── models/cutout.json     (V6.11, P569) the cutout tool's two files: path, bytes, sha256; licence, origin
 │   │   │   ├── features.ts            [ONLY] FeatureFlags from a Vite define (§41.3): five flags, each with a default (V6.2 adds `ai_plan` and `motion`, off: v6.2implementation D-443); `featureFlags(on, off)` for vite.config.ts (v6.1implementation D-393)
 │   │   │   ├── helper-hosts.ts        (Link release, docs/link D-784 to D-786) the Offcut Helper's three addresses on the person's own computer, its start link, the oldest version the page works with; the CSP (DC-41) and check-hosts.mjs name the same three (helper-hosts.test.ts)
 │   │   │   ├── helper-hosts.test.ts
@@ -972,12 +985,13 @@ offcut/
 │   │   ├── copy/
 │   │   │   ├── messages.ts            [ONLY] all user-facing copy keyed by code, with the files it imports (INV-15)
 │   │   │   ├── landing.ts             the landing page's and the prices' copy, imported by messages.ts (designimplementation D-321)
-│   │   │   ├── landing.test.ts        (V6.10, P560) what the page calls live, coming and Creator's, the brand's flag off and on
+│   │   │   ├── landing.test.ts        (V6.10, P560) what the page calls live, coming and Creator's, the brand's flag off and on; (V6.11, P605, DC-93) the same for the new background and the title behind the head
 │   │   │   ├── transcription.ts       (cloud transcription) the card, the processing line and the two toasts (cloudimplementation D-380)
 │   │   │   ├── long.ts                (V6.1) the long page's words, REJECT_HDR and the two E_SOURCE_* (v6.1implementation §10.5, D-426)
 │   │   │   ├── meter.ts               (V6.9, P429) the meter's words, loaded with the flag off too: the hours of video's failure card (D-917)
 │   │   │   ├── control.ts             (V6.9, P438; v6.9implementation §12) the words of the control over which shorts a long video gives; loaded only with `shorts_control` on
 │   │   │   ├── brand.ts               (V6.10, P547; v6.10implementation §10.1 to §10.3, §14) the words of the person's brand; loaded only with `brand_kit` on
+│   │   │   ├── background.ts          (V6.11, P565; v6.11implementation §9.1, §10.1 to §10.6, §14) the words of the new background and of the title behind the head: drafts until CP 2; loaded only with `new_background` or `words_behind` on
 │   │   │   ├── plan.ts                (V6.2) the AI plan's, the extras' and Enhance's words, imported by messages.ts (v6.2implementation §12, D-491)
 │   │   │   ├── plan.test.ts           (V6.2) which line each fallback and each failed regeneration shows; the settings line names DeepSeek and promises no keeping
 │   │   │   ├── plan-look.test.ts      (V6.6b) the eleven kinds' names in the visuals list; a row's first label, or none
@@ -1065,6 +1079,7 @@ offcut/
 │   │   │   ├── wish-store.ts          (V6.9, P437, P438, P440; v6.9implementation §6.4, D-912, D-923, D-937) the wish of one long video, kept on the device per source (`localStorage`, `offcut.wish.<source id>`), outside the source's record: WishDraft, SavedWish, the count's limits; the entry made in `startSource()`, read back by `restoreSource()`; `goesOnByItself` (no entry means wait); `askIdFor`: the ask id of the request about to leave, the saved one while the body is the one it was made for, kept with the body's hash; a link's waiting draft in memory only; a write that fails removes the entry and keeps the draft in memory; loaded only with `shorts_control` on
 │   │   │   ├── wish-store.test.ts
 │   │   │   ├── brand-store.ts          (V6.10, P539; v6.10implementation §6.1, D-1122, D-1123, D-1132) BrandKit (as stored) and DrawnBrand (as drawn); the store, empty at the start; brandedEdit: the one place an edit gets the kit or loses it (`brand_off`), the same object when there is nothing to do; posterKey
+│   │   │   ├── background-store.ts     (V6.11, P577; §6.6) the background that is being made in this tab
 │   │   │   ├── brand-store.test.ts
 │   │   │   ├── meter-store.ts         (V6.9, P442; v6.9implementation §12, D-930, D-935) the month's meter as the page last read it: whether the server meters (`on`), the numbers of `GET /ai/usage` (`usage`, `null` without them), and whether the last failed request left the count where it was (`unused`; `null` when not known); `leftOf` (never below zero) and `meterHolds` (none left, or the money stop)
 │   │   │   ├── phone-store.ts              (App, P458; docs/app Â§6.2) `phoneState()`: a phone, inside the app; set once before the first render, off on a computer
@@ -1117,6 +1132,10 @@ offcut/
 │   │   │   ├── run-pipeline.phone.test.ts  (App, P472; D-1031) captions from the cloud or not at all; the model's loader is never called
 │   │   │   ├── run-pipeline.test.ts
 │   │   │   ├── pipeline-steps.ts      (V6.3) steps 11 to 14 as `processPrepared`, moved from run-pipeline.ts (v6.3implementation D-550); V6.7 P359: withShortHook before setPlan; V6.7 P358/P362b: openAtSpeech, and P359's short hook (`withShortHook`), for a short whose edit has the look (`effectiveLook`)
+│   │   │   ├── opened-as.ts           (V6.11, P578; §6.5) the doors' only way to a new background: what fails or does not load opens the clip as today; the second try without a damaged file
+│   │   │   ├── opened-as.test.ts      (V6.11, P578) a file that does not load; damaged, held by another tab, busy
+│   │   │   ├── drawn-media.ts         (V6.11, P578; D-1170, D-1212) what a session opens: the original, or the finished files of the new background
+│   │   │   ├── drawn-media.test.ts    (V6.11, P578) on, off, gone, cut short, failed once; a dropped clip as one part
 │   │   │   ├── pipeline-cuts.test.ts  (V6.3) cuts in the pipeline: the flag on, the whole path off (F-10), F-11's merged plan, Regenerate; V6.7 P358/P362b: a short opens on its first word, and its rules plan takes its title as the hook, with the look only, not when its edit has none
 │   │   │   ├── transcribe-cloud.ts    (cloud transcription) the only use-case that sends audio (D-372)
 │   │   │   ├── transcribe-cloud.test.ts
@@ -1124,6 +1143,25 @@ offcut/
 │   │   │   ├── edit-word.ts
 │   │   │   ├── toggle-event.ts
 │   │   │   ├── toggle-rules-hook.ts   (V6.7, QT14, item 19) the switch of the hook title the scene adds to a short planned by the rules (P359): `rulesHookRow` (the title's id, its words, on or off; none where the scene adds no title) and `toggleRulesHook`, the choice written at that id in `event_overrides` through the update rule in mode `scene`
+│   │   │   ├── wall-intake.ts           (V6.11, P582; D-1192, D-1193, §9.2) a picture becomes a wall, or why not; the two ready walls; all the panel needs of walls
+│   │   │   ├── wall-intake.test.ts      (V6.11, P582) each refusal, the size it is kept at, the page in place of a picture
+│   │   │   ├── apply-background.ts      (V6.11, P586; §6.9, D-1173, D-1178, D-1182, D-1209) "Apply": what the worker is asked, the time that is said, the cut and the background in the record, what is swept; every ending an answer
+│   │   │   ├── apply-background.test.ts  (V6.11, P586) every ending with the record and the files it leaves; the clock
+│   │   │   ├── one-heavy-thing.ts       (V6.11, P585; §6.9, D-1173, D-1178, D-1179) `heldWhile`: the frame a new background is made in: the short closed and locked, everything else waiting, the short open again after it, all of it given back in every ending
+│   │   │   ├── one-heavy-thing.test.ts  (V6.11, P585) the order; what it does not begin beside; every ending; the next short waits; the blockers both ways
+│   │   │   ├── title-behind.ts              (V6.11, P601; D-1199, D-1203 to D-1205, §6.9) the title behind the person by its one switch: when its cutouts are made and for which room, the record, "See it" on Free, whether there is a title at all
+│   │   │   ├── title-behind.test.ts         (V6.11, P601) the own room, a new background, every ending, Free
+│   │   │   ├── title-seconds.ts             (V6.11, P597; D-1199, D-1210) which seconds of the recording the title covers, and its eight moments, from the cut map; pure, the one place where its three clocks meet
+│   │   │   ├── title-seconds.test.ts        (V6.11, P597) an uncut short, cuts before and inside the title, a stitch, an end card, none; the scene's two seconds
+│   │   │   ├── still-background.ts      (V6.11, P584; §6.9, D-1173, D-1189, D-1215) the one job beside the paused preview, the still or the empty room: what it is asked with, the sliders' sums, everything that ends it
+│   │   │   ├── still-background.test.ts  (V6.11, P584) ten moves draw once more; every event that ends it; the keys of two parts
+│   │   │   ├── save-empty-room.ts       (V6.11, P583; D-1195, §10.4) "Save my empty room": one job of the bake worker, then a download
+│   │   │   ├── save-empty-room.test.ts  (V6.11, P583) the download, and a failure that downloads nothing
+│   │   │   ├── before-export.ts             (V6.11, P590; D-1177) what a click on Export does first: the token renewed, the short opened as its plan calls for, or nothing exported
+│   │   │   ├── before-export.test.ts        (V6.11, P590) nothing to do; opened again both ways; no, after a failure, another clip, 20 s; a damaged file; the click
+│   │   │   ├── after-brand.test.ts          (V6.11, P590) with the new flags off the click does what it did
+│   │   │   ├── poor-recording.ts      (V6.11, P566; D-1167, DC-91) whether a recording is very poor: its short side, then its bits a pixel; a dropped clip's from its record
+│   │   │   ├── poor-recording.test.ts  (V6.11, P566)
 │   │   │   ├── toggle-rules-hook.test.ts  (V6.7, QT14) the row only where the scene adds the title; off and on write the title's id and keep the other choices; a choice already made changes nothing
 │   │   │   ├── set-style.ts
 │   │   │   ├── set-crop-offset.ts
@@ -1309,7 +1347,6 @@ offcut/
 │   │   │   ├── remove-asset.ts        (V6.8)
 │   │   │   ├── send-chat-edit.ts      (V6.9) POST /chat-edit; validates and applies ops
 │   │   │   ├── manage-queue.ts        (not built: cut, §50.3)
-│   │   │   ├── prepare-matte.ts       (V6.11) §51.1
 │   │   │   ├── preview-interact.ts    (V4) hover and click hit tests, drag commits (D-183); (V6.5, P284) dragOf: a press on the picture of a Fit or a Split frame drags nothing (D-640)
 │   │   │   ├── preview-interact.test.ts  (V6.5) dragOf: the captions from a word or the block, the video from the crop, nothing from a picture (D-640)
 │   │   │   ├── style-thumbnails.ts    (V4) the style cards rendered from the clip (D-186)
@@ -1385,6 +1422,10 @@ offcut/
 │   │   │   ├── assets-repo.ts         (V6.8)
 │   │   │   ├── creator-memory-repo.ts (not built: after launch, §50.2)
 │   │   │   ├── brand-repo.ts          (V6.10, P544, P545; D-1124, §6.6) the brand by account in the `meta` store (`brandKit`): read, changed from what the record holds at that moment, removed with its logo; (P551) the sweep of logos that no brand names
+│   │   │   ├── walls-repo.ts            (V6.11, P582; D-1192, §15.3) a person's own walls: newest first, six stay and those a short uses; what goes with an account
+│   │   │   ├── walls-repo.test.ts       (V6.11, P582) the order, the seventh, a record of a later version; the videos stay when the account goes
+│   │   │   ├── room-files.ts          (V6.11, P577; D-1178, D-1209, §6.4) the clip record's member `room`: read by a guard, changed in one transaction; the lock of a short's room; the sweep of `clips/<id>/room/`, only when the record was really read; the mark of a running job; the room it needs; a stretch of the source in the part files
+│   │   │   ├── room-files.test.ts     (V6.11, P577) every damage and a later version, two tabs, what each change keeps, the sweep, the mark, the times
 │   │   │   ├── brand-repo.test.ts
 │   │   │   ├── render-cache-repo.ts
 │   │   │   ├── render-cache-key.test.ts  (V6.5) the export cache's key has no member for a clip with no path; a path, and each other path, is another key (D-640)
@@ -1406,6 +1447,42 @@ offcut/
 │   │   │   ├── phone-engine.ts             App (D-1085): on a 32-bit Android phone an engine file is given a maximum of memory; the name of the face detector's smaller runtime, whose translation Chrome does not keep there
 │   │   │   └── phone-engine.test.ts        App (D-1085): its tests
 │   │   ├── workers/
+│   │   │   ├── bake/longpipe/         (V6.11, P568; D-1180) the cutter's code, taken in at a pinned commit (MIT): 74 files, only what its two sizes use on WebGPU; `ORIGIN.md` says from where and which changes are ours (`OFFCUT:`); not linted, not tidied
+│   │   │   ├── bake/bake-protocol.ts      (V6.11, P569; §6.1) the bake worker's messages, `CutFiles`, `Grid`, `TitleRecord`; `runBake`: one job in a worker made for it, ended after it, rejects never; `openLook`: a look that stays open for another wall or place
+│   │   │   ├── bake/bake-protocol.test.ts  (V6.11, P569) answered, refused, dead, hung, stopped; the whole cut told to the page
+│   │   │   ├── bake/bake.worker.ts        (V6.11, P569) the worker: one job, every ending an answer; a test build's one cut of one picture
+│   │   │   ├── bake/cutter.ts             (V6.11, P569; D-1181, D-1182) the cutout tool: its file from our own address, used only at the manifest's length and SHA-256; the model on a device of its own; the first cut within 20 s; whatever goes wrong a `Trouble` with one of §6.1's reasons
+│   │   │   ├── bake/cutter.test.ts        (V6.11, P569) a changed byte, a cut or missing file, no chip, a lost device, 20 s, half precision, the turned network, stopping; the stand-in's figure
+│   │   │   ├── bake/fake-cutter.ts        (V6.11, P569) test builds only: an ellipse where a drawn figure stands
+│   │   │   ├── bake/read-part.ts           (V6.11, P571; D-1172, D-1211) `framesTaken`: which pictures of a file are taken and when each is written, at most 30 a second; `openPart`: them, decoded, in order, upright, at most three waiting
+│   │   │   ├── bake/read-part.test.ts      (V6.11, P571) every rate, even steps, holes; order, B-frames, full range, turned, HEVC, missing pictures, closing
+│   │   │   ├── bake/cut-frames.ts          (V6.11, P571; D-1184, D-1213) one part's pictures through the cutter; the flicker control set back at each cut; cancel, a lost chip, 30 s standing still
+│   │   │   ├── bake/cut-frames.test.ts     (V6.11, P571) once each and in order; where it is set back; every ending
+│   │   │   ├── bake/cut-short.ts           (V6.11, P573; D-1169, D-1170, D-1209) the cut of a whole short: every part a grey video, its repair planes and the camera's shift; `openPictureFile`: an encoder and its file, also for the drawn part; the originals held, never written; before the last part is whole every ending but the good one leaves no file
+│   │   │   ├── bake/cut-short.test.ts      (V6.11, P573) the parts in order under one count; cancel, full disk, a broken or silent encoder; the originals' handles; sizes
+│   │   │   ├── bake/compose-short.ts       (V6.11, P576; D-1169, D-1171, D-1188) the drawing of a whole short, no model: a picture and its cutout found by the time, never by counting; the part written at the times of `framesTaken`; the old wall's light over six pictures unless it is handed in
+│   │   │   ├── bake/compose-short.test.ts  (V6.11, P576) on the real core and real files: the times at 60, 50, 25 and uneven, parts as long as their recordings, a second wall without a model, the codec's text of the file, what every ending leaves
+│   │   │   ├── bake/apply-job.ts           (V6.11, P576; D-1170, D-1209) "Apply": the cut when there is none, told to the page and waited for, then the drawing; the recordings held from the first step to the last
+│   │   │   ├── bake/empty-room.ts           (V6.11, P583; D-1195) the room without the person, from 24 pictures: the middle one where it was seen, a soft fill where it never was
+│   │   │   ├── bake/empty-room.test.ts      (V6.11, P583) who moves is gone, who never moves is filled; a stored cut asks no model
+│   │   │   ├── bake/facts.ts                (V6.11, P580; D-1190, §7.5) what six samples say of a video: two people, a cut-off head, nobody, far, a desk, a moving camera, another one; pure
+│   │   │   ├── bake/facts.test.ts           (V6.11, P580) each limit from both sides; someone at a desk is one person; a bare wall does not move
+│   │   │   ├── bake/look-numbers.ts        (V6.11, P574; D-1185, D-1214, §7.1, §7.3) the approved look in numbers; pure: where a pixel of the short lies in the recording and in the wall, the old wall's light, the new one's, the wall's gain and tint
+│   │   │   ├── bake/look-numbers.test.ts   (V6.11, P574) the places at both sizes of the baked picture; the lights; the gain's limits; the tint by the old wall's chroma
+│   │   │   ├── bake/look-job.ts             (V6.11, P581; D-1182, D-1184, D-1188, D-1189) the still picture beside the paused preview: six samples, the place, the light, the facts, a frame's cost; then one drawing for each other wall or place
+│   │   │   ├── bake/look-job.test.ts        (V6.11, P581) which pictures are looked at; what is let go of and when; a stored cut asks no model; only the newest wish waits
+│   │   │   ├── bake/look.wgsl.ts           (V6.11, P574, P575) the shaders: the wall filled, blurred and lit, the person cut out with a clean edge, the shadow, the join, in linear light
+│   │   │   ├── bake/compositor.ts          (V6.11, P574; D-1185) the drawing on a graphics device of its own: a wall prepared once, a person at a place; compared with the approved script from the kit
+│   │   │   ├── bake/place.ts                (V6.11, P580; D-1175, D-1223, §7.1) the automatic place: how big, where the middle is, the last row shown; pure
+│   │   │   ├── bake/place.test.ts           (V6.11, P580) the size's rules and their order; own captions and a desk cut off; the middle
+│   │   │   ├── bake/repair.ts              (V6.11, P572; D-1186, D-1218) the clean-up on small planes: loose patches out, the inside solid where the cutter saw it and the picture did not change, the cutter's afterglow left out; at most 120 planes held
+│   │   │   ├── bake/repair.test.ts         (V6.11, P572) no trail, a cutter that lags, the laptop, gaps, blocks, the picture's edge, black and white planes
+│   │   │   ├── bake/shift.ts               (V6.11, P572; D-1187) how far the camera has moved since the part's first picture, from the wall's detail; the jump
+│   │   │   ├── bake/shift.test.ts          (V6.11, P572) fractions, light, a bare wall, a person in the way, jumps
+│   │   │   ├── bake/title-cut.ts            (V6.11, P597; D-1197 to D-1199, D-1211) the title's cutouts: on the own room the cutter over every picture of its seconds with the clean-up, for a new background the kept cutouts through the place; 16 levels, packed, over 24 MB none; the grid of eight moments
+│   │   │   ├── bake/title-cut.test.ts       (V6.11, P597) one cutout, the grid, the own room at 60 pictures a second, a fault, a cancel, too large
+│   │   │   ├── bake/runs.ts                (V6.11, P572; §6.3) grey and three-valued planes packed as runs; a damaged file is `null`
+│   │   │   ├── bake/runs.test.ts           (V6.11, P572) there and back, every damage
 │   │   │   ├── protocol.ts            [ONLY] message types for all the workers (four; with `vision` on, five: DC-25)
 │   │   │   ├── protocol-sound.ts      (V6.7, P332) the sound's worker entries, merged into protocol.ts' interfaces (new entries only; protocol.ts is at its size limit, D-724): musicLibraryIds
 │   │   │   ├── protocol-control.ts    (V6.9, P433, P436, P440) the types of the control's worker entries (Asked, AskedRequest, AskedCheck, LeftOut and the two inputs; PickInput, PickCheck, PickRefused); protocol.ts holds one method line a door and re-exports them (v6.9implementation §6.3); `sentenceRange`: two places in the master's sentences as the range a wish's part is, the one cast to `SentenceIdx` for a wish
@@ -1473,7 +1550,6 @@ offcut/
 │   │   │   ├── asr/cloud-audio.ts         (cloud transcription) pcm16 to Ogg Opus with WebCodecs; the silence guard (D-382)
 │   │   │   ├── asr/cloud-audio.test.ts
 │   │   │   ├── asr/vision-runtime.ts      (V6.5) the face detector session (DC-10)
-│   │   │   ├── asr/person-runtime.ts      (V6.11) the person-matte session (DC-10)
 │   │   │   ├── audio.worker.ts
 │   │   │   ├── audio.worker.test.ts   (V6.3) silenceProfile, concatParts, assembleCuts through serveWorker on the real core module
 │   │   │   ├── render.worker.ts       (V6.7 P361, F3) under the look, `setScene` reads the open clip's cut (`render/text-top.ts`) into the scene it keeps
@@ -1493,6 +1569,8 @@ offcut/
 │   │   │   ├── render/frame-decoder-hdr.test.ts  (App, P476) the first HDR frame of a phone: decoding stops, starts again, shows that frame, leaves none open
 │   │   │   ├── render/source-position.ts  (V6.3) recording time → source time, through the Assembly (INV-27)
 │   │   │   ├── render/source-position.test.ts  (V6.3) the session's position asked; cuts and stitches as recording joins
+│   │   │   ├── render/baked.ts              (V6.11, P577; §6.5) the facts and the files of a short with a new background, in the form of today's short; a dropped clip as one part
+│   │   │   ├── render/baked.test.ts         (V6.11, P578) keys, facts, files; on the real render module: captions and a number card off the face at the strongest zoom; the originals held; damaged and gone files
 │   │   │   ├── render/preview-job.ts        play, pause, seek, clock, the resize rule (D-148, D-149, D-150); (V6.4) `drawPoster` (D-586)
 │   │   │   ├── render/sound-cues.ts       (V6.7, P339) `soundCues` (D-745): the kept sound cues of the open session's scene (`RenderSession::sound_cues`), numbers and ids only; none with no session or scene
 │   │   │   ├── render/text-top.ts         (V6.7, P361, F3) `readTop`: the clip's text.json read at every `setScene` under the look, as `textTop` in the scene kept; another version, not a number or out of range is no cut
@@ -1500,10 +1578,13 @@ offcut/
 │   │   │   ├── render/rules-hook-id.ts    (V6.7, QT14, item 19) `rulesHookId(kept)`: the id the scene gives the hook title it adds to a rules plan (`ValidPlan::with_rules_hook`): one above the highest id kept, 1 with none; held on the Rust side by `offcut-plan/tests/rules_hook.rs`
 │   │   │   ├── render/rules-hook-id.test.ts  (V6.7, QT14) 1 with nothing kept, one above the highest, read as 64-bit numbers, stopping at the largest
 │   │   │   ├── render/export-job.ts         the export handlers, out of render.worker.ts (D-150)
+│   │   │   ├── render/export-job.test.ts    (V6.11, P578b; D-1177) a new background in an export: refused without a Creator before a frame is drawn; a missing one said
 │   │   │   ├── render/export-job-sound.ts   (V6.7, P344) `exportClipSound` and `exportClipSound720` (D-759): `exportClip` with a stereo program, the right channel in the second audio plane
 │   │   │   ├── render/image-check.ts        (V6.2) development builds only: TE-30's frame drawn and read back (v6.2implementation D-474)
 │   │   │   ├── render/asset-feed.ts         (V6.8, P391) the frames of the B-roll on screen: one of the person's files open at a time; `now` for the preview, `wait` (5 s at most) for the export, `null` (the speaker) for every failure; `countCalls`, the worker's calls that run (v6.8implementation §6.4, D-838)
 │   │   │   ├── render/asset-feed.test.ts    (V6.8, P391) the count of open frames at 0 after every ending; every failure is `null`, never a throw; which frame; opening ahead; the count of the calls
+│   │   │   ├── render/with-matte.ts         (V6.11, P600c; D-1202, §6.8) the opening title behind the person in the loops: its cutouts read whole before a scene, each picture drawn with the one of its file and time, everything that fails puts the title in front for good; without cutouts the very same session and source
+│   │   │   ├── render/with-matte.test.ts    (V6.11, P600c) files that do not read, seconds that were not cut, a refused pass, a throw, a late picture past a stitch, a pause; the states
 │   │   │   ├── render/with-assets.ts        (V6.8, P392) what the two loops are given in the place of the session and the source while a scene has a B-roll; without one, the very same two objects (D-838)
 │   │   │   ├── render/preview-broll.test.ts  (V6.8, P393) a B-roll on a paused preview: the still, the frame that comes late, and when its draw is dropped (v6.8implementation §6.4)
 │   │   │   ├── render/with-assets.test.ts   (V6.8, P392) each row of v6.8implementation §6.4's table; no B-roll: the same objects; a restart; what fails is the speaker
@@ -1696,6 +1777,8 @@ offcut/
 │   │       │   ├── ConvertingNote.tsx     (V6.6b, QT30) the card's line while an AV1 or VP9 clip converts: the percent and, after 5 s, the time left (`convertProgress`); nothing without the store's `converting`
 │   │       │   ├── converting-note.test.ts  (V6.6b, QT30) the percent, the time left after 5 s, the words, the refusal in the founder's words (N2-Q1)
 │   │       │   ├── FirstRunNote.tsx       (V6.5, P286; D-647) "Setting up framing (once)": one line under the stage while the face model and its runtime are fetched for the first time (the long page's stages, the shorts list's stage line, the processing card)
+│   │       │   ├── PoorRecording.tsx      (V6.11, P566; DC-91) one quiet line for a very poor recording, in the processing card and above Start
+│   │       │   ├── poor-recording-line.test.ts  (V6.11, P566) the line in both places, and where it is not
 │   │       │   ├── processing-steps.ts  (V6.3, D-521) the card's steps and where each is; "Planning the edit" after the four while a plan is asked for
 │   │       │   ├── processing-steps.test.ts  (V6.3) the four steps unchanged without a plan; the plan's step running, then done
 │   │       │   ├── plan-fallback.ts       (V6.2, D-501) the AI plan's fallback toast; signed out, its "Sign in" opens SignInDialog over the editor
@@ -1749,6 +1832,21 @@ offcut/
 │   │       │   ├── link-box.test.ts
 │   │       │   ├── AssetBox.tsx           (V6.8, P397; v6.8implementation §1.4, §12) "Your clips and pictures": the items, adding by button or by dropping, the refusals, the deletion with its count; on the long page and in the picker; a chunk of its own
 │   │       │   ├── asset-box.test.ts
+│   │       │   ├── BackgroundPanel.tsx    (V6.11, P584; v6.11implementation D-1206, §10.1) the section "Background" of the Style tab, loaded with `new_background` on: the still picture and three sliders
+│   │       │   ├── BackgroundDone.tsx     (V6.11, P587; §10.1, D-1208) what the short shows now and the way to the other room; the sentence beside the locked crop
+│   │       │   ├── BackgroundExportNote.tsx     (V6.11, P590; §10.3, D-1207) the quiet lines beside Export; how many videos of a batch show the own room
+│   │       │   ├── BackgroundLegal.tsx    (V6.11, P593; §14) the background's row in "What leaves your device" and its section in the Privacy Policy
+│   │       │   ├── BackgroundNotes.tsx    (V6.11, P588; §10.2, D-1190, D-1191) why a short gets no new background; what may look weak, two at once, the rest under More
+│   │       │   ├── BackgroundRun.tsx      (V6.11, P586; §10.1) over the player while a new background is made: the still, how far, how long, "Cancel"
+│   │       │   ├── BackgroundWalls.tsx    (V6.11, P584; D-1192, D-1193) the walls to choose from, and a picture of the person's own
+│   │       │   ├── TitleBehind.tsx              (V6.11, P601; D-1204, §10.5) the switch "Title behind you" under the title's row and in the section "Background"; why the title is in front; Free's still
+│   │       │   ├── title-behind-switch.test.ts  (V6.11, P601) where it stands, every sentence of the table
+│   │       │   ├── EmptyRoom.tsx          (V6.11, P584; D-1194, D-1195, §10.4) the text for ChatGPT and "Save my empty room"
+│   │       │   ├── cutter-choice.test.ts   (V6.11, P589; D-1181 to D-1183) the two cutters, their times, a computer that is too slow, what a choice loads
+│   │       │   ├── background-export-note.test.ts  (V6.11, P590) for whom each line is said; the panel on Free
+│   │       │   ├── background-legal.test.ts     (V6.11, P593) both pages by the flag, word for word
+│   │       │   ├── background-notes.test.ts  (V6.11, P588) every row of §10.2 word for word; two warnings at once, the rest under More
+│   │       │   ├── background-panel.test.ts  (V6.11, P584) every state of the section, as a person reads it
 │   │       │   ├── BrandForm.tsx          (V6.10, P548; v6.10implementation D-1129, §10.1) the person's brand: colours, font, "Remove my brand"; in the Style tab, loaded with `brand_kit` on
 │   │       │   ├── BrandColorField.tsx    (V6.10, P548) one colour: the picker, six characters, "Remove", eight colours by name (D-1156), and what the shorts show of it; only six valid characters change anything
 │   │       │   ├── BrandLogoField.tsx     (V6.10, P549; D-1126, §10.1) the logo: choosing a picture, both squares, the refusals, the corner, "Show the logo"
@@ -1808,6 +1906,7 @@ offcut/
 │   │           ├── long.module.css        (V6.1) the long page's column, steps and transcript list
 │   │           ├── link.module.css        (Link release) the link box and its cards
 │   │           ├── broll.module.css       (V6.8, P397) the box of clips, the picker and the B-roll rows
+│   │           ├── background.module.css  (V6.11, P584) the section "Background"
 │   │           ├── brand.module.css       (V6.10, P548) the brand's form
 │   │           ├── control.module.css     (V6.9, P438) the wish card and what stands on it
 │   │           ├── picker.module.css      (V6.9, P446) the picker: the transcript's list and its rows (`content-visibility: auto`), the opened words, the marked ones, the found places, the two time boxes
@@ -1901,6 +2000,9 @@ offcut/
 │       ├── link-privacy.spec.ts  (Link release, project media-link) the pasted link, the video's ID, title and channel: in no request but the helper's, and in no store of the browser afterwards
 │       ├── long-shorts-resume.spec.ts  (V6.4) one job reloaded in directing, copying_parts (the file asked again, another refused), preparing_shorts and with the list shown; DC-24's directorOff() across a reload (P267)
 │       ├── broll.spec.ts               (V6.8, P400, P403; v6.8implementation §13) B-roll by hand from end to end on every flag (project `media-layers`): added, placed, seen, off, on, undone, reloaded, exported with its frames read, deleted; with the mouse, the keyboard alone, and at 360 px
+│       ├── behind.spec.ts               (V6.11, P603; v6.11implementation §12, §15.4) the opening title behind the person from end to end, project `media-room` on dist-room/, with the stand-in cutter and a drawn figure
+│       ├── background-off.spec.ts       (V6.11, P595; v6.11implementation §15.1) with both flags off (project `media-room-off`, dist-brand/): no word, no request, nothing kept
+│       ├── background.spec.ts           (V6.11, P595; v6.11implementation §12) the new background from end to end, project `media-room` on dist-room/, with a stand-in cutter and a drawn figure
 │       ├── brand-off.spec.ts           (V6.10, P553; v6.10implementation §15.1 points 6 and 8) with `brand_kit` off (project `media-flags`): a list, a kept short, the Style tab, settings, account and both legal pages show nothing of the brand; no file of it is asked for, nothing kept, and no message to a worker names one
 │       ├── brand.spec.ts               (V6.10, P553; v6.10implementation §12, §15.4) the brand from end to end, project `media-brand` on dist-brand/: typed, drawn, exported; the list prepared while the colour changes, its pictures; whose it is; Free; 360 px and the keyboard
 │       ├── control-off.spec.ts         (V6.9, P449; v6.9implementation §14.1, §15.1 points 6 and 7) with `shorts_control` off (project `media-flags`): a long video to its list, a short opened, settings, account and both legal pages: today's request for shorts (no wish, no ask id), the meter never read, no file of the control asked for, no test id of the control ever drawn, the database at version 4, no wish kept
@@ -1912,7 +2014,6 @@ offcut/
 │       ├── asset-box.spec.ts          (V6.8)
 │       ├── chat-edit.spec.ts          (V6.9)
 │       ├── queue.spec.ts              (not built: cut, §50.3)
-│       ├── prepare-matte.spec.ts      (V6.11)
 │       ├── settings-what-leaves.spec.ts
 │       └── clear-local-data.spec.ts
 ├── verify/
@@ -1962,6 +2063,7 @@ offcut/
 │   ├── v68-gate.sh                   (V6.8) every prompt's gate in one run, from `link-gate.sh` with the base `08cade4` and the branch `v6.8-build` (v6.8implementation D-834, §15.2): the additive list is the plan's first table; eight closed crates gain no file, `offcut-scene` only under `src/layers/` and `tests/`, `offcut-plan` only `src/prompt_broll.rs`, tests and snapshots; the Pixabay key in the key check
 │   ├── v69-gate.sh                   (V6.9) every prompt's gate in one run, from `v68-gate.sh` with the base `389cdac` and the branch `v6.9-build` (v6.9implementation D-904, §15.2): the additive list is the plan's first table, then the files only its second table or the mechanical class names; nine closed crates gain no file (`offcut-scene` is closed now), `offcut-plan` only `src/shorts_asked.rs`, `src/shorts_pick.rs`, `src/shorts_prompt_wish.rs`, tests and snapshots; `web/dist-control/` in its private lists and its ignore check; the V6.9 runner's first line searched for
 │   ├── v610-gate.sh                  (V6.10) every prompt's gate in one run, from `v69-gate.sh` with the base `ad777c0` and the branch `v6.10-build` (v6.10implementation §15.2): the additive list is the plan's first table, then the files only its second table or DC-90 names; the seven crates of D-1103, `server/`, `offcut-plan`, `offcut-api-types` and `offcut-types` gain no file; `offcut-scene`, `offcut-render`, `offcut-wasm-render` and `fixtures/` only at the places of plan §4; `web/dist-brand/` in its private lists and its ignore check; the V6.10 runner's first line searched for
+│   ├── v611-gate.sh                  (V6.11) every prompt's gate in one run, from `v610-gate.sh` with the base `e95c6d2` (V6.10's closing entry with `main` taken in) and the branch `v6.11-build` (v6.11implementation §15.2): the additive list is the plan's first table, then the files only its second table or DC-93 to DC-95 names, then the tests that gain cases; the page too gains files only at the places of plan §4; no new picture that plan §4 does not name; the cutter's folder holds exactly the weights of plan §3, by hash; every allowed removed line cites its D-number
 │   ├── app-gate.sh                   (App) every prompt's gate in one run, from `v69-gate.sh` with the base `29a8993` and the branch `app-build` (docs/app §15.2, §15.7): added lines only in table A's files, a changed line only by its `ALLOW` row, nothing under `server/`, no signing key or built app
 │   ├── check-hosts.mjs                greps the built bundle for URLs outside allowlist-hosts.ts
 │   ├── check-copy-codes.mjs           every code in gen/domain.ts has copy in messages.ts
@@ -2957,6 +3059,7 @@ Every machine goes through `state/machines/transition.ts::transition(machine, st
 | `B_NOT_SIGNED_IN` | export, checkout | auth state not `signed_in` and no unexpired cached token |
 | `B_ENTITLEMENT_EXPIRED` | export | token `exp <` now |
 | `B_NO_FREE_EXPORTS` | export | `plan == Free` and `effective().freeExportsRemaining == 0` |
+**(V6.11, as built: D-1179.)** While a new background or a title's cutouts are made (`background-store`), `forExport` answers `B_PIPELINE_NOT_READY` and `forImport` and `forSource` answer `B_PIPELINE_BUSY`; no code is new. Such a job does not start while an export, a batch, an import, a long source in work or a B-roll's intake runs.
 
 `B_MODEL_NOT_READY` is not a blocker: the pipeline waits in `processing(waitingModel = true)`.
 
@@ -3167,7 +3270,7 @@ The development builds' fault messages (`devCrash`, `devHang`, `devFailNext`, `d
 
 **Contingency.** If hub forwarding of PCM shows up in profiles (over 50 ms per hop on R1; assumption, M2.4), switch `pcm48`/`out48` to `SharedArrayBuffer` views; message shapes do not change.
 
-**Seams.** v1.3: face and person models run inside `asr.worker` (DC-10), so the worker count stays four. A local LLM (P2) would be a new `WorkerKind` and interface in `protocol.ts`; nothing else in the hub changes.
+**Seams.** v1.3: face and person models run inside `asr.worker` (DC-10), so the worker count stays four. A local LLM (P2) would be a new `WorkerKind` and interface in `protocol.ts`; nothing else in the hub changes. **(As built: neither does. The face detector has a worker of its own since V6.5 (DC-25), the cutter one since V6.11, which lives for one job.)**
 
 ---
 
@@ -4273,6 +4376,7 @@ CREATE TABLE platform_waitlist (
 | 5 | `http://127.0.0.1:38917`, `:41873`, `:46391` (the Link release, DC-41, flag `link_source`) | The Offcut Helper **on the person's own computer**: a pasted link's details, its captions, its download, the file (§43.10) | Only via `net/helper-client.ts` (JSON) and `workers/link.worker.ts` (the file); no credentials; the header `X-Offcut-Helper`; first asked when a link is pasted, never before. `config/helper-hosts.ts` is the only place that names them, the CSP and `check-hosts.mjs` hold the same three |
 
 Nothing else: no font CDN, no analytics vendor, no error tracker, no tag manager, no third-party script (PS §17). `config/allowlist-hosts.ts` lists hosts 1 and 2, and from V6.8 host 4 (v1.4), and is the only such list; `scripts/check-hosts.mjs` fails the build when the bundle contains any other `http(s)://` host literal.
+**(V6.11, as built.)** No host is new. The cut-out tool's weights (`/models/cutout-v1/`, 7.0 or 15.2 MB) and the two ready walls (`/walls/`) come from host 1, the app's own origin: the walls when the panel "Background" opens, the tool only when a person asks for a still picture or for the title behind them, checked by length and SHA-256 before use (`workers/bake/cutter.ts`). A request carries nothing of the video.
 
 **From the server:** Postgres host; the transcription provider's API (`api.groq.com/openai/v1`, `POST /transcribe` only, cloud transcription release); Pixabay's API (`pixabay.com/api/videos/`, `POST /broll/search` only, v1.4, V6.8); the SMTP relay (`smtp-relay.brevo.com:2525`, V6); the merchant API host (`test.dodopayments.com` until the founding release, then `live.dodopayments.com`); AI provider API host (v1.2, V6.2, TE-15; `POST /plan` only). **Into the Render host directly:** merchant webhooks; uptime monitor; the Vercel proxy.
 
@@ -4337,7 +4441,7 @@ In-memory token buckets keyed by (route group, key), at most 50,000 keys with le
 
 | # | Promise (PS reference) | Structural | Automatic | In the product |
 |---|---|---|---|---|
-| P-1 | Video, video frames, music, brand assets, captions as edited and project edits are not uploaded. **A clip's sound leaves only as one compressed Opus file in the body of `POST /transcribe`, only for a signed-in person with Cloud chosen in the drop zone's card, and is forwarded only to the transcription provider; the words come back in its response** (cloud transcription release). **v1.4: a long video's sound leaves the same way, as compressed windows of at most 90 s, one `POST /transcribe` each, always: the long path has no on-device choice, and the long page says so before the work (§43.6).** A stock search query leaves only in `POST /broll/search` (P-17). Transcript text, word timings and prosody scores leave only in the body of `POST /plan`, only while "AI edit plan" is on (PS v1.2 §12.7, §15, §17). **(V6.9, as built: D-920, D-924.) With a wish, what the person typed in "About" or in their own words leaves with the sentences of the part they chose, in the body of `POST /shorts` (`ShortsWish.topic`, `.text`), only when "Make shorts" is pressed and only with the AI switch on. What is chosen or typed on the card before that stays in the browser. A search in the transcript, a short picked by hand and its styling by the rules send nothing.** | (V6.9: `request-plan.ts` is not the one use-case that sends transcript text: `request-shorts.ts` (V6.4) and `ask-shorts.ts` (V6.9) send a source's sentences to `/shorts`, the second with the wish.) No route accepts media but `POST /transcribe`'s `audio/ogg` (§22.1, DC-14); only `usecases/transcribe-cloud.ts` sends audio, and (V6.1, as built) `usecases/transcribe-source.ts` a long source's windows; DTOs carry no free-text field except `email`, `PlanRequest.words[].text` and the words of `TranscribeResponse`; only `usecases/request-plan.ts` builds a `PlanRequest`; server cannot link media crates (§7); fetch exists in four files (§7); CSP `connect-src` (§24.3) | `privacy-network.spec.ts` (plan on and plan off); `no_media_routes.rs`; `transcribe_route.rs`; `cloud-transcribe.spec.ts` (identity, On device sends nothing); `events.types.test.ts`; `log_redaction.rs` (plan and transcribe flows) | Settings → "What leaves your device" with the sound row and the provider; the drop zone's card; "Verify it yourself" note; J4 and J10 copy |
+| P-1 | Video, video frames, music, brand assets, captions as edited and project edits are not uploaded. **A clip's sound leaves only as one compressed Opus file in the body of `POST /transcribe`, only for a signed-in person with Cloud chosen in the drop zone's card, and is forwarded only to the transcription provider; the words come back in its response** (cloud transcription release). **v1.4: a long video's sound leaves the same way, as compressed windows of at most 90 s, one `POST /transcribe` each, always: the long path has no on-device choice, and the long page says so before the work (§43.6).** A stock search query leaves only in `POST /broll/search` (P-17). Transcript text, word timings and prosody scores leave only in the body of `POST /plan`, only while "AI edit plan" is on (PS v1.2 §12.7, §15, §17). **(V6.9, as built: D-920, D-924.) With a wish, what the person typed in "About" or in their own words leaves with the sentences of the part they chose, in the body of `POST /shorts` (`ShortsWish.topic`, `.text`), only when "Make shorts" is pressed and only with the AI switch on. What is chosen or typed on the card before that stays in the browser. A search in the transcript, a short picked by hand and its styling by the rules send nothing.** | (V6.9: `request-plan.ts` is not the one use-case that sends transcript text: `request-shorts.ts` (V6.4) and `ask-shorts.ts` (V6.9) send a source's sentences to `/shorts`, the second with the wish.) No route accepts media but `POST /transcribe`'s `audio/ogg` (§22.1, DC-14); only `usecases/transcribe-cloud.ts` sends audio, and (V6.1, as built) `usecases/transcribe-source.ts` a long source's windows; DTOs carry no free-text field except `email`, `PlanRequest.words[].text` and the words of `TranscribeResponse`; only `usecases/request-plan.ts` builds a `PlanRequest`; server cannot link media crates (§7); fetch exists in four files (§7); CSP `connect-src` (§24.3) | `privacy-network.spec.ts` (plan on and plan off); `no_media_routes.rs`; `transcribe_route.rs`; `cloud-transcribe.spec.ts` (identity, On device sends nothing); `events.types.test.ts`; `log_redaction.rs` (plan and transcribe flows) | Settings → "What leaves your device" with the sound row and the provider; the drop zone's card; "Verify it yourself" note; J4 and J10 copy **(V6.11: the same for a person's own wall, the cutouts, the baked video and the empty room's picture; `background.spec.ts` and the bake's request list, Entry 570.)** |
 | P-2 | Only allowlisted hosts are contacted (PS §17) | `allowlist-hosts.ts`; CSP; `check-hosts.mjs` | `privacy-network.spec.ts` assertion 1 | Settings lists the two hosts |
 | P-3 | Analytics carry only allowlisted names with numeric/enum properties; never file names, transcript or caption text, event parameters or free text (PS §17) | `AnalyticsEvent` has no `String` field; `deny_unknown_fields`; client `track()` accepts only the generated union | `events.types.test.ts` (type-level); `analytics_allowlist.rs` (server rejects extras and strings); `privacy-network.spec.ts` assertions 3 and 5 | Event list rendered on the settings page |
 | P-4 | The "What leaves your device" page matches the allowlist exactly (PS §20.1) | Page renders `ANALYTICS_EVENT_DOCS`, generated from `analytics.rs` | `settings-what-leaves.spec.ts` compares rendered rows with `gen/api.ts` | The page itself |
@@ -4552,7 +4656,7 @@ Uses only the `ffprobe`/`ffmpeg` command-line tools and NumPy. It imports nothin
 | M1.20 | (V6.9) Chat editing. **Not built (AB-31, §49); V6.9 as built is the control and the meter (§45.10, §52)** | M1.19 | `plan_ops.rs`, `chat_prompt_snapshot.rs`, `chat_route.rs`, `chat-edit.spec.ts`, `privacy-network.spec.ts` (chat) | E-14 instrumentation |
 | M1.15 | (V6.10) Brand kit. **Built, behind `brand_kit`** | M1.14 | `brand_theme.rs`, `brand_font.rs`, `brand_logo.rs`, `brand_golden.rs` (six pictures); `brand_api.rs`' cases for INV-9; `brand.spec.ts`, `brand-off.spec.ts` | none |
 | M1.21 | Creator memory, queue. **Not built in V6.10:** the memory comes after launch, the queue is cut (the founder, 2026-12-26) | M1.17 | none | none |
-| M1.22 | (V6.11) Person mask | M1.19 | `matte_goldens`, `prepare-matte.spec.ts`; verifier 11/11 | TE-24, TE-25. **M1.x gate: every PS §9.5 V6.x row works on dev machines** |
+| M1.22 | (V6.11) Person mask. **Built, behind `new_background` and `words_behind`** | M1.19 | `picture_part.rs`, `title_behind.rs`, `behind_golden.rs` (three pictures), `behind_api`; `background.spec.ts`, `behind.spec.ts`, `background-off.spec.ts` | TE-85 to TE-97 (they answer TE-24 and TE-25). **M1.x gate: every PS §9.5 V6.x row works on dev machines** |
 | M2.1 | Persistence, restore, quota, clear data, failure recovery | M1.5 | `restore.spec.ts`, `clear-local-data.spec.ts`, `failure-recovery.spec.ts`, `receipt-outbox.test.ts` | none |
 | M2.2 | Privacy proof and settings | M1.7 | `privacy-network.spec.ts`, `settings-what-leaves.spec.ts`, `events.types.test.ts`, `messages.test.ts`, `client.test.ts`, `unsupported.spec.ts`, `capability.spec.ts` | E-8 continues |
 | M2.3 | Corpus hardening (checkpoint: end of week 8, Sun 6 Dec 2026) | M1.6, M2.1 | `corpus/run_corpus.ts`: at least 90% export and pass the verifier, rest rejected with a code, zero crashes | TE-12 re-checked; PS §20.4 week-8 rule |
@@ -4851,10 +4955,10 @@ Definition of done: the three test files pass; clippy clean; file under 700 line
 | INV-6 | No `DetectedEvent` exists with confidence below its kind's threshold | `rules_table.rs`; assertion in `precision_recall.rs` |
 | INV-7 | Equal scene inputs and renderer version give byte-identical display lists for every frame | `offcut-scene/tests/determinism.rs` |
 | INV-8 | Every export has exactly `frame_count` frames at exactly 30 fps and passes the independent verifier | `verify_mp4.py` (3) in both export suites and the corpus run |
-| INV-9 | Output size, watermark and (v1.2, V6.10) whether the brand kit is applied to an export are functions of the verified entitlement token only, computed in `export_profile`. **As built (V6.10, D-1116):** `brand_api::given` drops the kit when the profile's kind is `Free`, before the scene is made; the page decides nothing | `offcut-entitlement/tests/profile.rs`; `export-free.spec.ts`; `export-creator.spec.ts`; `brand_api.rs`; `brand.spec.ts` (a Free file with nothing of the brand) |
+| INV-9 | Output size, watermark and (v1.2, V6.10) whether the brand kit is applied to an export are functions of the verified entitlement token only, computed in `export_profile`. **As built (V6.10, D-1116):** `brand_api::given` drops the kit when the profile's kind is `Free`, before the scene is made; the page decides nothing. **V6.11:** the same token decides a new background and a title behind the head (INV-34) | `offcut-entitlement/tests/profile.rs`; `export-free.spec.ts`; `export-creator.spec.ts`; `brand_api.rs`; `brand.spec.ts` (a Free file with nothing of the brand) |
 | INV-10 | `AUDIO_DURATION_PRESERVATION`. The audio enhancement chain does not change the duration of the recording: `out48.len() == pcm48.len()`, aligned within `ALIGN_TOLERANCE`; no sample is deleted or shifted because it is quiet. Only `program::assemble` produces another length, exactly `time_map.out_duration` at 48 kHz; with the identity map and no music it returns `out48` sample for sample (v1.2) | `duration_preserved.rs`; `program_identity.rs`; `timeline-preserved.spec.ts`; `verify_mp4.py` (5, 8) |
 | INV-11 | Every obtained `VideoFrame` is closed; the live-frame counter is 0 after preview stop and after export | Counter in every build; a non-zero count fails the call with `E_INTERNAL` (v2implementation D-45), exercised by `pipeline-preview.spec.ts` and `export-creator.spec.ts` |
-| INV-12 | The speech model's session and the render session never coexist (V6.5, DC-26: was "the ASR session"; the face detector's session, on the processor and a few megabytes, may exist beside the render session) | `run-pipeline.test.ts` (ordering of `unload` and `openSession`) |
+| INV-12 | The speech model's session and the render session never coexist (V6.5, DC-26: was "the ASR session"; the face detector's session, on the processor and a few megabytes, may exist beside the render session). **V6.11 (D-1173):** no bake ("Apply", a title's cutouts) runs beside an open render session or the speech model; the still picture and the empty room (24 frames each) may be made beside a **paused** one, and end before the preview plays, an export starts or a bake begins | `run-pipeline.test.ts` (ordering of `unload` and `openSession`) |
 | INV-13 | A usage receipt is stored at most once per `export_id`; a webhook is applied at most once per `provider_event_id` | `usage_receipts.rs`; `webhook_idempotency.rs` |
 | INV-14 | Limits are visible before the action they gate; no upgrade prompt renders during processing, editing or rendering | `export-free.spec.ts` |
 | INV-15 | All user-facing text and every number inside it come from `copy/messages.ts` and the files it imports (`copy/landing.ts`, designimplementation D-321), and the generated limits | `messages.test.ts`; `react/jsx-no-literals` |
@@ -4992,7 +5096,7 @@ PS experiments (`E-n`) keep their PS pass criteria; the "Method" column states t
 
 **TDR-26 (design release). GSAP and Motion, on the landing page only.** Chosen over hand-written CSS and requestAnimationFrame code for the landing page's animation (designimplementation D-318, D-319). Why: a page whose job is to sell needs timelines, scroll-scrubbed and pinned sections (GSAP with ScrollTrigger) and React-side entrances (Motion), and both libraries do this well with less code of our own. Cost: 44 kB gzip for GSAP in a chunk loaded with `import()` after the first paint, about 30 kB for Motion's `domAnimation` in the main chunk; GSAP's licence is GreenSock's own "no charge" licence, not an OSI one (read 2026-11-05, designchangelog Entry 4). Kept out of the product: ESLint refuses both outside `src/ui/landing/`, and case L-8 proves the editor's route downloads no GSAP. Reversal: Motion and CSS alone, about a day's work (§17 of the plan).
 
-**TDR-25 (v1.3). Matte as a stored low-resolution video.** Chosen over running the model during render. Why: INV-12, memory, and no new playback code. Cost: a pass per short and H.264 on alpha. Reversal: a lossless frame file (§51.1).
+**TDR-25 (v1.3; V6.11, as built: the cutout is stored as a video in the recording's own shape, but it is baked into the part files once and never read by the renderer, §51.1). Matte as a stored low-resolution video.** Chosen over running the model during render. Why: INV-12, memory, and no new playback code. Cost: a pass per short and H.264 on alpha. Reversal: a lossless frame file (§51.1).
 
 **TDR-8. Preview uses the export renderer and the audio clock.** Chosen over a `<video>` element with overlays. Why: what the user approves is what exports, frame for frame. Cost: a decode loop and clock sync to maintain. Reversal: pre-rendered preview file (§20).
 
@@ -5384,7 +5488,7 @@ pub enum DrawCmd {
     Video { slot: VideoSlot, src: CropRect, dst: Affine, mask: Option<Vec<PathEl>>, opacity: f32 },
     Image { image: ImageKey, rect: Rect, opacity: f32 },
 }
-pub enum VideoSlot { Main }                                // v1.3: V6.8 adds Asset, V6.11 adds Matte (§48.1)
+pub enum VideoSlot { Main }                                // v1.3: V6.8 adds Asset, V6.11 adds nothing: the person is hidden from the letters by a pass of its own (§51.3)
 pub struct FontKey(u16);                                   // replaces the closed FontId enum (v2implementation D-29)
 pub struct FontSet { /* embedded fonts + user fonts */ }   // FontSet::embedded(); V6.10 as built: with_face(key, from), two faces replaced by Offcut's own; with_user is not built
 pub struct Theme { pub text: Rgba, pub stroke: Rgba, pub accent: Rgba, pub accent_alt: Rgba, pub panel: Rgba,
@@ -5532,7 +5636,7 @@ v1.3 reorders them; §42 maps the old numbers. Each row's detail is in the secti
 | V6.8 Layers | `VideoSlot`, multi-run compositor, asset box, B-roll (own and Pixabay stock, placed by the plan or by hand on a word, v1.4), join transitions (v1.5: zoom in and out), split and full layouts; (v1.5) the quality check | §48, §47.6 | Verifier 11/11 with B-roll and transitions; simple lists unchanged; the quality check over the corpus |
 | V6.9 Chat. **Not built (AB-31); as built: the control and the meter, §45.10 and §52** | `PlanOp`, `effective_plan`, `/chat-edit`, `ChatPanel` | §49 | Each op applies, refuses and undoes; privacy test covers chat; non-part ops within the edit budget |
 | V6.10 Brand kit (as built) | `BrandKit`, `EditState.brand_off`, the logo; four older faults cured | §50.1 | The brand's own tests and six golden pictures; `brand.spec.ts`. *(Was also: `CreatorMemory`, now after launch; the queue, cut)* |
-| V6.11 Person mask | Matte pass, `Video.matte`, text behind, background | §51 | TE-25's gate, per effect; verifier 11/11 |
+| V6.11 Person mask (as built) | The cutter in a worker of its own, baked part files, the title behind the head; no new command, slot or plan kind | §51 | TE-96 and TE-97, 8 of 10 each; three golden pictures; with nothing to hide every list is the frame it was |
 
 ### 40.11 Still forbidden
 
@@ -5585,7 +5689,7 @@ A protected behaviour changes only here. Each row names what changes, when, what
 | DC-7 | V6.2 | Rule V-1 reads `catalog <= CATALOG_VERSION` for a stored plan, so a deploy that bumps the catalog does not throw away users' plans. A new response must still equal `CATALOG_VERSION` | `PLAN_FORMAT = 1` | `validate.rs` |
 | DC-8 | V6.5, V6.6, V6.8 (v1.5; v1.3: V6.6, V6.8) | The renderer's support rule (D-133) widens: `Image`, then several `Video { Main }` commands from one decoded frame (V6.5, the split of DC-17), then the blur pass and masks (V6.6), then other slots (V6.8) | **A list that meets the old rule takes the old code path, byte for byte.** Goldens unchanged. **Built in V6.5 (P282):** the fill is `DrawCmd::Backdrop { src, blur, plain }`; `layered.rs` reads a list `video_of` refuses (a fill first, then one or two `Video { Main }`, then the overlay) and `composite.rs`' `draw_layered` draws it; `video_of`, `load` and `draw` are as they were | `golden_frames.rs`, `composite.rs` tests; (V6.5) `layered.rs` (the unit and the integration tests) |
 | DC-9 | V6.5 | `Video.src` may change per frame through a `FramePath` | With no `FramePath`, `framing.rs` gives V5's crop | `framing.rs` |
-| DC-10 | V6.1, V6.5, V6.11 | `asr.worker` hosts every inference session (TDR-3 widens from one file to `workers/asr/*-runtime.ts`). INV-12 reads "no inference session and the render session coexist" | Worker count stays four; `whisper-runtime.ts`'s interface is unchanged. **(V6.5, as built: the face detector did not go into `asr.worker`. DC-25 gives it a fifth worker, DC-26 rewords INV-12, DC-27 gives it its own runtime file; DC-10's V6.5 part is replaced by those three. Its V6.11 part is decided with that release.)** | `run-pipeline.test.ts` |
+| DC-10 | V6.1, V6.5, V6.11 | `asr.worker` hosts every inference session (TDR-3 widens from one file to `workers/asr/*-runtime.ts`). INV-12 reads "no inference session and the render session coexist" | Worker count stays four; `whisper-runtime.ts`'s interface is unchanged. **(V6.5, as built: the face detector did not go into `asr.worker`. DC-25 gives it a fifth worker, DC-26 rewords INV-12, DC-27 gives it its own runtime file; DC-10's V6.5 part is replaced by those three. **V6.11's part is closed:** the cutter has a worker of its own, one job long (`bake.worker.ts`, D-1169), not `asr.worker`.)** | `run-pipeline.test.ts` |
 | DC-11 | V6 | Comment-only cleanup of the old V6.x numbers (§42), including regenerated `web/src/gen/domain.ts` comments | No token changes outside comments | `check-gen-clean.sh`; an empty diff with comments stripped |
 | DC-12 | V6 | `export-creator.spec.ts`, the case "no token" only: what the person is told changes from "accounts are not open yet" to the sign-in dialog with the limits. Founder's yes of 2026-11-02, "carefully": its title and one assertion change, and one line closes the dialog | Every other assertion of that case, and every other case of the file, unchanged: no download, no `export_started`, nothing in `exports`, the button still enabled. No exported file changes | The spec's diff read in P147; the file's other cases passing unchanged; `verify_mp4.py`'s 11 checks |
 | DC-13 | Design release | Caption lines below the middle of the band are lowered in the caption block instead of centred: by a share of the room under centred lines (to the block's bottom less the style's vertical decoration, `StyleSpec::decoration_height`: Clean 6.5 lp, Bold 9, Mono 32) that rises evenly from 0 at the band's middle to `BOTTOM_LINE_DROP` = 0.5 at Bottom (`placement::line_drop`). At Bottom a one-line caption moves 36-45 lp lower (Clean 45, Bold 40, Mono 36), a two-line one 15-23 lp, and the Middle snap (0.55) about 4 lp. Clips saved at Bottom render their captions lower on reopening. Goldens and display-list snapshots of placements below the middle are regenerated; their diffs are only glyph runs', pills' and panels' `y`. The e2e helper `dragCaptions` takes the block at its centre on `data-hit` "captions" or "word" (it named "block", a kind the page never reports, so it matched only a word). Founder's choice, 2026-11-05: option A's mechanism, but "a little bit low", as the apps draw their own UI at the bottom (designchangelog Entry 16) | The block, event zone, safe area, watermark, hit regions, `CaptionPlacement` values and their storage; every frame at placements 0 to 0.5, bit for bit; the export's 11 checks | `layout_safe_area.rs`, `display_list_snapshots.rs` (40 files, every diff a `y`), `golden_frames.rs` (14 of 16 regenerated), `export-*.spec.ts`, `preview-sync.spec.ts`, `review-edit.spec.ts`, `pipeline-preview.spec.ts` |
@@ -5601,7 +5705,7 @@ A protected behaviour changes only here. Each row names what changes, when, what
 | DC-23 | V6.4, flag `opus_audio` (founder's F-2 A, 2026-11-26; v6.4implementation D-562, D-567, D-568, AQ-1) | **Opus accepted at the route.** With `opus_audio` on, an MP4 whose first audio track is Opus (`dOps` family 0, one or two channels) routes like AAC on both pages where the browser's `AudioDecoder.isConfigSupported({ codec: "opus", sampleRate: 48000, numberOfChannels })` says yes (`route_probe_with`, rule 8 widened; the page gives the worker the build's acceptance); "no" is `REJECT_AUDIO_CODEC`. Decoded with no description (TE-33). **`REJECT_AUDIO_CODEC`'s words are unchanged in V6.4** on both builds (AQ-1): they change, statically, in the release that turns `opus_audio` on. F-4 A: `REJECT_CONTAINER`'s and `REJECT_VIDEO_CODEC`'s actions gain one static line, "Save or export it as MP4 with H.264 video." | `validate_probe` (rule 1: with `high_res` off Opus stays refused), `route_probe` and every V6.1 caller, `rej_mp3_audio.mp4`, `probe_rejections.rs`, every rejection and its words on both builds; with the flag off every Opus file is refused as before | `route_opus.rs`; `opus-audio.spec.ts` (P245, P246); `rejections.spec.ts` unchanged and green on both builds |
 | DC-24 | V6.4, flag `director` in `build:e2e:flags` (v6.4implementation §2.3, §2.8, P267; F-13) | **The two long specs stay proofs of V6.1's path with `director` on.** `route-long.spec.ts` and `long-resume.spec.ts` each gain the helper's name in their import list and one `test.beforeEach(({ page }) => directorOff(page));`: `helpers/long-windows.ts`' `directorOff(page)` calls the development hook `window.__offcutDev.directorOff()` as the page installs its hooks, which writes a `sessionStorage` key (`DIRECTOR_OFF_KEY`, `state/plan-store.ts`) that `run-source-pipeline.ts`' `directs` reads at `transcribed` (and `restoreSource` after a reload), only where `DEV_HOOKS` holds. A session key, not a store in memory, so it survives the reloads `long-resume.spec.ts` makes mid-job (A-12). Their other assertions unchanged. The Director's own path: `long-to-shorts.spec.ts`, `long-shorts-resume.spec.ts` |
 | DC-25 | V6.5, flag `vision` (the founder's F-18, measured first: v6.5implementation D-628, TE-37) | **A fifth worker.** §31's "at most four workers" and TDR-2 become five: `vision.worker.ts`, which the pool makes only on a build with `vision` on, by the first call that needs it, and ends after 60 s without a job. Measured in TE-37: each of the product's two media-worker calls per short arrives inside the pass's first second, and no `pool.media` call waits for a busy worker, so a pass sharing the media worker would fail the short | The four workers' rows, their behaviour, the restart budget, one job at a time. Without `vision`: no worker is made, nothing is fetched, every vision call is refused | `pool-vision.test.ts`; `rpc.test.ts` unchanged; `vision-framing.spec.ts` |
-| DC-26 | V6.5 (the founder's F-18; v6.5implementation D-629) | **INV-12 is reworded:** "the speech model's session and the render session never coexist". The face detector's session (ONNX Runtime's WebAssembly backend on the processor, about 32 MB with the runtime: TE-23) may exist beside the render session. This replaces DC-10's wording for V6.5 ("no inference session and the render session coexist"); DC-10's V6.11 part is decided with that release | The speech model is unloaded before any render session, as before; the detector never uses the graphics processor (D-625) | `run-pipeline.test.ts`, unchanged |
+| DC-26 | V6.5 (the founder's F-18; v6.5implementation D-629) | **INV-12 is reworded:** "the speech model's session and the render session never coexist". The face detector's session (ONNX Runtime's WebAssembly backend on the processor, about 32 MB with the runtime: TE-23) may exist beside the render session. This replaces DC-10's wording for V6.5 ("no inference session and the render session coexist"); V6.11 closed DC-10's last part (D-1169, D-1173) | The speech model is unloaded before any render session, as before; the detector never uses the graphics processor (D-625) | `run-pipeline.test.ts`, unchanged |
 | DC-27 | V6.5 (the founder's F-9; v6.5implementation D-627) | **TDR-3 widens to a second runtime file.** `workers/vision/vision-runtime.ts` imports `onnxruntime-web`, which becomes a direct dependency of `web` at the version the lockfile already holds (`pnpm-lock.yaml` gains the importer's entry and nothing else). It uses the runtime files `vite.config.ts` already copies to `/ort/<version>/`: no second build is shipped. `workers/vision/face-model.ts` joins the files that may call `fetch`, for one same-origin GET of the model. The network gate (`scripts/check-hosts.mjs`) allows, in the vision worker's chunk only, the one address ONNX Runtime carries in the text of a warning, as it does in the speech worker's chunk | `whisper-runtime.ts` and the speech runtime unchanged; no other file may import either package; no new host in the CSP or in any request | The eslint rules (`no-restricted-imports`, the fetch files); `face-model.test.ts`; `vision-privacy.spec.ts` (P287) |
 | DC-28 | V6.6b, flag `finished_look` (v6.6bimplementation D-663, D-664, D-690) | **Catalog 4 beside catalog 2.** `CATALOG_LOOK = 4`, `catalog_look()`, prompt 4, and `POST /plan` answering a request of `catalog: 4` with a plan stamped 4 | `CATALOG_VERSION`, `catalog()`, prompts 2 and 3, every `@v1` to `@v3` snapshot, `PlanRequest`, the answer to a catalog-2 request byte for byte | `catalog_snapshot.rs` and its files unchanged; `plan_route.rs` unchanged; `catalog_look_snapshot.rs`; `plan_look_route.rs` |
 | DC-29 | V6.6b (D-673) | **`EditState.look`**: the clip's `Look` | Every stored edit, hash and cache key (the field is left out while `Look::none()`) | `look.rs`' tests; `edit.rs`' pinned-JSON test unchanged; `stored_compat.rs` |
@@ -5639,6 +5743,13 @@ A protected behaviour changes only here. Each row names what changes, when, what
 - **DC-88 (D-1108):** a reload while shorts are being chosen (§45.10).
 - **DC-89 (D-1146):** the landing page's lists; the brand's line follows the flag.
 - **DC-90:** the mechanical class: the flag list in `features.test.ts`, the generated types, the test values that spell out an `EditState`.
+**(V6.11, as built: v6.11implementation section 2.10, section 15.)** Live without its flags:
+- **DC-91 (D-1167):** one quiet line for a very poor recording, in the processing card and above "Start" (`poor-recording.ts`). Nobody is stopped.
+- **DC-92 (D-1168):** a title that the rules added to a model's plan has its row, and "Regenerate" keeps it switched off.
+- **DC-93:** the landing page: "New backgrounds" and "Your title behind you", each on the way until its flag is on, then under what is live and in the prices.
+- **DC-94:** tests and lists that name every flag, file or worker gained rows.
+- **DC-95:** a locked control says "Available when Offcut has finished".
+- Not a declared change, and seen by nobody: the renderer's version takes in new files, so every saved copy of an export is made anew once (D-1176).
 
 ### 41.3 How each release is made safe
 
@@ -5681,7 +5792,7 @@ The implementer stops, writes the question into the changelog's "Open items" and
 | V6.8 | `VideoSlot`, multi-run compositor, asset store, `SceneAssets`; `plan_ops` with `PlaceAsset` and `RemoveAsset`, the stock search route (v1.4); (v1.5) `AddItem` for quality fixes, the quality check | V6.9's other ops and chat, V6.11 background and matte; the founding release |
 | V6.9 | `PlanOp` log, `effective_plan`, op validation: not built (chat was cut, AB-31) | - |
 | V6.10 | **As built:** a kit as theme roles and faces, `Renderer::set_own_image` (a picture of the person's own), the logo last in the list, `brandedEdit` as the one place an edit gets the brand; `CreatorMemory` after launch, the queue cut | V6.11 (a background stands under the logo); the Android app; launch |
-| V6.11 | Person matte, background layer | Launch; catalog additions after it |
+| V6.11 | **As built:** `bake.worker` (a cutter, a drawing on WebGPU, part files written by `picture_part.rs`), `ClipRecord.room`, `drawnMedia` as the one place that says which files a short is shown from, a worker that translates the frame keys (`baked.ts`), `behind.rs` | The Android app (both flags hidden there); launch; catalog additions after it |
 
 ---
 
@@ -5701,7 +5812,7 @@ On 2026-11-02 the founder set the order: **V6 first, then V6.1-V6.11, then V7-V1
 | none | Layers: B-roll, asset box, transitions at joins, split layout | **V6.8** | M1.19 |
 | none | Chat editing | **V6.9** | M1.20 |
 | V6.7 | Brand kit *(creator memory: after launch; the back-catalogue queue: cut, 2026-12-26)* | **V6.10** | M1.15 |
-| none | Person mask: text behind the speaker, background change | **V6.11** | M1.22 |
+| none | Person mask: a new background, the opening title behind the head **(built)** | **V6.11** | M1.22 |
 
 **v1.5 (founder, 2026-11-09): the numbers stay.** Each addition of the Submagic benchmark goes into the release that already holds what it needs, and V6.6 is built as two releases, **V6.6a "Picture"** (blur, automatic colour and light) and **V6.6b "Graphics"** (v1.3's V6.6 parts A-E without the hook title, plus fonts and presets), tagged `v6.6a` and `v6.6b`. Code comments that say "V6.6" mean V6.6b unless they name colour or blur.
 
@@ -5834,7 +5945,8 @@ The `File` is posted to `media.worker` (a structured clone of the reference; its
 | `sources/<sourceId>/thumbs/<n>.jpg` | Poster frames, one per short, at most 360 px wide | `render.worker` |
 | `clips/<clipId>/parts/<k>.mp4` (V6.3) | One part of a short, remuxed from the source without re-encoding, with its handles (§44.8) | `media.worker` |
 | `assets/<assetId>/source` (V6.8) | A user's B-roll or image, or a downloaded stock clip (§48.6); a picture is the redrawn copy | `asset.worker` (as built) |
-| `clips/<clipId>/matte.mp4` (V6.11) | Person matte of one short | `render.worker` |
+| `clips/<clipId>/room/` (V6.11, as built; `room-files.ts`) | `cut-<best\|fast>/<n>.mp4` and `<n>.fix` (the person's cutout of part n, and its repair), `<id>/<n>.mp4` (part n in the new room, 1088 × 1920, no sound), `title-<8 hex>.bin` in `<id>/` or `title-<id>/` (the title's cutouts), `running` while a job runs | `bake.worker` |
+| `walls/<sha16>.jpg` (V6.11) | A person's own picture for the wall; the last six stay | the page (`walls-repo.ts`) |
 
 A short's `out48.f32` and `prog48.f32` live in `clips/<clipId>/` exactly as a clip's do. A short has no `clips/<clipId>/source`; its parts take its place.
 
@@ -6071,7 +6183,7 @@ pub const JOIN_XFADE: DurMs = DurMs::new(30);      // (assumption, V6.3) equal-p
 
 The cache key's canonical JSON gains `assembly` and, for a short, `sourceHashPrefix` of the source instead of the clip's. With `Assembly::whole` the key's field is omitted, so a V5 key stays valid. `restore-clip.ts` loads a short by its `clips` row and opens its part files through `SourceMedia` (§44.8, v1.4; v1.3 opened a whole-source copy, which no longer exists).
 
-**As built (V6.3, P240).** No IndexedDB structure upgrade (D-547): a short's facts are `ClipRecord.short?: ShortRecord { sourceKey, sourceInfo, sourceClip, assembly, partFiles }`; `sourceHashPrefix` holds the source's prefix. The cache key gains `assembly` only for a short; a V5 clip's key is pinned unchanged by test. A restart of a short runs the pipeline on its part files through `openSession(…, short)`.
+**As built (V6.3, P240).** No IndexedDB structure upgrade (D-547): a short's facts are `ClipRecord.short?: ShortRecord { sourceKey, sourceInfo, sourceClip, assembly, partFiles }`; `sourceHashPrefix` holds the source's prefix. The cache key gains `assembly` only for a short; a V5 clip's key is pinned unchanged by test. A restart of a short runs the pipeline on its part files through `openSession(…, short)`. **(V6.11, as built: §51.)** `ClipRecord.room?` names the new background, the cuts and the title's cutouts of a clip or a short; written last, when every file is whole (D-1178). No structure upgrade. The original parts stay as they are and are never written (INV-35).
 
 ### 44.8 Part copies: the media a short keeps (v1.4)
 
@@ -6465,7 +6577,7 @@ If it is reopened: `ShortsRequest` has `deny_unknown_fields`, so any field sent 
 | V6.6b, added 2026-12-08 | `KineticMoment { key, also }` (code 20) | **Built.** The text moment: the speaker's line of 4 to 6 words (the founder at CP 3, P327d; 9 until then) fills the screen word by word over the dimmed picture, its one or two key words in the accent; at most one a clip, lasting 1.6 to 4.5 s, not within the first 3 s, with at least 2.5 s of speech after it, never while a card is shown (`validate_moment.rs`). It holds 400 ms after its last word and fades in 160 ms |
 | V6.7 | `SoundCue { at: WordIdx, sound: SoundId }` | v1.5: `SoundId` names a closed set of sounds synthesized in code (§47.1), so no licence is needed. Most cues are placed by rules, not by the plan. **As built: no new kind (DC-40).** Every cue follows what the scene draws; `SoundCue` is the scene's cue (numbers only, §47.1), not a plan item, and the sounds are the library's |
 | V6.8 | `Broll { anchors, source: BrollSource, fit: Cover \| Contain \| Pip, keep_audio: bool }` with `BrollSource = Asset(AssetRef) \| Stock { query: Label }` (v1.4; a `Stock` source is resolved to an asset before validation, §48.6), `JoinTransition { after_part, kind: Dissolve \| Whip \| SlideUp \| ZoomIn \| ZoomOut }` (v1.5: the zooms), `Layout { from_word, kind: FollowFace \| ScreenAndFace \| Full }` | Non-text assets only from the asset box |
-| V6.11 | `TextBehind { anchors, text: Label }`, `Background { from_word, background: BackgroundRef }` | Gated by TE-25 |
+| V6.11 | none *(was: `TextBehind`, `Background`)* | **As built: no kind in the plan.** Both are a choice of the person, kept with the clip (`ClipRecord.room`), outside the edit, undo and "Regenerate" (D-1205) |
 | Post-launch | `ChapterMarker`, `LowerThird` | PS §21 item 15 |
 
 **Limits per short** (`max_per_clip`, assumptions, E-11): `HookTitle` 1, `EndCard` 1, `Broll` 6, `SoundCue` 8, `TextBehind` 2, `Background` 1, `QuoteCard` 2, `Versus` 2. **Density rule (V-9, new, model plans only):** at most one visual item in any 2.5 s window, excluding emphasis in captions (assumption, E-11), so an AI plan cannot make a short look busy. Rules plans are exempt, which keeps their frames as they are (§41.1). **As built in V6.6b (catalog 4's rows, `catalog_look.rs`):** `ListBuilder` 2 (8 s apart), `NumberMoment` 4 (2 s), `QuoteCard` 2 (6 s), `Versus` 2 (6 s), `DefinitionCard` 2 (6 s), `StepTracker`, `Timeline` and `Checklist` 1 each, `ShapeFrame` 1 (3 to 60 words), `Transition` 3 (8 s), `EndCard` 1, `KineticMoment` 1 (4 to 6 words; 9 until P327d). Every card and a big emoji claim the event zone, so one is on screen at a time; V-9 counts the eight card kinds and `ShapeFrame` as visual starts.
@@ -6753,7 +6865,7 @@ pub struct EnhanceReport { pub noise_floor: DbBucket, pub voice_tuned: bool, pub
 - **The stock search's first words** are the clicked word and its neighbours (`usecases/search-start.ts`, at most three; QT2, D-886), sent only when the person searches. A B-roll placed by hand that would end 0.5 s or less before the end card or the short's end goes on to it (QT6, D-890).
 - **Not built:** `VideoSlot`, `VideoSources` and the compositor's second path (§48.1, §48.2); handles and join transitions (§48.3; a join zoom was built and rejected blind at CP 1, D-884); layouts (§48.4); the op log and `PlaceAsset`, `RemoveAsset` (§49: V6.9's); the strip of frames (a slider under the playing clip does it); notes; a B-roll's own sound (never played); `resolve-stock.ts`, stock placed by the plan (Pixabay's terms allow no download the person did not choose, X-1); the Settings switch (nothing is sent before a person searches, D-867); the quality check (§47.6).
 - **The AI's part is built and off** (`ASK_BROLL`, TE-62; CP 1): the plan request's optional `broll` (the person's labelled clips under aliases, and stock suggestions), prompt 4b, and the lenient answer. The request is today's, byte for byte, while it is off.
-- **What V6.11 still has to build in the renderer:** anything that is not one full-screen picture (picture in picture, a split, a matte, a transition that shows two sources) needs §48.1 and §48.2's second source in one list; V6.8's way covers only a full-screen B-roll.
+- **V6.11, as built (D-1169, D-1196):** a new background needs nothing of the renderer: the person and the wall are one picture in the baked file, which stands in the place of the recording. The title behind the head is one extra pass over the overlay (`behind.rs`), before the compositor. So one full-screen picture is still all a list holds.
 
 **Model: a frame's display list may hold several `Video` commands from several sources, drawn in list order with Vello runs between them. Assets are the person's own files stored locally and labelled by them, or (v1.4) stock clips from Pixabay downloaded into the same local store. The plan places them by pointing at words; the person can place one by hand on a word (v1.4), and from V6.9 chat can. Rejected: a timeline for placing them (PS §8 principle 3), a second compositor (one list, one renderer), other stock providers at launch (read 2026-10-29: Pexels had paused new keys, Coverr's free API is non-commercial, Mixkit has no API), generated B-roll. v1.3 rejected stock too (the founder's decision of 2026-11-02); the founder reversed that on 2026-11-08, and §48.6 answers its three reasons: the licence, a server search route, a new browser host.**
 
@@ -6761,15 +6873,14 @@ pub struct EnhanceReport { pub noise_floor: DbBucket, pub voice_tuned: bool, pub
 
 ```rust
 // offcut-scene: VideoSlot (§40.5 reserved this)
-pub enum VideoSlot { Main, Asset(AssetSlot), Matte }      // Matte: V6.11
+pub enum VideoSlot { Main, Asset(AssetSlot) }             // `Matte` was planned for V6.11 and not built (§51.3)
 pub struct AssetSlot(u8);                                  // at most MAX_ASSET_SLOTS = 1 live per frame
 // offcut-render
-pub struct VideoSources<'a> { pub main: (&'a VideoFrame, Rotation), pub asset: Option<(&'a VideoFrame, Rotation)>,
-                              pub matte: Option<&'a VideoFrame> }
+pub struct VideoSources<'a> { pub main: (&'a VideoFrame, Rotation), pub asset: Option<(&'a VideoFrame, Rotation)> }
 ```
 
 - `Scene::source_at(t)` keeps its signature for `Main`. New `Scene::asset_at(t) -> Option<(AssetRef, AssetTime)>` tells the loops what else to fetch.
-- **At most three decoders run at once** (`Main`, one asset, one matte), plus a join's lead decoder on `Main`. An asset that starts soon gets its decoder `JOIN_LEAD` ahead. Tested at the budget on D1, then R1 in V9.
+- **At most three decoders run at once** (`Main`, one asset; V6.11's cutouts are no video), plus a join's lead decoder on `Main`. An asset that starts soon gets its decoder `JOIN_LEAD` ahead. Tested at the budget on D1, then R1 in V9.
 - **Learned from Tooscut's `RenderFrameTask.textureRequests`:** each frame states which sources and times it needs; the worker groups them by source. Ours sits behind `Scene::asset_at`, and the frames stay `VideoFrame`s (§53.4).
 
 ### 48.2 Compositor
@@ -6784,7 +6895,7 @@ otherwise
     each Video draws with its dst, opacity and mask; results composite in order
 ```
 
-Masks (V6.6 part D) and mattes (V6.11) use the same path. `golden_frames.rs` adds cases; existing ones stay untouched. The heaviest list must hold the `frame_at` and render budgets on D1, or the kind is dropped through §41.4.
+Masks (V6.6 part D) use the same path. (V6.11's letters behind a person do not: §51.3.) `golden_frames.rs` adds cases; existing ones stay untouched. The heaviest list must hold the `frame_at` and render budgets on D1, or the kind is dropped through §41.4.
 
 ### 48.3 Transitions at joins
 
@@ -7004,49 +7115,43 @@ pub struct CreatorMemorySummary { /* at most 1 kB: enums and small integers only
 
 ---
 
-## 51. Person Mask: Text Behind the Speaker, Background Change (V6.11)
+## 51. A New Background, and the Title Behind the Head (V6.11)
 
-**Model: a person-matte model runs once per short in an offline pass, and its result is stored as a low-resolution matte video. The renderer then uses it like any other source. Rejected: running the model during render or preview (INV-12, GPU contention, memory), a matte per frame in raw form (about 200 MB per minute), a green-screen look (the output must pass for shot footage).**
+**As built (branch `v6.11-build`; `docs/v6.11/v6.11implementation.md`, D-1160 to D-1227; V6 CL from Entry 538).** Two flags, off by default, each needing `finished_look` and each able to be on alone: `new_background` and `words_behind`. With both off nothing of this section is loaded but `state/background-store.ts` and `usecases/opened-as.ts`, two small files that hold no sentence.
 
-### 51.1 The matte pass
+**Model: the person is cut out once, on the person's own computer, and the new room is baked into part files that stand in for the recording's. The preview and the export then play an ordinary video. Rejected: the first design of this section, a matte read by the renderer beside the video for the whole short (32 to 42 prompts, a third decoder in every session, a compositor path per effect); the model during preview or render (INV-12); a green-screen look; a model on our server (no picture leaves the computer).**
 
-```text
-usecases/prepare-matte.ts (on demand: when a short first uses TextBehind or Background)
-  asr.worker: load person-runtime.ts (one model, TE-24)
-  media.worker: decode the short's frames at MATTE_FPS = 15 (assumption), scaled so the long side is 512 px
-  for each frame: model → alpha 0-255; temporal smoothing with a one-pole filter on the alpha (TE-25 tunes it)
-  render.worker: encode alpha as luma H.264 to clips/<clipId>/matte.mp4       // the existing encoders
-  unload the model before any render session (INV-12)
-```
-
-- **Budget:** at most 2× the short's duration on D1 (assumption, TE-24). A demo of MODNet in Transformers.js read about 20 fps on one machine (unverified here); TE-24 measures ours.
-- **Why a video:** the matte goes through `VideoSource`, so seek, preview and export need no new code, and the frame index maps as for `Main`. Tooscut has no matte; this is our design. **Rejected:** an H.264 alpha artefact worse than the model's edge would fail TE-25, and the fallback is a losslessly compressed frame file.
-- Disk: about 5 MB per minute (assumption). Evicted with the clip.
-
-### 51.2 Drawing
+### 51.1 The bake (`workers/bake/`, one worker, ended after one job)
 
 ```text
-TextBehind list:      Video{Main} → GlyphRun(hook text, large) → Video{Main, matte: Matte}
-Background list:      Video{Asset | Image | Blur of Main} → Video{Main, matte: Matte}
+1 cut      (once per short and cutter)  decode → stand upright → model → cutout as grey H.264 + repair planes + the camera's small shift
+2 compose  (once per wall or place)     decode recording and cutout → wall, light, person (WebGPU) → encode the part, 1088 × 1920, 16 Mb/s, no sound
+3 title    (if `words_behind` is on)    the cutouts of the title's seconds, packed (`runs.ts`)
 ```
 
-`Video` gains `matte: Option<VideoSlot>` beside `mask` (`#[serde(default)]`), with feather `MATTE_FEATHER = 1.5 px` at output scale (assumption, TE-25). The text sits over the background and behind the person because the list draws it there. **Tooscut draws all text last, above every layer, so this order is impossible in its design;** Offcut's list-order rule (§40.5) is what makes it cheap.
+- **Two cutters** (Longpipe, MIT, copied in at a pinned commit; D-1180, D-1181): "Best edges" and "Faster". The still picture times them on this computer; the wait shown comes from that (D-1182, D-1225). A cutter over 10 times the length is not offered.
+- **A finished cut is kept** (D-1209): another wall, place or a second try needs no model.
+- **Whole part files are baked,** handles included, with the same times (D-1171): trims, restored words and joins need no new bake. At most 30 frames a second.
+- **While it runs** the preview's session is closed, the editor is locked, and the short's files are held (INV-12, INV-35). A cancel or a failure leaves the short as it was. No finished frame for 30 s ends it (D-1213).
+- **The look** (D-1185 to D-1188): the wall's brightness has a floor, the person takes a little of its light, a shadow and a slight softness of the wall; one place and one light for the whole short. The person moves three sliders. Captions keep off the face by today's rule, with the face moved to its new place (D-1175); a head too low for captions under it has them right above it (D-1226).
+- **Refused:** two people, a head cut off by the top, nobody found, a shown screen. **Warned:** far away, a moving camera, several cameras, a poor recording, a table in front (D-1190, D-1191).
 
-### 51.3 Backgrounds
+### 51.2 Which files a short is shown from
 
-From the asset box, or a closed set of bundled gradients. Only when the shot is `TalkingHead` and the face stays in frame. With a moving camera the plan's `Background` is refused (V-2); a static background behind a moving camera looks fake.
+`drawnMedia` (page) decides at every opening: the baked files only for a Creator, and only when they are there; else the recording's. `openSession` is told what was opened and why (`baked`, or `owed`); the render worker opens them, turns the frame keys into the baked picture's (`baked.ts`), and is the last guard: a Free export with a baked picture is refused (INV-34), an owed one is made with the own room and says so. The record (`ClipRecord.room`) is written last. The export's key names the background's id (D-1176).
 
-### 51.4 The quality gate (founder, 2026-11-02: both in V6.11, gated)
+### 51.3 The title behind the head
 
-| Check (TE-25) | Pass | If it fails |
-|---|---|---|
-| Flicker: mean frame-to-frame alpha change in still regions, on 20 corpus shorts | At most `MATTE_FLICKER` (a value set by the labelled clips in TE-25) | Stronger smoothing; then the feature stays off |
-| Edge quality: a founder panel marks each of 20 shorts postable or not | At least 16 of 20 for text behind; at least 16 of 20 for background | **That kind's flag stays off at launch, and the founder is asked (§41.4).** One can ship without the other |
-| Budget | §51.1 on D1 | Lower resolution or `MATTE_FPS`; then off |
+- **The letters are hidden; the person is not drawn twice** (D-1196): `behind.rs` copies the overlay and lowers its alpha where the cutout says "person", inside the title's box, before the compositor. No new command, no third decoder.
+- **The place is found by rule, in Rust** (`title_behind.rs`, a grid of 27 × 48 at eight moments; D-1200, D-1201, D-1227): the title that exists is scaled and moved as one block, near 22% hidden. It stays in front when over 35% of the letters, over 40% of a word or over 10% of a word with a digit would be hidden, when under 6% is, when a card or a bar stands there, or when the picture is shown differently at the start. Behind, its letters have a dark edge of 0.12 of their size.
+- **All or nothing** (D-1202): one missing cutout and the title is in front for its whole time; a file is never half and half.
+- **Whose cutouts:** with a new background they are made by the bake and the title goes behind by itself; on the own room a switch asks for them (the model on the title's seconds only). The preview, a Creator's export and one still for Free show them; lists, style cards and a Free export do not.
 
-A short whose own matte confidence is low (a mean alpha in the uncertain band above a threshold) is not offered the effect, and review says why.
+### 51.4 The gate, and what was measured
 
-**Acceptance (V6.11).** `matte_goldens` (a fixed matte frame: text behind, background), `prepare-matte.spec.ts`, verifier 11/11 on an export with each, INV-12 test extended, memory read. TE-24, TE-25 recorded.
+Eight of ten shorts "would you post this?" by the founder, for each effect (TE-96, TE-97; AC-32), and five strangers before `new_background` goes on (TE-95). Speed on D1 (G-17): the whole work 4.6 to 5.2 times the length with the best cutter, 2.4 to 2.7 with the faster one; the title on the own room 10 s, 28 s for a recording of 60 frames a second; a frame with the title behind 1.4 ms more. The numbers and what missed its line: `docs/v6.11/experiments.md`.
+
+**Not built** (`v6.11implementation.md` §11): a change of the wall in a video, a model for hands, a picture library, picture AI on our server, big words behind the head, one background for all shorts, a moving wall. On a phone both flags stay off: nothing was measured there.
 
 ---
 
@@ -7151,8 +7256,8 @@ All are assumptions, set by TE-15 and §39.3. Counted only on success. `FREE_PLA
 | TE-21 | HDR (HLG, PQ) from phones and cameras | Decode through `importExternalTexture`; compare with an SDR render on `verify_mp4.py` | No washed or clipped frames on 5 clips | V6.1 | `REJECT_HDR`; with advice. **Closed (v1.5, founder 2026-11-09): HDR stays rejected with advice; no tone mapping is built (PS §21 item 22)** |
 | TE-22 | Preview across a join on long-GOP 4K | `preview-sync.spec.ts` join case at 4K | Late frames within budget | V6.3 | Lower the lead's resolution; a longer `JOIN_LEAD` |
 | TE-23 | Which face detector: speed, accuracy, licence | Three candidates on 20 corpus shorts | Under 15 ms a frame on D1; at least 95% of faces found on frontal shots; a licence that allows bundling in a paid product | V6.5 | Next candidate; a coarser `FACE_FPS` |
-| TE-24 | Which person-matte model: speed, size, licence | MODNet-class, RVM-class and others | At most 2× duration on D1; at most 30 MB; licence recorded and acceptable (a GPL model is not) | V6.11 | Next; then ask |
-| TE-25 | Matte quality | §51.4 | §51.4 | V6.11 | §51.4 |
+| TE-24 | Which person-matte model: speed, size, licence | MODNet-class, RVM-class and others | At most 2× duration on D1; at most 30 MB; licence recorded and acceptable (a GPL model is not) | V6.11 | Next; then ask. **Answered (V6.11, TE-85, TE-87):** Longpipe (MIT) at two sizes, 15.2 and 7.0 MB; on D1 the whole work takes 4.6 to 5.2 times the short's length with "Best edges" and 2.4 to 2.7 with "Faster", over this row's 2 times: the founder chose two cutters and a shown wait (AC-29) |
+| TE-25 | Matte quality | §51.4 | §51.4 | V6.11 | §51.4. **Answered (V6.11) by TE-96 (the background, 10 recordings) and TE-97 (the title, 10 of 10 postable, the founder, 2026-12-29),** each with a line of 8 of 10 (AC-32) |
 | TE-C1 | Does the browser's Opus encoder take 16 kHz mono? (cloud transcription) | `docs/cloud_transcription/experiments.md` | Supported in Chrome and Edge 156; 60 s in 0.25-0.34 s; `OpusHead` pre-skip 104 | Cloud transcription | 48 kHz input |
 | TE-C2 | Groq's answer, its accuracy per bitrate, its timing | the same | 32 kbps WER 6.2% (FLAC 5.5%); word starts 33 ms from measured onsets (the device's 264 ms late); an invented closing "Thank you." led to D-382's silence guard | Cloud transcription | A higher bitrate |
 | TE-C3 | The same visual events, cloud and device | the same | Every event on six clips, plus the 3-item list the device misses | Cloud transcription | Stop and ask |
@@ -7192,8 +7297,10 @@ E-12 and E-13 are PS §19's. Their instrument is §45.9's analytics plus `script
 | INV-31 | `CreatorMemory` holds no text. **Not built in V6.10: after launch** (§50.2) | Type-level test: no `String` reachable from it |
 | INV-32 | (v1.4) The renderer reads only local media: a `Stock` B-roll item reaches `validate` only after `resolve-stock.ts` has downloaded it into the asset store; a stock search query is neither stored nor logged on the server | `resolve-stock.test.ts`; `broll_search_route.rs`; `log_redaction.rs` |
 | INV-33 | (v1.5) Each Enhance switch, off, removes every effect of its stage, and `Enhance::v5()` gives V5's frames and samples. No measurement behind an enhancement (noise floor, colour statistics, face tracks, mouth activity) leaves the device | `enhance.rs` (each switch off equals the result with that stage absent); `flags_identity.spec.ts` (DC-16); `privacy-network.spec.ts` |
+| INV-34 | (V6.11) No export made with a Free profile holds a baked picture or a title behind a person. Computed in the worker from the verified token | `export-job.test.ts`; `background.spec.ts` and `behind.spec.ts` (the Free file is the own room, the title in front) |
+| INV-35 | (V6.11) The background never writes to or deletes an original part file or a dropped clip's source | `room-files.test.ts`; `background.spec.ts` (the original's bytes before and after) |
 
-**INV-5 is reread:** every removed span of **a clip's recording** is a validated, unrestored `Cut`; a short's parts are a validated `Assembly`; nothing inside a clip's recording is reordered (`TimeMap` ascending). **INV-12 is reread** per DC-10. **INV-2 and P-1 add:** the chat message, its short history, and asset labels and notes, each only in the AI request bodies, only with the AI switch on.
+**INV-5 is reread:** every removed span of **a clip's recording** is a validated, unrestored `Cut`; a short's parts are a validated `Assembly`; nothing inside a clip's recording is reordered (`TimeMap` ascending). **INV-12 is reread** per DC-10, DC-26 and V6.11's D-1173. **INV-2 and P-1 add:** the chat message, its short history, and asset labels and notes, each only in the AI request bodies, only with the AI switch on.
 
 ### 53.3 Performance budgets for the long path (assumptions, TE-17, TE-18; v1.4)
 

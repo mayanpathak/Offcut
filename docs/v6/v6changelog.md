@@ -14759,3 +14759,1280 @@ The two are `look-identity.spec.ts`' cases that compare `dist-look` with `dist-v
 **Tests.** None to run. `gate: ok`.
 
 **Batch:** B3 is whole: 31 prompts and Setup, and P543b. Decided unattended: nothing. Open: the Close. For later, not from this release: with no folder chosen, a batch download can be cut off by the browser (V6.4).
+
+## Entry 537 - 2026-12-27 - V6.10 closed: merged, live with `brand_kit` on, tagged `v6.10`
+
+**Session:** the V6.10 Close. The founder merged, looked at the live site with the flag off, and set the flag. They gave the last check to the agent, in their own signed-in Chrome, looked again themselves, and gave the word for the tag.
+
+**What V6.10 shipped (Entries 504 to 536).**
+- **Live with the merge, no flag:** a big emoji or a picture no longer vanishes after a moment without any (DC-86); a short picked by hand is not counted (DC-87); a reload while shorts are being chosen says so and keeps the wish (DC-88); the landing page says what is live (DC-89).
+- **`brand_kit`, on:** two colours, by code or by name, one of five fonts, a logo in a top corner; one form in the Style tab and in Settings; "Use my brand" for one short; Free sees it, Creator exports it; "Regenerate" gives a switch back only to the same visual (D-1109).
+- The privacy page's section and the row in "What leaves your device": the brand stays in the browser.
+- Moved to after launch: the creator memory. Cut: the queue of many videos.
+
+**The Close, step by step.**
+1. Push 3's run 51993336191: `ci` green; `e2e-media` red once at `cancel.spec.ts:190` (a known flake, the error of Entry 213's E1: no `model_download` reached the fake API), and `model-download.spec.ts:243` needed its retry, which is new on the list. Nothing in `dfce797..4625dd2` touches that path. The one re-run allowed: green, both groups.
+2. PR #41 merged: `main` = `b328309`, the branch's tree and the app's two files. Run 52005634150 green on its first attempt, 56 minutes. Live: `/healthz` names it, `check-headers.mjs` ok, `brand_kit` off, no word of the brand on the privacy page.
+3. **Live check 0, by the founder:** the landing page, an old short, a big emoji after a pause, a reload in the middle of a request. All four fine.
+4. The flag: the variable read back exact; `deploy-web` re-run, green; the built page reads 15 flags on.
+5. **Live check 1, by the agent:**
+
+| Point | What was seen |
+|---|---|
+| A colour by name | Chosen at once; "Exact" and "On your shorts" beside each other |
+| A colour typed letter by letter | Five characters: the old colour; the sixth: the new one |
+| Second colour, font, logo, corner | Taken; the logo shown on dark and on light |
+| The list | Both pictures in the brand's colour and font; no logo, as planned (D-1120) |
+| A short played | The spoken word in the main colour, a marked word in the second once said (D-1154); the logo away during the opening title and the big words |
+| An export | 1080 x 1920, 50.2 s; six moments looked at, equal to the preview |
+| "Use my brand" off, then on | Offcut's own look in this short, then the brand again |
+| "Regenerate" with one emoji off | The same emoji still off; the 13 others on |
+| Privacy page, Settings, landing page | The new words, dated 27 December 2026 |
+| A second look, half an hour later | The brand still there after a new load; a second short played; no error in the console |
+
+6. The annotated tag `v6.10` ("V6.10: Your brand on every short") is on `b328309`, the live commit, and pushed.
+
+**Not run, and why.**
+- **Signing out and in again, live:** the agent did not sign the founder out. `brand.spec.ts` and `brand-account.test.ts` cover it.
+- **The founder's own logo, live:** the browser tool may not read its folder; a made-up one from `fixtures/brand/` was used and removed. The founder's own was seen at CP 1 and CP 2.
+- **A Free account, live:** not tried; `brand_api.rs` and `brand.spec.ts` cover it.
+- **Local suites:** no code changed after Entry 534.
+
+**Known as V6.10 closes.**
+- A logo on a video that is mostly silence: the export takes 16 % longer (Entry 533).
+- The audit's F4 and F7 (Entry 534); dark colours stay weak over skin in five styles (accepted at CP 1).
+- **Found live, older than this release:** when the AI leaves the opening title out, `validate.rs` adds it (D-503), but the Visuals tab has no row for it, so it cannot be switched off there. V6.7's QT14 gave a row only to the rules' plans.
+- **Found live, by the founder:** the shorts of a 640 x 360 source at about 70 kb/s look blurred, in the preview and in the file; the source is the cause, and Offcut says nothing about it. A warning is a proposal, not decided.
+- With no folder chosen, the browser can cut off a batch download (V6.4).
+
+**Next.** The Android app takes `main` in (plan §21), then V6.11.
+
+**Roll-back.** `brand_kit` out of `OFFCUT_FEATURES_ON` and `deploy-web` re-run; never an older build. What a person set stays in their browser. No server and no database change has to be undone.
+
+**Changed in this commit:** this entry; the plan's §19; `BP` §0's row and §8A.10. No code.
+
+**Tests.** None run: no code changed. `gate: ok`. **Real spend of the release: $0.** Outside it, on the founder's own account: one plan request. Batch: Close. Decided unattended: nothing.
+
+## Entry 538 - 2026-12-27 - V6.11 opened: the documents, the gate, the kit (Setup, milestone M0)
+
+**The release.** V6.11 puts a new, tidy background behind a person in their own short, made in their browser; then, in B4, the opening title behind their head. Two flags, `new_background` and `words_behind`, off. Branch `v6.11-build` from `7df6a9b` (V6.10's closing entry) with `main` (`b328309`) merged in: `e95c6d2`, the base of the gate. That merge brought two files of the Android app, `assetlinks.json` and its row, as planned. Documents: `docs/v6.11/` (the plan, draft 5; the build plan; the prompts; the experiments).
+
+**The requirements that bind** (plan §1.4): nothing that works is compromised; slow and safe; test only what is written, once; nothing before its base; no slower, and a failure of something new falls back to today; new files rather than doctored ones; nothing that brings little; no picture, face or video leaves the computer, no AI call, no spend; exactly what is asked; honest words.
+
+**In:** the background, two cutters, the person's own wall and two ready ones, then the title behind the head; two old faults (a very poor recording is not told; a title added by rules cannot be switched off). **Out:** the wall-change blend, a second model for hands, a picture library, picture AI on our server, big words behind the head, a background for all shorts at once, moving walls.
+
+**Declared changes to come, with the flags off:** DC-91 (the poor recording's line), DC-92 (the added title's row), DC-93 (the landing page), DC-94 (lists that name every flag or file), DC-95 (a locked control's words). None is in this commit. **Invariants:** INV-34 (no Free export holds a new room or a title behind), INV-35 (an original recording is never written or deleted).
+
+**The gate:** `scripts/v611-gate.sh`, from `v610-gate.sh`. Additive: plan §15.2's first table file by file, then the files that only its second table or DC-93 to DC-95 name, then the tests that gain cases. Closed to new files: D-1164's crates and `server/`. **New here:** the page gains files only at the places of plan §4, too; no new picture or video that plan §4 does not name; no `.test.tsx`; the cutter's folder holds exactly plan §3's weights, by hash; `web/vercel.json`, `web/public/` and `web/vite.config.ts` are closed or additive.
+
+**M0.**
+- [x] `v6.11-build` at this commit, from `7df6a9b` with `origin/main` merged in; `gate: ok`; each list proven by a scratch change that makes it fail: 40 of 40, the tree as before (`$KIT/harness/gate-proof.sh`).
+- [x] `$KIT` exists, `inventory.md` says what it holds; `strangers/` has a voice under each clip, `people/` a person in each kind of file (each probed, the turned one carries its mark, the B-frame one its B-frames; looked at); V6.11's API answers on 8091 with this branch's commit.
+- [x] The kit's account can be Creator and Free in the local database (each read back).
+- [x] `cargo deny check`: advisories, bans, licenses, sources ok.
+
+**What the inventory lacks.** None of the 11 test shorts has one part only: M1's is made. L04 and L08 have no request, L02 and L09 no stored answer. No recorded plan holds an end card. The API's program was in no V6.10 kit (its scripts started V6.7's copy): built from this branch. The scripts that start the API with the real AI key were left behind.
+
+**The floor, not run here:** `main`'s last full CI run, 52005634150, green: 2,706 Rust tests over 232 result lines (11 ignored; counted from the log), 3,146 unit tests in 240 files, 59 light browser tests, 62 media tests (2 skipped).
+
+**Found on the way.** The first run of the gate's proof used the name `probe.rs`, which `offcut-mp4` has: it was emptied, and restored from git before anything else (unchanged against the base). The script now stops if a name exists. V6.10's kit used the test address `n1-creator@offcut.test`, which the Android session uses too: it was Free for under a second and is Creator again; this kit has its own, `v611@offcut.test`.
+
+**Tests.** `gate: ok`. No code changed. `ALLOW` rows: none. Batch: B1; pre-answers used: the five room photos, "yes, during this batch". Decided unattended: none.
+
+## Entry 539 - 2026-12-27 - V6.11 P565: The two flags, the test build, the words' file
+
+**What changed.** `new_background` and `words_behind` exist, off (D-1160). A build that turns either on without `finished_look` stops, with the flag's name in the message; neither needs the other. `pnpm build:e2e:room` makes `web/dist-room/` (the brand build's flags and both new ones). Two test projects: `media-room` (`background.spec.ts`, `behind.spec.ts`, not written yet; port 4186, `dist-room`) and `media-room-off` (`background-off.spec.ts`; port 4185, `dist-brand`, the flags that are live today). `copy/background.ts` holds every sentence of plan §9.1, §10.1 to §10.6 and §14, as drafts until CP 2; nothing imports it. `eslint.background.js` stands empty, handed on by `eslint.layers.js`. Nothing reads the flags yet.
+
+**Never on a server that was already there.** 4186's server is never reused. 4185 is shared with the brand's project, whose server may be: before a run that names `media-room-off` the config compares what answers there with `dist-brand/index.html`, byte for byte. Tried: another page on 4185, and the run stops before a test; nobody there, and it goes on; the brand's own project is as before.
+
+**The built flags, read in the bundle of `web/dist-room/`:** all 18 on: `cloud_transcribe`, `long_video`, `high_res`, `ai_plan`, `motion`, `cuts`, `opus_audio`, `director`, `vision`, `finished_look`, `music`, `link_source`, `layers`, `stock_broll`, `shorts_control`, `brand_kit`, `new_background`, `words_behind`. The defaults beside them have both new ones off.
+
+**Differences from the plan.** None. The privacy page's own sentence (§14) is P593's.
+
+**DC lines.** DC-94 (the flag list of `features.test.ts`). **`ALLOW` rows:** 1, the one literal that lists every flag (D-1160).
+
+**Tests.** `features.test.ts`: 17 passed, 3 of them new. The type checks of the page and of the browser tests, `eslint`: clean. The build: exit 0, its key unset afterwards. `gate: ok`.
+
+**Batch:** B1. Decided unattended: none. Open: nothing. Found, not fixed: nothing.
+
+## Entry 540 - 2026-12-27 - V6.11 P566: The line for a very poor recording
+
+**DECLARED CHANGE DC-91** (D-1167, AC-37), on for everybody, no flag. A person who brings in a very poor recording reads one quiet line while it starts: "This video is low quality, so your short will look soft too. A better recording gives a better short." A dropped clip: in the processing card. A long video: above Start. Nobody is stopped.
+
+**The rule** (`usecases/poor-recording.ts`, three named constants): the short side is under 480 pixels; or it is under 720 and the file has under 0.045 bits a pixel, its sound counted in. A long video's own frame rate is used; a dropped clip's is not known, so 30 is. An unknown size or no length says nothing. A short of a long video says nothing, without a read: its bytes are its parts'.
+
+**The numbers stand as planned.** None of the 14 long recordings is poor (their sizes, bytes and lengths are a table in the test, without a name). 640 × 360 is; 854 × 480 at 0.03 is, at 0.08 it is not; 1920 × 1080 at 0.01 is not.
+
+**Looked at in a browser on the flags-off build** (`dist-brand`, port 4185, a server of this run's own): a 640 × 360 file at 70 kb/s dropped, one of 12 minutes on the long page, a good one on each. The line is there, there, not there and not there; Start works beside it. The repo's `long_12min.mp4` is 320 × 180, so it has the line, as it should; the good long one was L08.
+
+**Differences from the plan.** `ProcessingCard` and `SourceGate` each gain one import and one line. The component file has two small components (`PoorDrop`, `PoorSource`), one for each place.
+
+**`ALLOW` rows:** none.
+
+**Tests.** `poor-recording.test.ts` 21 and `poor-recording-line.test.ts` 5, new; `import-source` (both files), `processing-steps`, `audio-quota-card`, `more-card`, `control-legal` with them: 102 passed. Type check, linter: clean. `gate: ok`.
+
+**Batch:** B1. Decided unattended: none. Open: nothing. Found, not fixed: nothing.
+
+## Entry 541 - 2026-12-27 - V6.11 P567: A title added by rules can be switched off
+
+**DECLARED CHANGE DC-92** (D-1168), on for everybody, no flag. When the AI's plan has a hook text and none of its own title items is kept, validation adds the title (`validate.rs`, D-503). The plan holds no item for it, so the list had no row: the person saw a title they could not switch off. Now it has its row, as the title of a rules' plan has since V6.7.
+
+**One function finds the title's id** (`addedTitleId`, `toggle-rules-hook.ts`): for a rules' plan one above the highest **kept** id, as before; for a model's plan one above the highest of **all** its items, and only when the scene's `kept` names it and no title of the plan's own was kept. The row, the switch and `carry-overrides.ts` all take it from there, so the row and the switch can never mean two titles (4C-5). `isRules` and `hookIn` of `state/short-hook.ts` are exported in place of a second copy. No Rust line.
+
+**"Regenerate" keeps it off.** What the new scene will keep is not known when the switch is carried, so it is written for the new plan's own title and, as a pair of its own, for the title its scene may add. It amends D-1109's rule 2. Where a plan has two switches for one title (its own, dropped; the added one, shown), the shown one counts: the plan does not say this, a test showed the older switch would have won.
+
+**First the tests, on the code before:** 9 red (4 for the row and the switch, 5 for the carry), 26 green. After: 35 green.
+
+**In a browser on the flags-off build** (`dist-brand`, port 4185): the recorded plan of a test short with its title item taken out. The row is there; off: the title is gone from the picture (the drawing list falls from 4,037 to 1,505 characters); "Regenerate" to a plan without a title item, to one with its own, and to one whose own title is dropped: the same list as when it was off, in all three. The third came by itself: the recorded title covers 84 words, the rebuilt short has 82.
+
+**`ALLOW` rows:** the changed lines of the three files, each D-1168. One import edge in `eslint.background.js`: `carry-overrides.ts` to `toggle-rules-hook.ts`, two names.
+
+**Tests.** `toggle-rules-hook` 10, `carry-overrides` 25, `src/state/` (17 files) with them. Type check, linter: clean. `gate: ok`.
+
+**Batch:** B1. Decided unattended (reversible): the baselines are `P567b`, as the prompt allows, because the base is the tree after this one. Found, not changed: the count above the list ("8 of 8 visuals on") does not count an added title, as before for the rules' one.
+
+## Entry 542 - 2026-12-27 - V6.11 P567b: The baselines
+
+Steps 4 and 5 of P567. No code. What "with both flags off the product is today's" will be compared with (plan §15.1), from the flags-off build of P567's tree, kept outside the repo with its build and a README.
+
+**Held:** the drawing lists of every tenth frame of the 11 test shorts and 3 clips (2,111 lists); two exports, each made twice; the text that the export key is made of; a `/plan` and a `/shorts` body and each short's own; the 32 prompt snapshots; the sizes; the storage's versions and folders; the time of an export, of a short's opening, of the long page and of the page's start.
+
+**This tree against V6.10's own base:** 0 of 2,111 lists differ; the bodies and the snapshots are the same bytes; the exported clip is the same file, byte for byte; the stitched short differs in 114 of 806 frames, the lowest 52.4 dB, which is what V6.10 differed from itself, with identical sound. So DC-91 and DC-92 change nothing that is drawn, asked or stored where they do not apply.
+
+| Measured (d1) | |
+|---|---|
+| Export of the 60 s clip, twice | 30.6 and 31.1 s |
+| Export of the 30.5 s short, twice | 14.1 and 14.1 s |
+| The long page to its list, 5 runs | middle 15.2 s |
+| The page's start with a long video waiting, 7 runs | middle 471 ms |
+| Main bundle; render module (gz) | 240,491; 6,004,943 bytes |
+
+**Not timed alone:** the shorts' opening (1.3 to 4.8 s) was read with two shorts open side by side.
+
+**Tests.** None: no code changed. `gate: ok`.
+
+**Batch:** B1. Decided unattended: none. Open: nothing.
+
+## Entry 543 - 2026-12-27 - V6.11 P568: The cutter's code taken in
+
+D-1180. The part of Longpipe that cuts a person out of a picture on the graphics card stands under `web/src/workers/bake/longpipe/`, from `@katana-video/web-bg-removal` at commit `89de663` (MIT), with `LICENSE` and `ORIGIN.md`. Nothing imports it yet, so no build holds it.
+
+**Made by a script, twice the same.** It starts from `longpipe_inference.ts`, makes our changes, follows the imports, and asks the TypeScript compiler which names are only types (16). **74 files, 36 of them shaders,** not "about 130": with the unused operations gone (17 of 38 stay) their shaders are not reached.
+
+**Our changes, each marked `OFFCUT:`** (a table in `ORIGIN.md`): no fallback to WebGL; the network's two sides swapped for a tall frame; only the two sizes; only the operations and the one output pass that are used; the cutout written as grey at a size we give. They are in the script, each at a text that must be found once, so the copy can be made again.
+
+**Against the code that made the approved look** (a scratch page, a normal Chrome, the speed test's weights, this computer's graphics chip): every pixel of the full-size cutout, one frame alone and ten in a row with the flicker control on.
+
+| Clip | Size | Largest difference (of 255) |
+|---|---|---|
+| 6, wide | xl; large | 0; 0 |
+| 2, tall, sides swapped | xl; large | 0; 0 |
+| 6, wide, without half precision | large | 10 on single edge pixels, 0.03 on average |
+
+The size we give works: 480 × 270 and 270 × 480. The cutouts were looked at: the person whole; in clip 2 the laptop and the table are half taken, which is known and is the clean-up's work (P572).
+
+**It builds** through Vite under `web/tsconfig.json` (120 kB, shaders in). No address of another host stands in the folder. The linter leaves the folder alone (`globalIgnores`).
+
+**`ALLOW` rows:** one, that line (D-1180).
+
+**Tests.** The comparison above; type check, linter: clean; file tree: ok (one row for the folder). `gate: ok`.
+
+**Batch:** B1. Decided unattended: none. Open: nothing.
+
+## Entry 544 - 2026-12-27 - V6.11 P569: The weights, the worker, the messages: one real frame, or a plain reason
+
+D-1181, D-1182, §6.1. A worker of its own loads the cutout tool, checks it, cuts a real frame, and gives a plain reason for whatever goes wrong. Nothing in the product starts it yet.
+
+- **The two files** (`web/public/models/cutout-v1/`, 22.3 MB together) carry the plan's lengths and hashes; `cutout.json` names them.
+- **`cutter.ts`:** a computer without a graphics chip is told so before anything is fetched; the file is used only at its length and SHA-256; the model is built at the first cut, when the picture's shape is known; that first cut has 20 s; without half precision the same file is widened; a lost device is heard. On every ending the device is given back.
+- **`bake-protocol.ts`:** the types of §6.1 and §6.4 without P597's; `runBake` and `openLook`, which reject never and end their worker.
+
+**Measured** (d1, `dist-room`, port 4186, the host's own headers in force; the real model, a frame of a wide and of a tall test clip, upright, looked at):
+
+| | First cut, model built | Each later cut |
+|---|---|---|
+| Best edges, wide; tall | 1,128 and 666 ms; 774 ms | 115 to 123 ms |
+| Faster, wide; tall | 542 and 511 ms; 504 ms | 48 to 54 ms |
+
+**On the wire:** the tool's file and the worker's own, both from our address, nothing else (besides the page's usual count of events). In a normal Chrome profile the second run costs 300 bytes, also after Chrome was closed; an incognito window fetches it again.
+
+**Each failure made to happen in the browser:** offline, one byte changed, a wrong hash: `weights`; no chip: `no_gpu`, nothing fetched; the device destroyed in the middle: `gpu_lost`, and the next one works.
+
+**The stand-in** (`fake-cutter.ts`, an ellipse where a drawn figure stands) is in test builds only. A first production build did carry its file, never loaded: the constant came from another file, and the build dropped the call but kept the import. Now the constant is asked in the worker itself, and a production build holds neither the stand-in nor the hook (searched). The worker's own file does lie in the build, loaded by nothing.
+
+**Differences from the plan.** `cut(frame, size)` in place of `cut(frame, turned)`: the turn follows the size, so the two cannot disagree. Two answers were added for the job "look" (`look`, `still`): §6.1 names none. The hook of this prompt is `cutOnce` (one picture); `cutRoom` and `bakeRoom` come with their jobs.
+
+**`ALLOW` rows:** two, the list of files that may fetch (D-1181).
+
+**Tests.** `cutter.test.ts` 22, `bake-protocol.test.ts` 11, new. Type check, linter: clean. One `pnpm build`. `gate: ok`.
+
+**Batch:** B1. Decided unattended: the three differences. Open: nothing.
+
+## Entry 545 - 2026-12-27 - V6.11 P570: Rust: a part file of pictures only; full range told
+
+D-1172, plan §1A. The page can write a video file picture by picture, each with its own time and length, without holding it in memory, and can ask whether a recording is full range. Nothing calls it yet.
+
+- **`offcut-mp4/src/picture_part.rs`:** told the size, the encoder's `avcC` and the colour (BT.709 or BT.601, limited or full range), it writes each sample as it comes and keeps only its size and times. `finish` writes the head behind the samples; before that no reader opens the file, so a stopped bake can never pass for a whole one. The clock is the microsecond, WebCodecs' own unit: nothing is rounded. The first picture shown is at 0. No sound, no rotation, no title.
+- **`offcut-wasm-core/src/picture_api.rs`:** the page's handle (`PictureWriter`: `add`, `finish`, `free`) with its own small sink, and `avcc_full_range`. `source_api.rs` is as it was.
+- **`load-core.ts`:** `newPictureWriter(sink, spec)`, `fullRange(avcc)`.
+
+**One real file, once** (d1, Chrome, the wasm of this commit, the encoder `chooseEncoder` takes: `avc1.640028`; 300 drawn pictures of 1088 × 1920 with six different lengths from 33.3 to 66.7 ms):
+
+| Read by | Pictures | Times, lengths, keys |
+|---|---|---|
+| Our own reader | 300 | all as the encoder gave them |
+| ffprobe, and decoded by ffmpeg | 300, 300 decoded | all as the encoder gave them; 12.0887 s; upright; `tv`, `bt709`; level 4.0 |
+| Chrome's `<video>` | 300, none dropped | 12.0887 s, first at 0 |
+
+**As read.** A sample's length in the file is the distance to the next one *decoded*; for pictures decoded in the order they are shown (every WebCodecs encoder of ours: 0 of 300 out of order) that is the length given. `source_info` answers `null` for this file: it wants a sound track. Who opens a baked file takes its details from the recording's part.
+
+**Differences from the plan.** None. No existing line of `offcut-mp4` changed; no `ALLOW` row.
+
+**Tests.** `tests/picture_part.rs`, 9 new, with pictures of plain bytes: 300 uneven pictures back with bytes, times, lengths and keys; size, codec, no sound, upright; the four colours; decoded out of order and back in it; a recording that began late; one picture; a stopped file, and one cut short, do not open; what is refused, and a full disk at each write. `offcut-mp4` whole: 185 pass. The four page tests that load the module: 31 pass. Clippy of both crates, type check, linter: clean. `gate: ok`.
+
+**Batch:** B1. Open: nothing.
+
+## Entry 546 - 2026-12-27 - V6.11 P571: A stretch of video through the cutter
+
+D-1171, D-1172, D-1184, D-1211, D-1213. Any recording that Offcut opens comes out of the cutter upright, in order, each picture once and with its own time, at most 30 a second. Nothing in the product starts it yet.
+
+- **`read-part.ts`:** `framesTaken(table)` says which pictures are taken and when each is written; everything after it asks this one function. Up to 30 a second, 60 and uneven recordings go by time (D-1172); even ones of 31 to 59 get even steps (D-1211). `openPart` reads H.264 and HEVC, pictures stored out of order, a full-range recording set up again from its first picture as the render worker does it (D-70), and stands a turned recording up.
+- **`cut-frames.ts`:** the loop: at most three pictures wait; after every second one the graphics chip is waited for; the flicker control is set back at a part's start and at each of the camera's cuts, before that picture is cut. A cancel ends it within one picture; a lost chip says so; 30 s with nothing finished, counted as six ticks of 5 s, ends it as `failed`.
+
+**The real model on real recordings** (d1, Chrome, "Best edges"; the tenth picture of each looked at: upright, the person cut out; `$KIT/te87/`):
+
+| Recording | Pictures in, out | Times against ffprobe's | ms a picture |
+|---|---|---|---|
+| A turned phone file, 1080 × 1920 | 240, 240 | the same | 119 |
+| HEVC, stored out of order | 394, 394 | the same | 111 |
+| H.264 with B-frames | 394, 394 | the same | 112 |
+| With dropped frames | 256, 256 | the same | 111 |
+| 50 a second | 394, 237 | each the time of a real picture, 20 or 40 ms apart, written every 33.3 | 112 |
+| 60 a second | 394, 197 | every second one | 111 |
+
+**Found on the way.** The first version let up to 8 decoded pictures wait: the decoder's own queue says nothing of what is already inside it. Now what went in and did not come out is counted, and a decoder that wants to hold some pictures back is given one more at a time. Three wait; once, at the start of the two recordings with pictures out of order, four.
+
+**As read.** A step of D-1211 shorter than 4 ms at the very end is none. Where 24 a second becomes 60 there is one picture more than 30 in that second: the plan's 31. Pictures that cannot be decoded before the first good one are left out, and the first good one stands from the beginning; one that is missing later is a fault (`decode`), not a silent gap.
+
+**Differences from the plan.** None.
+
+**Not run on a real file:** full range (none of the six says so); tested with the injected decoder, and measured with the colour chart in P576.
+
+**Tests.** `read-part.test.ts` 36, `cut-frames.test.ts` 9, new. Type check, linter: clean. `gate: ok`.
+
+**Batch:** B1. Open: nothing.
+
+## Entry 547 - 2026-12-27 - V6.11 P572: The clean-up, the camera's shift, the packing
+
+D-1186, D-1187, §7.2, §6.3, and D-1218 (new, below). Three pure pieces that run frame by frame on planes of 480. Nothing in the product calls them yet.
+
+- **`repair.ts`:** the approved script's clean-up: loose patches go; the inside is solid where the cutter saw it solid and the picture has not changed. Blocks of 60 frames with a look 60 to 120 ahead; at most 120 planes held (read in the runs: 119). The black and white steps work on 32 pixels at a time.
+- **`shift.ts`:** the room's shift against the part's first picture, to a fraction, smoothed; the jump. It compares only the wall's detail: on a bare wall the first version followed the light.
+- **`runs.ts`:** the planes packed (§6.3) and read again; any damaged input is `null`.
+
+**D-1218, decided unattended (reversible): the cutter's afterglow is not taken for solid.** Clip 5's fast hand, frame by frame: a patch of the old grey wall stayed beside the arm for about five frames after the hand had left. The approved script does the same. The cause (**measured**): the cutter goes on seeing a hand that is gone, 200, 145, 110, 87 ... of 255, while the picture is the wall again; the clean-up took that for "seen solid". Now a pixel whose picture changes and whose cutout falls by 20 or more in the same frame counts as not seen, until its cutout rises by 8. The patch is gone. What stays is the cutter's own faint shadow, for a few frames. The price: a hand that the cutter itself sees faintly is not filled either (frame 50, the forearm).
+
+**TE-89, first half** (against the planes of `clean-60.py`; the difference is nearly all old wall, curtain and chair that no longer sticks to the person; looked at in the worst frames):
+
+| Clip | Worst frame | Mean | Without D-1218, worst |
+|---|---|---|---|
+| 2 (laptop: it closes) | 0.593% | 0.122% | 0.235% |
+| 4 | 0.815% | 0.169% | 0.037% |
+| 5 (the sweep: no solid trail) | 0.996% | 0.329% | 0.282% |
+| 6 | 0.336% | 0.129% | 0.117% |
+
+The line is 1%: clip 5 stands just under it, because it leaves out what the script left in. Loose patches: the same in every frame. **The time is over its line:** the clean-up 7.5 to 8.7 ms a frame (line 4), the shift and jump 6.5 to 7.4 (no line), in Node on d1. (U): what it costs beside the cutter, which waits for the graphics chip, is read in P573.
+
+**The shift** against other measurements: clip 15, the approved test, 0.19 px of 1280 in the middle frame, 0.88 at worst; clip 2 against followed points, 0.14 and 0.3 px of the small plane; clip 6, a camera that stands still, 0.02 at most.
+
+**Differences from the plan.** D-1218.
+
+**Tests.** `repair.test.ts` 28, `shift.test.ts` 14, `runs.test.ts` 14, new, with drawn figures only; the test of the afterglow fails without its step. Type check, linter: clean. `gate: ok`.
+
+**Batch:** B1. Open: nothing.
+
+## Entry 548 - 2026-12-27 - V6.11 P573: The cut of a whole short
+
+D-1169, D-1170, D-1184, D-1209, §6.2 to §6.4. "Apply"'s first step works on whole recordings: every part of a short becomes a grey video of the person's shape, its repair planes and the camera's shift, under one count. Only the development hook `cutRoom` starts it.
+
+- **`cut-short.ts`:** part after part: cutter, clean-up, encoder, `picture_part`, file. Any end before the last part is whole (cancel, a full disk, an encoder that fails or is silent) deletes what this run wrote and the empty folder. `openPictureFile`, an encoder with its file, is made for the drawn parts too (P576).
+- **`holdOriginals`:** the exclusive handles of the short's own files, from the first step to the last; they are only read, through `getFile`.
+- **Two pictures at a time.** Reading a picture back holds the worker until the graphics chip is done (**measured**). So two are read at once, and our own work on the two before runs while the chip cuts. Hence `Repair.push` takes the blurred picture, and `openPart` how many may wait.
+
+**In the product** (`dist-room`, a clip of 432 pictures, `$KIT/logs/p573-whole3.log`): while it runs the original cannot be removed (`NoModificationAllowedError`); 432 of 432 pictures; a cancel ends in 0.1 s and leaves nothing of its own; the real model runs; the original's bytes, size and date are the same; the preview comes back and plays.
+
+**TE-87 (a) passes** on clips 2, 6 and 9 and the turned one: mean at most 0.0007 (line 0.01), share 0.002% in the middle picture (0.5%) and 0.814% in the worst (1.5%), every picture at its own time. **TE-88, first half:** 2, 4 and 8 Mb/s all pass, so the matte takes **2 Mb/s** instead of the assumed 4 (52 to 62 dB, 3 to 10 MB a minute, hardware encoder).
+
+**The time is over the plan's:** 146 to 153 ms a picture on the quiet computer (d1), the cutter alone 113 to 128 at the same moments; the plan expected 118 to 135. By that, a short of 30 s with 30 pictures a second takes about 2 min 15 s for this step (**calculated**).
+
+**Found on the way.** Just after the preview has opened it still draws and refuses to be closed, once for more than 2 s on the busy computer: the original then stays locked and the cut answers `failed`. The hook closes it through `whenFree`, as D-1173 says for "Apply"; P578 must meet the same case.
+
+**Decided unattended (reversible).** The jump check takes the person's place from a few pictures before. `cutRoom` passes no known camera cuts: the jump check alone finds them there.
+
+**Differences from the plan.** The matte's rate, by TE-88. `read-part.ts`, `repair.ts` and the row in `eslint.background.js` are changed too.
+
+**Tests.** `cut-short.test.ts` 20, new; `repair.test.ts` 28, its drawing made quicker, no check changed. Type check, linter: clean. `gate: ok`.
+
+**Batch:** B1. Open: nothing.
+
+## Entry 549 - 2026-12-27 - V6.11 P574: The compositor: the wall and the place
+
+D-1185, D-1214, §6.1's `Place`, §7.1, §7.3. The graphics chip draws a person, cut out of the recording, at a given place in front of a new wall. Nothing in the product calls it yet; the edge, the light, the shadow and the grain are P575's.
+
+- **`look-numbers.ts`:** §7.1's and §7.3's numbers by name; where a pixel of the short lies in the recording and in the wall; the old wall's light (the middle value of what is surely room), the new wall's, and from both the gain and the tint. Pure. **The size of the baked picture and its scale are an argument of every function.**
+- **`compositor.ts`, `look.wgsl.ts`:** the wall is filled (3% to spare, cubic), blurred by 4 and kept in linear light, once. A frame is two passes: the person in the recording's own pixels, from the picture, the matte and the clean-up's plane (its two parts scaled up smoothly each by itself); then the join, the person scaled up with the cubic filter or down with the average. What lies under the foot is not read, not even by the filter: it may be the recording's own captions.
+
+**Against the approved script** (`look.py` in a copy whose steps can be switched off, `$KIT/look-ref/`; both on the same pictures; d1, Chrome):
+
+| Case | Flat areas, most of 255 | Whole picture shifted by, px (x, y) | PSNR |
+|---|---|---|---|
+| Drawn figure × 1.25 | 1 | 0.11, 0.02 | 51.2 dB |
+| × 2, not in the middle | 1 | 0.07, 0.01 | 52.0 |
+| × 1.69, cut at row 900 of 1080 | 1 | 0.08, 0.08 | 51.5 |
+| A 4K one × 0.6 (the average) | 1 | 0.11, 0.02 | 51.2 |
+| With a loose patch and a closed hole | 1 | 0.11, 0.02 | 51.2 |
+| A frame of clip 2, 6, 9 | 1, 1, 1 | at most 0.20, 0.06 | 56.6, 52.3, 51.0 |
+
+The line: 2 of 255 on flat areas, half a pixel at edges. The small shift is the wall's: the script rounds its size to whole pixels (**read**). At places where the script rounds its window too, the two lie up to 0.6 px apart, so places were taken where it does not. The person is the same, within 1 of 255, at 1088 × 1920 as at the script's 1080 (**measured**); at 1080 × 1904 the picture was only looked at in numbers (P576 decides).
+
+**As read.** `WallAsk.area`: shares of the filled picture, since §7.3 gives its rows and columns there. "Fewer than 500 pixels" of room: for a picture 1080 on its short side; fewer count in a smaller sample.
+
+**Differences from the plan.** No development hook: the plan names none for this prompt, and its page test runs from the kit.
+
+**Tests.** `look-numbers.test.ts` 19, new. The page test above. Type check, linter: clean. `gate: ok`.
+
+**Batch:** B1. Open: nothing.
+
+## Entry 550 - 2026-12-27 - V6.11 P575: The compositor: edge, light, shadow, grain
+
+D-1185, D-1187, §7.3, §7.4, and D-1219 (new, below). The approved look, whole. Nothing in the product calls it yet.
+
+- **The wall** is lit once, from the old room's light and its own, with its lamps kept. **A frame:** the old room's colour is taken out of the edge (its average nearby at a quarter of the size), the person lifted and rolled off, their shadow on the wall (blurred at an eighth), the wall's light around them (at a quarter), grain on the wall, eight pictures of it in turn. The wall goes with the camera by 0.8 of its shift, at most 14 px.
+
+**Against the approved script,** the same old light, floor and tint handed to both, 1080 × 1920, no grain:
+
+| Step (over the wall's light and tint) | Flat areas, most of 255: drawn figure / clips 2, 6, 9 | PSNR, clips 2, 6, 9 |
+|---|---|---|
+| The wall's light and tint alone | 2 / 3, 2, 3 | 54.2, 53.6, 48.2 dB |
+| The edge | 2 / 7, 2, 3 | 54.0, 53.6, 48.1 |
+| The lift | 2 / 3, 2, 3 | 54.1, 53.5, 48.2 |
+| The shadow | 2 / 3, 2, 3 | 54.1, 53.5, 48.1 |
+| The light around the person | 2 / 3, 2, 3 | 54.1, 53.5, 48.2 |
+| **All** | 2 / 7, 2, 4 | **53.8, 53.5, 47.9** |
+
+99.9% of the flat pixels are within 3; clip 2's 7 are single pixels at the edge. The person stands within 0.06 px of the script's; clip 9's wall lies half a pixel off, by the script's rounding. **Grain:** it deviates by 1.63 of 255 (asked: 1.6). **The camera:** the room of clip 2 slid by 9 and -6 px: `shift.ts` found 9.12 and -6.22, the wall went 8.70 and -5.90 (asked: 8.64 and -5.76).
+
+**TE-91 passes;** clips 3 and 4 go to CP 1 as "A or B". **D-1219, decided unattended (reversible):** the dark trees behind clip 7 made the new wall visibly green. A warm old wall may be lamp light and keeps the plan's limits; any other colour is now judged by its share of the lightness. The other clips do not change.
+
+**TE-89, second half:** the passes cost 7.2 ms a frame for a wide clip and 13.0 for a tall one (line 15). First 10.2 and 16.1: now the old room's colour is read four pixels at a time, and the person is not read where nobody is near; the comparison above is of the cheaper one. **Memory:** 35 textures and buffers, 31.3 MB, after one frame, after a hundred and after ten walls; none after `close()`.
+
+**Differences from the plan.** The movement was tried on clip 2, not on clip 6: its room is a bare studio wall, where nothing can be followed and the answer is 0, as meant. D-1219.
+
+**Tests.** `look-numbers.test.ts` 30 (11 new). The page comparisons above, from the kit. Type check, linter: clean. `gate: ok`.
+
+**Batch:** B1. Open: nothing.
+
+## Entry 551 - 2026-12-27 - V6.11 P576: The baked parts of a whole short; another wall without the model
+
+D-1169 to D-1172, D-1188, D-1209, D-1211, D-1213, D-1214. One ask to the worker: a short, a wall and a place in, finished part files out. Still behind the test builds' hook only.
+
+- **`compose-short.ts`:** reads a part and its cutouts side by side and finds the cutout of a picture **by its time**; a missing one ends the job, no picture is ever drawn with another one's. It writes each picture at the time and with the length `framesTaken` gives. 16 Mb/s, a key every 2 s. The old wall's light: six pictures of the short, unless it is handed in.
+- **`apply-job.ts`:** the cut when the ask holds none; the page is told and waited for before the drawing starts; the recordings' files are held over both. After a finished cut every failure and a cancel leave the cut and nothing else; a cut the page could not write down goes at the end.
+- `read-part.ts`: a reader may be given its own choice of pictures and then starts at the key before the first of them; every picture of a file of our own. `openPictureFile` answers the codec's text **as the file has it**: the browser writes `avc1.640C28` where `avc1.640028` was asked for.
+- The hook `bakeRoom`.
+
+**Measured (d1, Chrome; TE-87 to TE-89):**
+
+| What | Result | Line |
+|---|---|---|
+| Against the approved script: person, wall, edge, middle, clips 2 / 6 / 9 | 41.7, 44.0, 33.4 / 39.7, 46.2, 41.7 / 43.1, 42.6, 36.7 dB | 34, 32, 28 |
+| Pictures at their own time | 512 of 512 by the files' times (0.001 ms); by the picture wherever the person moves | none shifted |
+| Recordings of 50, 60 and uneven pictures a second as one short of three parts | 237, 197 and 256 pictures, each part as long as its recording | to the frame |
+| Colour chart, 216 patches, after the encoder | at most 2.0 of 255 | 2 |
+| The compose step, a picture | 32 to 39 ms on a busy computer | 50 |
+
+**1088 × 1920 stays** (D-1214): the smaller size is 5 to 7 ms faster, but loses 1.5 dB on clip 2. **16 Mb/s stays** until P579 compares exports.
+
+**As read.** Our wall is 0.7% larger than the script's: the plan fills 1088 columns, the script 1080. The script was given the plan's filling for the comparison.
+
+**In the product (test build, stand-in cutter, a 14.4 s clip, by the hook):** 432 of 432 pictures, 34.9 s for both steps; another wall 9.7 s, no cutter; a cancel after 60 drawn pictures leaves the cut and the two finished backgrounds; the original's bytes and date are the same. Pressed again in the moment the preview has just come back, the hook is refused as busy: "Apply" must meet that (P578).
+
+**Tests.** `compose-short.test.ts` 17, new: the real core reading and writing real files; with a wrong pairing put in on purpose 4 of them fail. `read-part.test.ts`, `cut-short.test.ts`, `bake-protocol.test.ts` again. Type check, linter: clean. `gate: ok`.
+
+**Batch:** B1. Open: nothing.
+
+## Entry 552 - 2026-12-27 - V6.11 P577: The record, the room on the disk, the clean-up of files
+
+D-1178, D-1209, plan §6.2, §6.4. What was made for a short's new background is known to the short only when it is whole. Still no screen: the test builds' hook only.
+
+- **`persistence/room-files.ts`:** the clip record's one new member, `room`. It is read by a guard, member by member; a path that is not in the clip's own `room/` is no record. Changed in one transaction, so that what another tab wrote meanwhile stays. At most one cut without a background is kept.
+- **The sweep** removes what the record does not name: only in the tab that holds the short's lock (taken at once or not at all), and only when the record was really read. With a record that is gone, damaged or a later version's **nothing is swept**. It looks nowhere but in `room/`.
+- The mark `room/running` tells, at the next opening, that a background was not finished. `roomNeeded` (the bytes to have free before the wait), `partTimes` (a stretch of the source in the part files).
+- `workers/render/baked.ts`: the finished files' facts and paths in the form of today's short. `state/background-store.ts`: the running job.
+- The hook `bakeRoom` now holds the lock, uses the cut that the record holds, writes a new cut as soon as it is whole, and writes the record last. New for the checks: `roomNow`, `sweepRoom`.
+
+**In the browser** (test build, stand-in cutter, Chrome, a 12-minute video with three shorts):
+
+| Step | Result |
+|---|---|
+| A second tab during a job | may neither sweep nor make: "taken", twice |
+| The page loaded again in the middle | the mark stays; the next sweep says "unfinished" and leaves an empty folder |
+| A whole job | the folder holds the cut and the background, nothing else; the record 8.8 KB; the short's own files have the same bytes |
+| **V6.11's base build on the same browser data** | opens the short; its picture is the same pixel for pixel as in the new build, which does not open a background yet; its record and `room/` untouched |
+| "Start over" on a clip of its own | the clip's folder is gone with its `room/`; the short's is kept |
+| Another long video | the old video's shorts are gone, their `room/` with them |
+
+A job cancelled on the long page removes its shorts by the same function as another video does: read, not run.
+
+**As decided.** A damaged record of this version is written over by the next change, and swept only after it; a later version's is never written over.
+
+**Tests.** `room-files.test.ts` 40, new. There is no test file of `clips-repo` alone; the persistence tests that go through it, again. Type check, linter: clean. `gate: ok`.
+
+**Batch:** B1. Open: nothing.
+
+## Entry 553 - 2026-12-28 - V6.11 P578: A baked short opens
+
+D-1170 (its last part), D-1174, D-1175, D-1212, plan §6.5. A short whose new background is made opens with it, in the preview, the style cards and the list's picture. Everything else keeps the recording's values.
+
+- **`usecases/drawn-media.ts`** decides what a session opens: the finished files when a background is on and every file is there with its size, else the original, with `owed: "gone"`. It says so to `state/background-store.ts` at every opening.
+- **`usecases/opened-as.ts`** is the two doors' only way to it (`pipeline-steps.ts` step 12, "Reload preview"). It is loaded when it is needed; if it does not load or fails, the short opens as today. A finished file that does not open is opened once more without it; **never** when another tab holds the short, nor when the worker was not free.
+- **The render worker** opens the finished files in place of the recording's and holds the recording's files beside them until the session is closed. The frame keys become the finished picture's (`bakedKeys`): the whole picture, the eyes and the mouth where the place puts them. No cut above subtitles, no moved crop.
+- A picture that cannot be decoded marks its background: "Reload preview" then opens the original.
+- The hook `bakeRoom` opens the clip after the record is written, and marks the list's picture as old. New: `roomShown`.
+
+**With both flags off** the two doors make the call of before, with the same members.
+
+**In the browser** (test build, Chrome):
+
+| Step | Result |
+|---|---|
+| **A dropped clip opens as one part** (plan §1A said "not run") | yes: 14.4 s, the real "Faster" cutter, 37.5 to 37.8 s from the call to the end |
+| Shorts of one and of two part files | open, play, pause; opened again after a reload |
+| Captions in three places, person at 1.72 | on the chest, under the chin, each time. At 1.25 the mouth lies low and they go above the eyes, as today's rule says |
+| The four style cards; the list's picture | with the new background |
+| A second tab opens the same short | refused as today; the first is not disturbed |
+| A file damaged at its start | the original, at once, no failure shown |
+| A file damaged in its pictures | today's sentence; "Reload preview" opens the original |
+| Nothing baked: three shorts of the base, both flags on | 578 drawing lists, 0 differ |
+
+**As read.** `text-top.test.ts` and `background-store.test.ts` of plan §12: what they were to hold is in `baked.test.ts` (no cut above subtitles, on the real worker) and `drawn-media.test.ts`. `behind` in the store comes with its prompt (P601).
+
+**Tests.** `baked.test.ts` 17, `drawn-media.test.ts` 12, `opened-as.test.ts` 7, new. `baked.test.ts` gives the real render module what `bakedKeys` makes: with a fault put in on purpose 3 fail; without keys the number card is on the face, and the check sees it. Without the `catch`, 2 of `opened-as.test.ts` fail. The existing tests of the changed files: 255 with those. Type check, linter: clean. `gate: ok`.
+
+**Batch:** B1. Open: a soft dark edge round dark hair cut from a dark wall with "Faster", for CP 1.
+
+## Entry 554 - 2026-12-28 - V6.11 P578b: The export's key; never on Free
+
+D-1176, D-1177, INV-34, plan §6.6. The saved copy of an export knows the new background; a Free export never holds one; a Creator whose background is missing is told so.
+
+- **The key.** `drawnEdit` adds `background: { id }` to the edit (`backgroundedEdit`), so each wall or place is another export. With none it is the same object, and the key's text is the one of before. `withoutFreeBrand` takes it out again on Free: there the file holds the own room.
+- **Who is a Creator** (`usecases/drawn-media.ts`): the token's plan, now before `exp` **and** before `period_end`. A token that has run out is renewed first: at most 2 s by hand, as long as the answer takes in a running batch. Anyone else gets the original, with `owed: "plan"`.
+- **The last guard** (`workers/render/export-job.ts`), after the token is verified and before a frame is drawn: a finished file and no Creator is refused (`BackgroundOnFree`); a Creator who was shown the own room because the plan had ended is refused (`BackgroundOwed`); a background whose file is gone is exported with the own room and `roomMissing`.
+- `brollsWhole` says it once, or counts it in a batch (`roomsLost`), and that file is not kept as the saved copy.
+- The renderer's version takes in `baked.ts` (D-1176: every saved copy is made anew once, also with the flags off. It is planned, but it is not one of the declared changes DC-91 to DC-95; this line named DC-91 until it was corrected). The hook `setPlan`; `roomShown` gives the count.
+
+**In the browser** (test build, Chrome; every file looked at):
+
+| Step | The file |
+|---|---|
+| Creator, own room; then with a new background | the own room; the new one |
+| The plan becomes Free while the short stands open with it, Export | **no file**: refused, today's failure is shown |
+| Free, opened again, Export | the own room and the mark |
+| Creator again, Export | the new room, byte for byte the first file |
+| Its finished file deleted, nothing else changed | the saved copy with the new room: right, it is that export |
+| A batch of two, one finished file deleted | two files, one with the new room, one with the own; counted: 1 |
+
+**Found by a fault put in on purpose:** with `backgroundedEdit` taken out of `drawnEdit`, every test still passed, since the key's tests called it themselves. They go through `drawnEdit` now, the export's own door, and 2 fail.
+
+**As read.** The refusal while the short stands open shows today's failure sentence; `beforeExport` (P590) opens the short again first, so it is then hardly reached. The batch's sentence stands on the screen with P588's `BackgroundNotes.tsx`; here the count is checked. The run-out token and the paid time that is over: in the tests; in the browser in P590.
+
+**Tests.** `export-job.test.ts`, new: both refusals, no frame drawn before them. `drawn-media.test.ts` 26. First written, 11 failed. Faults put in: the Free key without its drop, 2 fail; no guard on Free, 2 fail. The existing tests of the changed files pass with them. Type check, linter: clean. `gate: ok`.
+
+**Batch:** B1.
+
+## Entry 555 - 2026-12-28 - V6.11 P579: Real exports; the CP 1 page. Milestone M1
+
+TE-87 (c), TE-88's end, plan §18.2. Nothing in the product changed: no check asked for it. Everything below is the product's own bake and export (test build with both flags on, Chrome, the Intel chip), the person's place set by hand.
+
+**Sound and picture over the whole length** (`$KIT/m1/sync.py`: the same short exported twice, own room and new room at today's framing; every sample of the sound; the person in every picture against the own-room picture of the same number and its neighbours; moved by one on purpose, the check sees it at once):
+
+| Recording | Pictures | Sound | Nearer to a neighbour |
+|---|---|---|---|
+| Turned | 301 | equal | 0 (195 tell, the rest do not move) |
+| 60 a second | 198 | equal | 0 (134) |
+| 50 a second | 237, none shown twice | equal | 0 (161) |
+| Dropped, with uneven times | 450 | equal | 0 (138) |
+| A long video's short in one file | 562 | equal | 0 (248), across its cut |
+| A long video's short in two files | 556 | equal | 0 (180), across the join |
+| A long HEVC video's short | 562 | equal | 0 (249) |
+
+**M1, line by line**
+
+| Line | Result |
+|---|---|
+| The two old faults: each test failed before its cure | yes. The added title: 9 red before (Entry 541). The poor recording: no red run was recorded in Entry 540, so its two lines were taken out now: 2 fail, put back |
+| The baselines from P567's tree | yes |
+| TE-87, TE-88, TE-89, TE-91 with numbers | yes. TE-88 ends: 16 Mb/s. TE-87 (c) and TE-91's clips 3 and 4 are the founder's, on the page |
+| Each kind of recording baked, played, exported; sound and picture; first and last word | yes, the table above. **As read:** HEVC comes in only through the long page (a dropped HEVC file is refused today, D-427), so its case is a short of a long HEVC video |
+| Captions under the mouth and off the face | the strangers: yes, on neck and chest. **The founder's close webcam recordings: above the eyes, on the hair**, off eyes and mouth, as today with the own room; at the plan's largest size too. Question 1 of the page |
+| The size of the baked picture | 1088 × 1920 (TE-89) |
+| Another wall, a second export | has the other wall; 9 s for 15.8 s of video, no model run |
+| Free; an own-room copy saved earlier | own room and the mark (Entry 554). Own room exported first, then a background whose file goes: a new file is made, and "The new background could not be opened, so this video shows your own room." is said |
+| Every golden picture unchanged | no golden file and no line of the renderer or the scene changed since the base (read); CI draws them |
+| The page, its players; gate; deny; push; draft PR | the page: 15 players run to their end, 4 pictures, 9 questions |
+
+**The wait, measured:** 45 s of webcam video (18 pictures a second) 2 min 11 s, 69 s 3 min 21 s; at 25 pictures a second about 5 minutes for a minute with "Best edges", about 4 with "Faster".
+
+**Found, for the founder or B2:**
+
+- **The size rule of §7.1 on a close webcam recording** goes to its limit (3.0): the face fills the picture and the captions still do not fit under the mouth. At 2.2, the size set by hand before, it looks better. Asked as question 1.
+- **Holes in the laptop at 1.0 to 1.7 s of clip 2** with "Best edges" (TE-87 c). Asked as question 9.
+- Pieces of the old curtain between the fingers of a fast hand (clip 4). They are in the cutter's own mask, not made by the clean-up, and in the approved version too. On the page as a weak spot.
+- Number, list and comparison cards do not appear on the founder's two recordings; with the own room they do not either.
+
+**Not run:** the ChatGPT text on real rooms (the five photos are not there yet).
+
+**Batch:** B1 ends. `gate: ok`.
+
+## Entry 556 - 2026-12-28 - V6.11 P579b: What CP 1 asked for: dark hair, a red room, the first two seconds
+
+CP 1's answers of 2026-12-28, BP4's row "CP 1 asks for a change of a number of plan §7". D-1220, D-1221, D-1222.
+
+**The answers.** The approved look: as good. The fast hand, clips 1 and 8, the founder's own two: would post. "Faster": offer both. Light: the rule for clip 3, the hand-set one for clip 4. The repair at the start: try it. **The hair of clip 6: no.** The size: the founder clicked "B" and wrote that the middle video of about 6 MB looks good and the one of 7 MB "looks awfull". The middle one is A, the 7 MB one is B, so **A counts**; P580 builds it.
+
+- **Dark hair before a dark wall** (`look.wgsl.ts`, D-1220). **Measured:** the cutout reaches 4 to 6 px past the hair; those pixels are the old wall, half covered, and were drawn as a black rim on the light one. Now a half-covered pixel that looks just like the room is the room, and one darker than the room is covered at least so far.
+- It works only before a dark, plain room. Tried everywhere first, and it made three things worse: the shadow beside the founder's neck on a white wall, specks beside clip 3 (a black room), specks over clip 4's hair (a red curtain).
+- **A red room** (`lightLeast`, `painted`, D-1221): clip 4's wall is now what was set by hand.
+- **The first 60 frames** (`repair.ts`, D-1222): the laptop of clip 2 is whole from the first second.
+
+| Clip | What changed in the picture (one frame, mean of 255) |
+|---|---|
+| 6, dark hair | the rim is gone; single hairs stand against the wall. From picture to picture the head changes by 3.63 (3.50 before): it does not flicker |
+| 9, the founder's, white wall | nothing at all |
+| 1, 2, 8 | under 0.08 |
+| 3, 4, 7 | under 0.10 |
+| 5 | 0.21, no fault seen |
+
+What the longer start adds where the cutter saw little: at most 0.23% of the picture on clips 4, 6 and 11, 0.79% on clip 5 (the table's edge).
+
+**Tests.** `look-numbers.test.ts`, `repair.test.ts`: 59 pass; two numbers of ours moved with their decisions, two cases added. The shader has no unit test (there is no chip in CI); it was compared by script on eight clips, outside the repo. Type check, linter clean. `gate: ok`.
+
+**Batch:** B2. Pre-answers used: CP 1. Decided unattended: reading question 1 by its note; where D-1220 does not act.
+
+## Entry 557 - 2026-12-28 - V6.11 P580: The facts and the automatic place, from cutouts
+
+Two pure files. Nothing in the product calls them yet (P581 does). D-1175, D-1190, new D-1223.
+
+- **`place.ts`**: how big the person stands, where the middle is, the last row that is shown (plan §7.1, row by row). The lips of every face high enough for the captions; one deep nod does not make the whole short bigger; the recording's own captions and a desk cut off; without a face, today's framing.
+- **D-1223: a close face is not enlarged past 825 pixels for the captions.** CP 1's question 1: the founder chose the smaller size. Without it the rule gave 1,123. On such a recording the captions stand on the hair, as today.
+- **`facts.ts`**: two people, a cut-off head, nobody; far, a desk, a moving camera, another camera (§7.5). "Very blurry" is the page's to add: a worker imports no use case.
+- **`shift.ts`** gained `misfit`: how badly two rooms fit. A movement counts only when it is sure. **Found while measuring:** clips 1 and 6, a still camera before a bare or blurred wall, were told that the camera moves.
+
+**TE-90, measured on six samples of ten clips.** The sizes are 0.96 to 1.37 of those set by hand (6, 7 and 8 grow on purpose); the facts are as expected; the derived clips are refused or warned as they must be. The table is in `experiments.md`.
+
+**Found, not fixed.** Two people whose shoulders touch in the cutout are one patch: not refused. Clip 3's hand-held camera is not told of. The person sees the still picture before anything is made.
+
+**Tests.** New: `facts.test.ts` (25), `place.test.ts` (14): each limit from both sides on drawn planes. With `shift.test.ts` and `look-numbers.test.ts`: 84 pass. Type check, linter clean. `gate: ok`.
+
+**Differs from the plan's list of tests:** "keys of two parts at the right place in each file" belongs to who reads the parts: P581.
+
+**Batch:** B2. Pre-answers used: CP 1. Decided unattended: one row of BP4 (a number moved once).
+
+## Entry 558 - 2026-12-28 - V6.11 P581: The look job: six samples, the still, the light, the time
+
+Beside the paused preview, within seconds: one picture of the person in the new room, where they stand, the old room's light, the facts, and what a frame costs. D-1182, D-1184, D-1188, D-1189. Nothing in the page asks for it yet (P584).
+
+- **`look-job.ts`** (new). Six places spread over the short's own seconds, four pictures each; the flicker control starts again before each and at a cut of the camera. The model's graphics device is let go before the drawing opens its own. The still is the sample whose face is nearest to the middle ones, never one that alone would be refused.
+- **With a stored cut** no model is asked for: the picture, its cutout, its repair plane and the camera's shift of the same moment are read.
+- **Another wall or place** is one more drawing of the same picture. While one is drawn only the newest wish waits; every asker gets a picture. A wall is read again only when it is another one: `again` carries it only then.
+- **Closed or stopped at any point**, both graphics devices and every held picture are let go of. No file is written; the recordings are only read.
+- `bake.worker.ts` runs it; `facts.ts` gained `isAgainst` for one sample.
+
+**Measured** (one run, this computer): the first still 3.9 to 7.8 s with "Best edges" on eleven recordings, a slider's step 11 to 47 ms, another wall about 0.1 s. The places and facts of clips 1 to 9 are those of TE-90's table. In `experiments.md`.
+
+**Known, as the plan has it (D-1188).** A see-through laptop (clip 2) has holes in the still that the finished short does not have: the still knows no picture before and after it.
+
+**Tests.** New: `look-job.test.ts` (15) with stand-ins for files, codecs, model and chip. With `facts`, `bake-protocol`, `compose-short`: all pass. In a browser with the real model: eleven recordings, three stored cuts, "Faster" on two. **Not run here:** that the preview plays again after `close()`, and the network list: P584, where the page itself opens and closes the job.
+
+**Batch:** B2. Decided unattended: that check moves to P584, since only a test hook could have shown it here.
+
+## Entry 559 - 2026-12-28 - V6.11 P582: The walls: a person's own, the two ready ones
+
+What the panel will offer (P584). D-1192, D-1193, plan §15.3.
+
+- **`wall-intake.ts`**: a PNG, JPEG or WebP up to 20 MB, told by its first bytes, becomes a JPEG on this device, named by its hash. Refused with the reason: an iPhone's HEIC, another kind, too big, unreadable, a full disk. Under 720 on the short side it is taken, and said to be small.
+- **`walls-repo.ts`**: newest first by the files' dates. The seventh pushes out the oldest that no short uses; a record this version cannot read counts as use. Removing a wall leaves a finished background as it is.
+- **The two ready walls**, from the founder's own pictures, looked at first: no person, no text, no logo. `shelf.jpg` 941 × 1672, 180,612 bytes; `bright.jpg` 941 × 1672, 200,097 bytes. From our own address, only when asked for.
+- **Deleting the account** takes the walls and every short's `room/` with its member in the record, whatever the flags say. The videos stay, as before.
+
+**Differs from the plan's words:** a wide picture is kept so large that it still fills the wall (D-1192, "As read").
+
+**Tests.** New: `wall-intake.test.ts` (18), `walls-repo.test.ts` (4); `account.test.ts` gained one case. With `opfs.test.ts`' neighbours: 45 pass. **Not run here:** a photo that says it is turned, in a real browser: P584, through the panel's own button.
+
+**Batch:** B2. Decided unattended: the size a wide picture is kept at; the fifth refusal.
+
+## Entry 560 - 2026-12-28 - V6.11 P583: The empty room
+
+A picture of the person's own room without them, taken out of the video, for ChatGPT. D-1194, D-1195, AC-38. The button comes with the panel (P584).
+
+- **`empty-room.ts`**: 24 pictures spread over the short, each cut out alone, or with its stored cutout and no model. At every pixel the middle one of those that surely showed the room; a whole pixel is taken, so no colour is made up. Where nobody ever saw it, a soft fill from around it. A PNG in the recording's shape, at most 1920 long.
+- **`save-empty-room.ts`**: the download, `offcut-empty-room.png`, as the page saves its other files. It ends with the same signal as the still picture.
+- `look-job.ts` hands on what both need: which pictures are taken, the parts read, one stored pair.
+
+**Looked at** (real model): clips 4, 6, 2 and the turned one, 8 to 14 s each. A sofa stays sharp beside a soft smudge where the person sat; a plain wall comes out clean.
+
+**Not run: TE-92,** the text for ChatGPT in five rooms. There was no photo. The text ships as it is written; the build plan's row (U).
+
+**Tests.** New: `empty-room.test.ts` (7), `save-empty-room.test.ts` (1); `look-job.test.ts` still passes (15).
+
+**Batch:** B2. Decided unattended: the text ships untested (build plan §4).
+
+## Entry 561 - 2026-12-28 - V6.11 P584: The panel: the walls, the still, three sliders
+
+The first thing of the new background a person can see and use. In the Style tab they choose a wall, see themselves in front of it, and move themselves. D-1173, D-1189, D-1194, D-1195, D-1206, D-1215. "Apply" is there and does nothing yet (P586).
+
+- **`BackgroundPanel.tsx`**, lazy, with the flag only. Opened, it asks for the two ready walls and nothing else. "Show me" says what the tool costs before it loads it, then each step.
+- **`still-background.ts`**, the job. The player is paused; the face path is read whole by the three calls of an export (called, not changed); then `openLook`. While one picture is drawn only the newest wish waits. It ends with play, an export, another tab, another short, five minutes of rest; the last still stays, and a slider moved after that starts it again and says so.
+- The sliders are 0 to 100 inside §7.1's own limits; the recording's edge never shows. "Left and right" rests where the recording just fills the width: there is nothing beside it.
+- **`BackgroundWalls.tsx`**: the ready walls, six own pictures with "Remove", each refusal in its words. Any picture may be picked, so that an iPhone's is told why.
+- **`EmptyRoom.tsx`**: three steps, folded in; the text copied, or shown selected where the clipboard refuses.
+- `openLook` hands on how much of the tool is loaded. One word more in `copy/background.ts`: the still's name for a screen reader.
+
+**In a real browser** (Creator, clip 4, the real model): first still after 5.6 s, the face read among them; ten key presses drawn; a photo that lies on its side in its file stands upright; "Show me" while it plays pauses it; play right after works without the short being opened again, so its session was never closed; the worker is gone after play and in another tab. Network before "Show me": the page's own files and two walls. After it: the wall, the worker, the tool. Nothing was sent but the usual events. Looked at at 1440 and 1024 px; the editor has one, dark, look. The still is 62% of the panel, so that it is seen with its sliders.
+
+**Tests.** New: `still-background.test.ts` (18), `background-panel.test.ts` (15); `bake-protocol.test.ts` (11) and `style-cards.test.ts` pass.
+
+**Batch:** B2. Decided unattended: a wall is chosen from the start (the warm shelf); the empty room's steps are folded in; the still's size.
+
+## Entry 562 - 2026-12-28 - V6.11 P585: Nothing else at the same time
+
+The frame "Apply" will stand in, built and tested before it. While a background is made, and while the short is opened again after it, nothing can change the short, nothing else that is heavy starts, no second tab harms it, and every way out ends it. D-1173, D-1178, D-1179, D-1216, D-1217, DC-95.
+
+- **`one-heavy-thing.ts`**, `heldWhile`: the last change drawn and kept, the tab's lock on the room, the face pass stopped, the preview locked and kept so, the short closed, the mark, the screen awake, the per cent in the tab's title, the question on closing the tab; the work; all of it given back; the short open again.
+- **`control-preview.ts`**: `swapSession` (one of `open`, `failed`, `held`, `another`), `keepLocked`; `reloadPreview` answers at once while a background is made; `attach` waits until it is over.
+- **`blockers.ts`**: `forBake`, and Export, import and a long source wait for a background. The words of DC-95: "Available when Offcut has finished".
+- `pipeline-steps.ts`: the next short waits for one that was left. The player's cleanup ends it.
+- `bakeRoom` runs in this frame from here on; the hooks `holdPart` and `letPart` hold a file as another tab would.
+
+**In a real browser** (the stand-in cutter, a short of a 12-minute video; the numbers are measured). From the start to the reopened short, 34 s with a busy page, the undo key, the styles, a switch, Export, "Faster" and "Back" were pressed 564 times: the edit made just before is there, nothing else changed, undo works after it. A second tab that changed the brand and opened the same short: refused as today, nothing swept. The file held by another tab at the end: the card, "Reload preview" works, nothing stays locked, the new room is there. Back then Forward, Back then another short, Back then the same, a reload in the middle: each comes back with the room it had. A second tab that imports while a dropped clip is baked: nothing left behind, no error.
+
+**Two faults of this prompt's own first version, found there and repaired.** (1) "Apply" pressed in the moment after an edit answered "busy" (6 of 30): a change that is being drawn is now waited for (0 of 32). (2) Back, then another short at once, ended in "Something went wrong" (5 of 26): the worker still opened the short that was left. The next one waits (0 of 26, twice).
+
+**Tests.** New: `one-heavy-thing.test.ts` (23). The existing ones of every file that was touched pass unedited, 969 in 74 files, and after the repairs the 7 other files of the opening again (160). Not run: a word typed and an AI plan that arrives during a bake, in the browser; both go through the same queue, `settled()`, which the tests hold.
+
+**Batch:** B2. Decided unattended: none.
+
+## Entry 563 - 2026-12-28 - V6.11 P586: "Apply": the time, the run, cancel
+
+One click makes the background. The still lies over the player with the time and "Cancel", whatever tab is open, and the short comes back in its new room, or exactly as it was. D-1173, D-1178, D-1182, D-1209.
+
+- **`apply-background.ts`**: first, with the short still open, what can be known: the wall's picture, the record, the free space (the sentence with the number). Then inside `heldWhile` one job of the bake worker, with the camera's cuts of the stored face path. A finished cut is in the record at once; the background is written last; then what it replaced is swept. A short that was removed meanwhile keeps nothing, its cut neither.
+- **The time**: the still's numbers first, then this run's own after 60 pictures; whole minutes, rounded up; it goes up only when it is half a minute off.
+- **`BackgroundRun.tsx`**, lazy, in the player. **`BackgroundPanel.tsx`**: "Apply" (never without a still; it says what it waits for; on Free its sentence), how it ended, the kept cut with its time and "Delete the cut-out".
+- **`drawn-media.ts`**: an opening sweeps what an earlier page left, and the panel says "not finished" (D-1178). No one waits for it.
+
+**In a real browser, the real model** (best edges, this computer, **measured**). Clip 4, 8.6 s: cancelled in the drawing, the short was open again after 1.9 s and the cut was kept (1.8 MB); "Apply" again took 6.4 s in place of about 40. The same clip four times over, 34 s: 149 s; the first number said was 2 minutes, after 11 s 3, then 2, 1. **The still's own numbers are about a fifth too low:** they hold neither the decoder nor the encoder; P589 sets that right for both cutters. The style chosen before was there, undo went back over it, the room stayed; playing worked. Nothing was asked of the network but the wall, the workers and the tool.
+
+**Tests.** New: `apply-background.test.ts` (24): done; cancelled in each step; six failures; a full disk before and during; the record gone; another tab at the end; the second "Apply" with the kept cut; "Delete the cut-out". `background-panel.test.ts` (37, 22 of them new), `drawn-media.test.ts` (one more), and the tests of the files that were touched (137 in all).
+
+**Batch:** B2. Decided unattended: over the player the finished still fills the frame, the words stand on a card at its foot.
+
+## Entry 564 - 2026-12-28 - V6.11 P587: "Use my own room", another wall, the framing controls
+
+The old room is one click away and so is the new one; another wall costs only the drawing; the old framing controls do nothing unseen. D-1176, D-1208, D-1209.
+
+- **`apply-background.ts`**: `ownRoom` and `newRoomAgain` change one word of the record inside `heldWhile` and open the short again; nothing is made. `changeIt`: the panel with the room there is, and its still from the kept cut. `deleteBackground`: the own room first, and only when the short is open on the recording do the files go; the own room's title stays (4H-4).
+- **`BackgroundDone.tsx`**: the buttons and sentences of §10.1; "The new background could not be opened" where its file is gone.
+- **A kept cut is trusted only when its files are there and as long as they were** (`wholeCut`); one that is not, or with which a still or a drawing ended in "cannot be read", leaves the record, and the person is cut out again.
+- **Framing** (D-1208): in the new room the crop's slider is locked with its sentence, and a drag on the picture moves nothing. In the own room as today.
+- A panel of a short that has a room begins with that room's wall and place; "Back to automatic" still knows the automatic place.
+
+**In a real browser, the real model** (clip 4, 8.6 s, **measured**): four exports in a row, own, new, another wall, own: each file has the right room (looked at). The first "Apply" 39.8 s, another wall 7.0 s, the own room back in 2.2 s. The crop's slider and a drag: 0 to 0.14 in the own room, nothing in the new one. Deleted: 19 MB gone, nothing left in the folder, and the still works again after it.
+
+**Tests.** `apply-background.test.ts` 36 (12 more), `background-panel.test.ts` 40, `still-background.test.ts` 23, `preview-interact.test.ts` (one more), with those of the record, the frame and the preview: 167 pass.
+
+**Batch:** B2. Decided unattended: the buttons stand under "Apply"; "Delete the new background" is offered in the own room only, as §10.1 has it.
+
+## Entry 565 - 2026-12-28 - V6.11 P588: refused and warned
+
+A video that cannot work is refused with its reason before any wait; one that may look weak is warned about, and the person decides. D-1190, D-1191, §7.5, §10.2; D-1224 is new.
+
+- **Before the tool is loaded**: a short with two pictures side by side, or that shows a screen (D-1224). Where the face path is known already the panel says it as soon as it opens; nothing else stands there then.
+- **With the first still**: two people, a head cut off, nobody. The picture is let go, the job ends, and only the reason is shown. No other wall, cutter or slider loads the tool again for this short; another short asks anew.
+- **Not taken back**: who has seen themselves in a new room of this short, or has made one, is not refused afterwards.
+- **`BackgroundNotes.tsx`**: the warnings beside the still, the two most important and the rest under "More". First stands what the still cannot show. "You moved your captions" comes from the short's own edit and goes when they are put back.
+- **Low quality** is told by the page (`isPoor`) from the clip's record, or from the short's own part files.
+
+**Found in the browser and fixed:** an empty sofa was called "two people": two patches where no face was followed are now "nobody".
+
+**In a real browser, the real model:** nine clips made for it and the eight strangers, 17 answers, all as TE-90 expects (table in `experiments.md`). Still not found: two people whose shoulders touch, and clip 3's hand-held movement (TE-90).
+
+**Tests.** `background-notes.test.ts` (new: every row of §10.2, word for word), `still-background.test.ts` 29 (6 more), `background-panel.test.ts` 42 (2 more), `apply-background.test.ts`: all pass.
+
+**Batch:** B2. Decided unattended: D-1224 whole; a refused short shows its reason and no control.
+
+## Entry 566 - 2026-12-28 - V6.11 P589: Two cutters; slow and weak computers. Milestone M2
+
+The person chooses between the best edges and the faster way, with a true time beside each; a computer that is too slow is told kindly. D-1181 to D-1183; D-1225 is new.
+
+- **The two choices** stand under the still with their times, "Best edges" first. Choosing the other one loads nothing: its size is said, and "Show me" or "Apply" loads it. With its cut kept it is seen at once.
+- **True times.** The still's numbers were about a fifth to a half too low against whole runs (measured): each cutter has its factor now, and after the first whole run the tab uses what it really took.
+- **Too slow** (over 10 times the length): the best one is not offered and says why, and the other is chosen; both: one sentence and nothing to apply. The first picture alone over 20 seconds, or no graphics chip: their own sentences.
+- **A chip without half precision, forced once in the browser:** the still is the same to the eye, the cut costs 192 in place of 161 ms a picture, and a whole "Apply" with "Faster" ended well.
+
+**M2, line by line**
+- [x] By hand's order on three real shorts of a 12-minute recording of two cameras (19, 16 and 22 s): own picture, still, sliders, "Apply", play, export, another wall, own room, the new one again. Twelve exports: the right room in each (looked at), pictures and sound as long in all four of a short, to the frame.
+- [x] TE-90 with its table (P580, P581, P588). Not found, and said there: two people whose shoulders touch, clip 3's hand-held movement.
+- [x] Cancelled at the start, at 30% of the cut, in the drawing (88%) and at 99%: the room it had after 1.6 to 1.7 s; nothing left before the cut is whole, the cut alone after it, and the next "Apply" asked for no tool.
+- [x] During a bake and the reopening nothing changes the short; a reopening that fails lets go of the lock (P585, with the stand-in cutter).
+- [x] A second tab cannot open the short during the bake and at its end (P585).
+- [x] The tab's title: the per cent up to 100, and itself again after each of the ten endings.
+- [x] `gate: ok`; `cargo deny check` and push 2: in the batch report.
+
+**Seen:** the first still of a short just after its import took 17 s (the face is read whole first; the cutter was then quick); the next two 8 and 10 s. Not a line of this milestone; TE-93 measures it.
+
+**Tests.** `cutter-choice.test.ts` (new, 9: the four cases, the times, what a choice loads), `background-panel.test.ts` 44, `apply-background.test.ts` 37, `still-background.test.ts` 29, `background-notes.test.ts`: 133 pass.
+
+**Batch:** B2, its last. Decided unattended: D-1225 whole; the words without a time (§10.1).
+
+## Entry 567 - 2026-12-28 - V6.11 P590: Free and Creator; a plan that ends or begins; the lines beside Export
+
+Whatever happened to the plan, the last edit or the server since a short was opened, a click on Export gives the room the plan calls for, or nothing. D-1177, D-1207, D-1212, §10.3.
+
+- **`before-export.ts`**: the last change waited for, a run-out token renewed (by either end, as long as the server takes), then the short opened again where what is open is not what the plan calls for; the export starts once the player has its new canvas. "No" after a failed opening, on another clip, or after 20 s. A double click waits for the same answer.
+- **A file damaged inside**: the export of that background that failed on a picture puts it among the broken ones, so "Try again" opens the own room. A failure from before this background was made says nothing about it.
+- **Untouched**: a short without a background exports in the same moment as today; a batch's click ("list") waits for none of this.
+- **The lines beside Export**: on Free that the export shows the own room (one was made, or looked at); on Creator the line about labels; in a batch how many videos show the own room.
+- **On Free** "Apply" is the sentence and a button "See Creator", which opens the page of the plans in a new tab; whoever comes back with Creator finds "Apply". A plan that ended: the panel offers only "Delete the new background".
+
+**In a real browser** (stand-in cutter; every file looked at). Creator: the new room; the plan ends: the own room; Creator again: the new one; the paid time over with a token that still runs: the own room after one question to the server; a run-out token and a server that takes 8 s: the new room; an edit and Export in the same moment, on the same plan, a plan just ended, one just begun: the edit and the right room in all three. **INV-34 by hand:** with our step kept from loading, a new room open and a Free token, the worker refuses, the card shows, "Try again" gives the own room. A finished file written over in its middle: the export fails, "Try again" gives the own room and its sentence. Back by the browser with a short mounted, a run-out token and a server of 10 s: the folder question after 49 ms, two files.
+
+**Tests.** `before-export.test.ts` 24, `after-brand.test.ts` 5, `background-export-note.test.ts` 9 (new); with those of the opening, the frame, the panel, the brand's line and `export-job` (both refusals stood there since P578b): 148 pass.
+
+**ALLOW:** `after-brand.ts` (its comment and signature), `ExportShortsBar.tsx` (its four calls): D-1177.
+
+**Batch:** B3. Pre-answers used: the founder's old recordings for TE-96. Decided unattended: "See Creator" and its new tab (no word for that button in §10.1); what a plan that ended still offers.
+
+**Found, not fixed here:** a file damaged inside, in a batch: P591.
+
+## Entry 568 - 2026-12-28 - V6.11 P591: The batch, the pictures in the list, 720p, dropped clips, shorts made earlier
+
+Everything around one short knows its room. INV-34, D-1178, D-1212, plan §15.5.
+
+- **A finished file damaged inside, in a batch** (left open by P590): the first export that cannot read it marks that background as broken at once, wherever the export was started (`watchExports` in `drawn-media.ts`, one listener). "Try again" of the batch then opens the short with its own room and the list says so. The way P590 had for one short alone is gone: one rule for both.
+- **A dropped video**: "Keep this tab open until you have exported. A dropped video is gone after a reload." stands before "Apply", on Creator only.
+- **No change needed**: the list's pictures, 720p and shorts made earlier were right as built.
+
+**In a real browser** (stand-in cutter; every file and picture looked at):
+
+| What | Result |
+|---|---|
+| The list's picture after a new background, "Use my own room", the new one again | drawn again each time after about 2.7 s, with the right room |
+| A batch of four: new background, own room, file damaged inside, B-roll | three files with the right rooms, "3 exported, 1 failed"; "Try again": the fourth, own room, "1 video shows your own room, because the new background could not be opened." |
+| "Faster: 720p", the full size, 720p again | 720 x 1280, 1080 x 1920, 720 x 1280; the new room in all three, 241 frames each |
+| A dropped video | the sentence before "Apply"; after a reload it is gone, as today |
+| A short made by V6.10's page, opened by this one | exports as before; baked; exported with the new room; 562 frames in all three files |
+
+No page errors.
+
+**Tests.** One case each in `drawn-media.test.ts`, `export-shorts.test.ts`, `background-panel.test.ts`; the damaged file's cases of `before-export.test.ts` rewritten for the new rule. 123 pass in the 5 files touched.
+
+**Found, not from this release, not changed:** the files of a batch are numbered from 1 again at "Try again", under the minute of the click. In the same minute and folder the retried file replaces the first one (V6.4's `export-shorts.ts` and `save-folder.ts`). Reported to the founder.
+
+**Batch:** B3.
+
+## Entry 569 - 2026-12-28 - V6.11 P592: With everything else in the editor
+
+Each row of plan §15.5, column "Answer for the background", happened once in the product. One thing had to change.
+
+**Changed.** The line beside Export about labels (P590) had no room in the top bar of a window under about 1500 pixels: it was squeezed into a column of 90 pixels and cut off above and below. From 900 to 1535 pixels it now stands in the free corner beside the preview; in a wider window it stays in the bar, on two lines (`background.module.css`; seen at 1024, 1280 and 1440).
+
+**How.** Four recorded shorts and three clips, each exported with its own room and with the new one, and the pictures of both laid under each other at every moment of the plan. One with the real cutter through the panel; the others with the stand-in and a place set by hand.
+
+| Row | Result |
+|---|---|
+| Slow zoom, snaps, blur-zoom opening; four words at the strongest zoom | the wall moves with the picture; the same moments |
+| Shape frames; split, screen recordings | drawn around the new picture; refused (P588) |
+| B-roll, definition card, wipes | unchanged, over or beside the new room |
+| End card on the held last frame | holds the baked last frame, 969 and 1206 pictures in both files of a pair |
+| Captions by themselves; dragged before; put top, middle, bottom after | off the new face; the dragged place kept, and the panel says so; each where it was put |
+| Logo, progress bar | unchanged |
+| Free watermark | never on a baked file (P578b, P590) |
+| The list's picture, a second export, 720p, a dropped clip | P591 |
+| The style cards | drawn in the new room |
+| A recording's own captions | the still and the short are cut above them |
+| "Regenerate plan" ("Improve with AI" is the same step with another word), undo, redo, a style | the room stays; the request holds nothing of it |
+| A pause restored beside a stitch, a second one, undone | 549, 570, 549 pictures as asked, the new room in the restored seconds |
+| Turned, HEVC, B-frames, 50 and 60, dropped frames; a long video's short | P579, P589 |
+| Music, voice | untouched: the sound does not come from the part file |
+
+"Use for all" does not exist in the product: its row is empty. **As read:** a link video becomes a source like any other before a short is made of it; 4K in the tests of P571.
+
+**Seen, and as designed:** a recording into which somebody already cut a still picture of other people keeps those people and loses their background, for as long as it is on screen; the last second of one recorded short shows it. The still picture in the panel does not show every second. Told to the founder at CP 2.
+
+**Tests.** No code of a tested file changed; type check and linter clean.
+
+**Batch:** B3. Decided unattended: where the line stands in a smaller window (reversible).
+
+## Entry 570 - 2026-12-28 - V6.11 P593: Every failure made to happen; the privacy words
+
+Every row of plan §15.4 that is the background's happened once and ended as the row says. The pages say what stays on the computer. INV-35, D-1178, D-1209, D-1212, D-1213, §14.
+
+- **`BackgroundLegal.tsx`** (new, loaded only with the flag): the last row of "What leaves your device", word for word as plan §14 has it, and a section of the Privacy Policy in its own words with its date. With the flag off nothing of it is on any page.
+- **No other code changed**: no failure needed a repair. `dev-faults.ts` needed no new hook: the test kit serves the worker's own file with a few lines in front of it, so the product is what is tested.
+
+**In a real browser, the real cutter** (an 8 s clip through the panel; the time from "Apply" to the short open again). After each one the original's hash is the one from before, the short plays, and only what the row names is on the disk.
+
+| Made to happen | Ended |
+|---|---|
+| The tool blocked; one byte of it changed | "The tool could not be loaded. Check your connection and try again."; it works at the next try |
+| The disk full before | the sentence with the number, at once; nothing begun |
+| The disk full in the cut; in the drawing | "This computer ran out of space. Your short is as it was."; no file left |
+| The graphics chip lost in the cut; in the drawing | "Your computer stopped the work. Try again."; lost in the drawing, the cut is kept |
+| The decoder silent in the cut; in the drawing | "The background could not be made. Your short is as it was." after 24 and 51 s in all |
+| The encoder silent in the cut | the same after 33 s in all |
+| Then without a fault | made in 10 s, from the kept cut |
+| A reload in the cut | the own room, "The background was not finished.", nothing left |
+| A reload in the drawing | the own room, the same sentence, the cut kept: "Apply" then took 13 s |
+| The clip's record cleared during the work | "This short was removed in another tab, so its background was not kept."; nothing of it left |
+| The finished file cut short; damaged at its start; gone | the own room by itself, "The new background could not be opened. Press Apply to make it again." |
+| Damaged in its middle, found while it plays | today's card after 3.6 s; "Reload preview" opens the own room, with the sentence |
+| The cut gone, another wall asked for | the cut runs again |
+| V6.10's page after this one | the short opens and exports with its own room; then this page again: the new room |
+| A second tab; the parts held at the end; Back; an import in another tab | P585 (Entry 562) |
+| The rest of the table | P578b, P587 to P591, where the plan says |
+
+**The network list of a whole bake**, read line by line: the ready wall, the worker's file, two wasm files, the tool, the player's worker. Six GETs to the page's own address, none with a body. Nothing of the video leaves.
+
+**Not run:** the chip lost while the still is made (the same code ends it); the record cleared by a real import, which P585 did.
+
+**Tests.** `background-legal.test.ts` 3, with the three other legal files 16 pass.
+
+**For CP 2, a question of words:** two sentences say "Press Apply", but after a reload "Show me" comes first and "Apply" waits for it.
+
+**Batch:** B3. Nothing decided unattended. Four browser runs with the cutter at once took all of this computer's memory: two at most from now on.
+
+## Entry 571 - 2026-12-28 - V6.11 P594: Speed and memory
+
+G-17's lines of the background and TE-93, measured on this computer. No product code changed but one condition: the line beside Export is loaded only once a clip is open. The build measured holds P595's repairs for the bakes of 89 s, the hidden tab and G-17, and not for the bakes of 60 s.
+
+| Line | Limit | Measured |
+|---|---|---|
+| Export, both flags off, against the base | within 1% | 60 s clip **+0.39%** (31.18 and 31.30 s); stitched short **+0.16%** (14.15 and 14.17 s); the middle of three, in turns |
+| Export of a baked short, against its own room | within 5% | +3.3% (14.00 and 14.46 s), the middle of three |
+| Opening a short with a background | at most 300 ms more | none (1731 and 1729 ms), five each |
+| The cut, best, 60 s | at most 4.5 times | tall 4.41; **wide 4.51** |
+| The compose step | at most 1.5 times | 0.38 to 0.64 |
+| Best, whole; "Faster", whole | 6; 4 times | 4.62 to 5.16; 2.39 to 2.73 |
+| "Apply" again with a stored cut | the compose step and 5 s | the compose step and 2.7 s (14.2 and 18.5 s in all) |
+| The first still, tool loaded | at most 8 s | 7.9 s on one clip, **10.7 s on the other** |
+| A slider's step to the new still | at most 150 ms | 49 and 57 ms |
+| Memory of a 90 s bake | at most 1.5 GB, not growing with the length | **1.9 and 2.0 GB**, of which 1.7 to 1.8 were there before the bake; not more than at 60 s |
+| The shown time after 10% | within 25% | **"Faster": 25 to 30% too much**; best: within 10% |
+| The first page, flags on, panel never opened | no new request; at most 10 ms more | 5 ms more (499 and 504). **Four small files were asked for** (the line beside Export with its words and styles): it now waits for a clip (`ExportButton.tsx`) |
+| The render module | at most 20 kB larger, compressed | none: the same file, byte for byte (6,004,943). The core grew by 7.7 kB; with both flags off the main file grew by 6.3 kB |
+
+**TE-93.**
+
+| Run | Cut | Compose | Whole, times the length | Highest memory of the page | Time shown, against the real one |
+|---|---|---|---|---|---|
+| Tall, 60 s, best | 4.41 | 0.62 | 5.07 (305 s) | 2.4 GB (+98 MB) | at 10%: 5 min for 4.6; at 50%: 3 for 2.5 |
+| Wide, 60 s, best | 4.51 | 0.62 | 5.16 (310 s) | 2.4 GB (+113 MB) | 5 for 4.7; 3 for 2.5 |
+| Tall, 60 s, faster | 2.08 | 0.48 | 2.58 (155 s) | 1.8 GB (+271 MB) | 3 for 2.3; 2 for 1.3 |
+| Wide, 60 s, faster | 2.18 | 0.52 | 2.73 (164 s) | 1.8 GB (+229 MB) | 3 for 2.4; 2 for 1.3 |
+| Tall, 89 s, best | 3.97 | 0.63 | 4.62 (412 s) | 1.9 GB (+156 MB) | 6 for 6.3; 4 for 3.6 |
+| Wide, 89 s, faster | 1.99 | 0.38 | 2.39 (213 s) | 2.0 GB (+287 MB) | 4 for 3.2; 3 for 1.7 |
+| Wide, 60 s, faster, the tab hidden from second 5 on | not read one by one | | 4.14 (249 s), beside other test runs, so not a time to compare | not read | the tab's title counted up to the end |
+
+In brackets: what the bake added to the page's memory. **Not run:** the wide one of 89 s with the best cutter, the tall one of 89 s with "Faster" (the founder asked for a shorter batch); on battery (the computer was plugged in).
+
+**The misses, one honest look each.**
+
+- The wide cut is 0.01 over its line; the whole is well inside its own. Left.
+- The first still takes 6.5 to 8 s in the worker alone (six samples through the real model, D-1182); one clip took longer. Left: the button says "Getting ready…" and the tool's per cent.
+- The assumed 1.5 GB was wrong, not the bake: the page holds 1.5 to 2.3 GB before it begins; the bake adds 0.1 to 0.3 GB and does not grow with time or length.
+- The shown time is rounded up to whole minutes, so near the end it says up to a minute too much. Before a first run "Faster" is guessed from the best cutter, on the careful side by D-1182: 7 minutes were shown for 3.5. Left as decided; it is on the CP 2 page.
+
+**My mistakes, corrected.** The first four 90 s runs measured nothing: the clips were 0.12 s over Offcut's 90 s. The first "hidden" run was not hidden: the test tool keeps every tab visible; a second try in a plain Chrome did not get past the captions while other tests ran beside it. The third worked: the tab really hidden (2,954 of 3,010 lines of the page's own log), the bake ended by itself with all 1,502 frames. So "You can use other tabs." would be true on this computer. It is not added now, after the last build was proven: the page still says "Keep this tab open.", and the sentence is offered for the next change of these words.
+
+**Batch:** B3. Decided unattended: three rounds instead of five for the exports, at the founder's wish for a shorter batch (the first line holds with room to spare).
+
+## Entry 572 - 2026-12-28 - V6.11 P595: The audit of this half, the browser specs
+
+A fresh reader, who saw none of the build, read the whole difference against the plan; the background's behaviour is held by two specs. INV-34, INV-35, §15.2, §15.4, §15.7.
+
+**The five questions first.** A Free export can not carry a baked picture; no original can be written; with the flags off nothing reads `room`. An edit could be lost at the lock (finding 5) and a graphics device kept (finding 3): both below.
+
+| # | Severity | Found | Ended |
+|---|---|---|---|
+| 1 | medium | Each of the still's six samples decoded the rest of the file | `read-part.ts` ends when the pictures asked for were given |
+| 2 | medium | An edit made while "Show me" set its fact could leave the older picture on the player | the scene is set once more after the change; a failed change is taken back |
+| 3 | small | A graphics device still being made when its job ends was kept | `noneComing` in `bake/cutter.ts`: the worker answers only after it is let go of |
+| 4 | small | Deleting the account can leave a short's `room/` that another tab holds | **left:** the videos themselves stay on the computer too; gone at the next opening |
+| 5 | small | A second quick edit is dropped as the lock comes | one more wait before the lock; **the rest left:** today's export has the same gap |
+| 6 | small | One failure for any reason threw a good cut away | a cut is dropped only at the second failure |
+| 7 | small | "Done" although the own room shows after a plan ended | it says so, and offers the new one again |
+| 8 | small | "Not finished" after an ordinary change of files; a slider loaded the other tool unasked | both fixed |
+| 9 | small | An export that waits over 20 s for another tab ends without a sentence | **left, listed** |
+
+None is open above "small". Not reached by the reader: `repair.ts`, the look's shader, the tests' own quality, the keyboard and the screen reader.
+
+- **`background.spec.ts`** (new; project `media-room`, `dist-room`, a stand-in cutter, a drawn figure, no face): one video from the panel to the file, with the other wall that needs no second cut, Cancel and a file that is gone; **a Free export of a baked short is the own room**; the colour chart; the title, cards, stock clips, the end card, Regenerate and a cut put back on a baked short; a short of a long video with Back, a second tab and a reload.
+- **`background-off.spec.ts`** (new; project `media-room-off`, `dist-brand`): no word of the background, no file of it asked for, nothing kept.
+
+**Tests.** `background.spec.ts` whole on a new `dist-room`: 5 of 5 pass (four in one run; the fifth, a minute of recording, needed 6 minutes instead of 3 beside other work and passed in a run of its own). Its first runs found faults of the spec itself and none of the product: a field read that does not exist; a 40 MB file asked for in one answer; two chart fields on the edge of the figure (moved inside, the tolerance unchanged); and the panel refused the chart as a screen, rightly, so that case now runs without the face pass. `background-off.spec.ts` on `dist-brand`: 1 passed. Unit tests: `src/workers/bake` and the five page files, 410 pass.
+
+**Batch:** B3. Decided unattended: a cut is dropped at the second failure, not the first (reversible).
+
+## Entry 573 - 2026-12-28 - V6.11 P596: The flag off is today's product; the CP 2 page
+
+**Milestone M3.** No code of the product changed here. The measures below are of the build with P594's condition and P595's repairs. After them P595's 30 lines for a late graphics device moved, unchanged, from a file of their own into `bake/cutter.ts` (the gate's list, from plan §4, does not know the first). Both builds were made again, and on them ran: `background-off.spec.ts`, the longest case of `background.spec.ts`, and the founder's way below with the real cutter; all passed. The six exports were not repeated: with the flags off nothing of `bake/` is loaded.
+
+**Plan §15.1, for `new_background`, against `$KIT/base/`.**
+
+| # | Line | Result |
+|---|---|---|
+| 1 | No sentence of the background in what a page loads | holds: its sentences sit in one file of their own, which `background-off.spec.ts` proves is not asked for |
+| 2 | The drawing lists | 14 films, 2,111 lists: **all equal** |
+| 3 | Two exports, six new ones against six of the base | the sound identical in all. The clip: every frame of all six is one of the base's own. The stitched short: 0 to 10 frames of an export stand in no export of the base (between the base's own exports: 0 to 43), lowest 52.4 dB, the base's own lowest: holds |
+| 4 | The export key | the same but for the renderer's version |
+| 5 | The bodies of `/shorts` and `/plan` | the same |
+| 6 | IndexedDB, folders | version 6; `clips` and `sources` only |
+| 7 | Requests for `cutout-v1`, `walls/` | none |
+| 8 | Golden pictures; `background-off.spec.ts` | no Rust file changed in this batch, CI runs them; the spec: green on `dist-brand` and on the base's own build |
+
+**TE-96: 6 of 10 by the agent's reading, under the line of 8 (S).** Four have the captions on the mouth, one cause: the table and the way out in `experiments.md`. The founder judges on the page; the first question of the report is this one.
+
+**The founder's own way was tried, and did not work at first.** On a plain local page the speech model can not be loaded: its host answers only two local addresses. The test copy now stands on http://localhost:4173/try, with a local server, a test account, and the model and music from this computer (`$KIT/stack/try-start.sh`). Signed in, 24 s video, words, still, "Apply", export: worked in 2.4 minutes, no error of the page.
+
+**The pages** (on this computer only): `cp2/index.html`, `te95/index.html` with `for-you.html`.
+
+**M3's lines.**
+
+- `background.spec.ts` whole on `dist-room`: 5 of 5 (four in one run, the fifth in its own).
+- Every row of plan §15.4 and §15.5 that is the background's: P593 and P595.
+- G-17: the first line holds (export with the flags off +0.4% and +0.2%, line 1%). TE-93 in Entry 571. Missed: the first still once 10.7 s (line 8), the shown time for "Faster".
+- The audit has no open fault above "small": Entry 572.
+- Plan §15.1's lines: above.
+- A background that could not be opened is said beside a single export and counted in a batch: P593.
+- The CP 2 page with the ten, the words, the privacy row, the three stills; TE-95's page; players checked.
+- `gate: ok`; `cargo deny check`; push 3: below in the report.
+
+**Decided unattended (reversible).** Old recordings for the ten, on the founder's word. The test copy's address. "Best edges" for all ten; the four weak ones a second time with the size slider and the captions' switch, shown beside.
+
+**Not run.** TE-92 (no photo in `rooms/`), TE-95 (needs five people), the battery, an 89 s wide one with the best cutter.
+
+## Entry 574 - 2026-12-29 - V6.11 P596b: CP 2: the captions above a low head
+
+The founder answered CP 2: 7 of 10 yes, three not answered, the captions first ("Fix the captions first, then show me the four again"). D-1226, from two samples shown to them.
+
+**The fault.** Someone who sits close to a low webcam has the chin near the recording's last row. Under it is no place for captions (the apps' own text stands there), and where the face pass stored no face, the captions stood on the mouth.
+
+**What changed.**
+
+- `bake/place.ts`: the head read from the six cutouts (`headOf`: top and width, down to where the cutout gets narrow). Of a short without a stored face it is the face. Where the lips cannot stand high enough, the person is only so large that the hair begins at row 820. **Tried and taken out:** to stay large where the hair leaves the recording at its top, so that its first row is not seen. On videos 8 and 9 it was much worse (captions on the hair, number cards on the mouth). So video 8 shows a straight edge of hair in its last four seconds, where the person leans in.
+- `Place.head` (optional) in `bake-protocol.ts`, kept by the sliders (`still-background.ts`) and read back by `room-files.ts`.
+- `render/baked.ts`: such a short gets one face zone, from the hair to the mouth, as high as the picture. Today's rule in Rust, unchanged, then puts the captions above it and the cards above those. A dropped or turned recording without a face path gets the same from one key.
+- `look-numbers.ts`: the numbers, `isLow`, `hairRowOf`; the file joins `RENDERER_FILES` (it now decides where captions stand; D-1176).
+- Two sentences name the button that is there: "Press Show me to start again." (CP 2, question 2).
+
+**Read on the real scene, not only on numbers** (`baked.test.ts`, the real wasm): with the strongest zoom, a two-line stack and a number card, no caption and no card lies between hair and mouth. A first version put the card on the face; the test found it, and the hair's row and the 80 rows of touch come from there.
+
+**Tests.** 451 of 451 in 19 files (`bake`, `baked`, `still-background`, `room-files`, the panel, apply). In the browser on new builds: `background-off.spec.ts` (flags off: nothing shown, asked for, stored or sent) and the first test of `background.spec.ts` (a cancel, the new room in the file, the own room and back, another wall) pass. The other four of that file were not run again; P604 runs it whole.
+
+**TE-96 again, on seven of the ten.** Made by the product, Best edges, no slider moved, and looked at in frames over the whole length (read, not measured): on all seven the face is free, captions and cards on the wall above the hair. One weak spot, video 8, as above. Before and after for the founder: `cp2/fix/index.html`; their verdict is open. Video 10 was not made again.
+
+**Decided unattended (reversible).** Question 3 ("after the title") and question 12 ("captions first") disagree: 12 was followed, and the founder was told. The hair at row 820, not at the sample's 725 to 815: a card needs the room.
+
+**Not run.** TE-92: five free photos of rooms are in `rooms/`; the founder allowed ChatGPT, but this session may not upload from that folder yet.
+
+**Batch:** after B3, before B4. Prompts so far: 36 and Setup.
+
+## Entry 575 - 2026-12-29 - V6.11 P597: The title's cutouts
+
+For the seconds in which a short shows its title: `title.bin`, one small grey cutout for every picture, and a coarse grid of eight moments from which the scene will find the title's place. Nothing uses them yet; no button makes them.
+
+**What changed.**
+
+- `title-seconds.ts` (new, pure): the three clocks meet here and nowhere else. The title's two seconds on the short's time go through the cut map to the clip's clock, and through the parts to each file's microseconds. The margin (0.5 s, or 1.5 s without a model) is taken on the clip's clock, so it goes on over a stitch.
+- `bake/title-cut.ts` (new): the own room by the cutter, every picture, with the clean-up of a whole cut; a new background from the stored matte and its repair planes, through the place, with the finished file's times (D-1211). Upright, 1,280 long, 16 levels, packed. The worker copies `atMs` and never computes with it.
+- The job "title", `title` of "apply" as its last step, the stage "title" (`bake-protocol.ts`, `bake.worker.ts`, `apply-job.ts`). A failure there leaves the background whole and answers `{ none: "failed" }`; a cancel ends the bake as anywhere.
+- `opfs.ts` `roomTitle`; `room-files.ts` `withTitle`; `cut-short.ts` hands out `inPairs`; the hooks `bakeRoom({ titled })` and `titleRoom`.
+
+**As read.** A reader's first picture says that it stands at 0, wherever it was opened; the cutouts take the picture's own time. The title's job alone does not hold the recordings (the paused preview beside it does), as the still's does not.
+
+**Measured, in the product, Best edges (`d1`, nothing else running; loading the tool is in the time).**
+
+| Recording | Pictures | File | Own room |
+|---|---|---|---|
+| clip 2, upright, 24 a second | 62 | 5.3 MB | 15.0 s |
+| clip 2, new background | 86 | 7.3 MB | in the bake |
+| clip 6 in a 60-frame file | 150 | 4.8 MB | 27.5 s |
+| the same, new background | 105 | 4.9 MB | in the bake |
+
+G-17's lines (15 s and 25 s) are "after the tool is loaded": read again in P603. The third case the plan names (clip 9) was not run; a 60-frame file took its place, since it is the longest. Looked at: head and shoulders are clean in both ways; on clip 2 a piece of the plant above the head counts as the person, as in its background.
+
+**Tests.** `title-seconds` 7, `title-cut` 11, `compose-short` 20 (3 new: the times of the finished file, a failure, a cancel), `room-files`, `bake-protocol`, `opfs` 53. Types, linter.
+
+**Batch: B4.** Pre-answers used: the captions of P596b are fine; the founder looks at CP 3 on the day. Decided unattended (reversible): the margin on the clip's clock. Prompts so far: 37 and Setup.
+
+## Entry 576 - 2026-12-29 - V6.11 P598: The renderer: letters hidden by a cutout
+
+Before the frame is put together, one extra pass takes the person out of the text layer, inside the title's box. Nothing asks for it yet.
+
+**What changed.**
+
+- `offcut-render/src/behind.rs` and `shaders/behind.wgsl` (new): `Hide`, `Renderer::hide_next`, `ready_behind`, `behind_pending`, `has_behind`, `without_behind`. The overlay is copied into a texture of its own size with its alpha less where the cutout is, and the compositor reads the copy; `hide_next(None)` gives it its own overlay back. The cutout goes through the placement of the list's first video, always as an upright picture.
+- `lib.rs`: 9 added lines (688 of 700): the module, the member, one line in `draw` and one in `draw_frosted`.
+
+**The plan was wrong in one point.** It says that the overlay's colours are already multiplied by their alpha, so all four channels must be multiplied. They are not (read in Vello's `fine.wgsl` and in our own `video.wgsl`): that would have drawn a dark fringe along the hair. Only the alpha is multiplied. As-read note under D-1196; a test holds it.
+
+**Nothing to hide: as before.** All tests of the crate, 162 passed, none edited; every older golden picture is unchanged. A plain, a bare, a frosted, a split and a masked frame are what they were with the pass made and after a hidden frame.
+
+**The three new pictures** (`behind_title`, `behind_frosted`, `behind_turned`), from a drawn figure, were looked at: the head covers its part of the letters, the edge is clean, the blur of the opening changes only the picture.
+
+**Found, not ours.** The software graphics adapter does not always draw one list to the same bytes when other tests draw beside it: 3 bytes of 2 million differed by 1, in a renderer without this pass. The new tests take that much, and no more, as the same frame.
+
+**Tests.** `behind_golden` 11 (2 of them of the shared `ssim.rs`). Clippy of the crate, all targets.
+
+**Not run here.** What a frame costs: on a real graphics chip, in the browser, with P600.
+
+**Batch: B4.** Prompts so far: 38 and Setup.
+
+## Entry 577 - 2026-12-29 - V6.11 P599: The scene: where the title stands
+
+From the grid of P597 the scene finds the place where the title is partly hidden and still reads, or says why it stays in front. No session gives it a grid yet.
+
+**What changed.**
+
+- `events/title_behind.rs` (new): `Grid`, `Scene::title_behind`, `Scene::behind_at`, `WhyInFront` (too close, no reach, another shot, other seconds). Four sizes, 37 rows; the shares by summed cells, exact to a fraction of a cell. Every number of plan §8 is a constant there.
+- The lockup is not laid out again: its runs are scaled and moved as one block. No panel; the shadow 0.7.
+- What else the text layer shows is read from the finished frames of the title's time with the title left out (every 40 ms), so a track of a later release is seen too.
+- `events/hook_title.rs`: each piece knows its word, the track knows whether it is behind. One changed line, the shadow's strength: exactly `HOOK_SHADOW_OPACITY` when it is not behind (`ALLOW`, D-1200).
+
+**Decided unattended (reversible).** Places within 3 points of the best count as alike, and the larger title wins (as-read note under D-1200). Read to the last digit, the rule made titles smaller for one point.
+
+**On a low head** (D-1226: the hair at row 820, the captions above it): in front the title stands wholly over the hair; behind, it reaches into it. Tested with the face zone that such a short gets. How it looks: P602.
+
+**Found.** A plan keeps 2.5 s between the title and the next card, so a card comes under a title only when something between them is cut out, or by hand. The test makes it by a cut.
+
+**TE-94, first half: passed** (table in `experiments.md`): the close face stays in front with each of three titles, the five others stand behind with 10 to 23% hidden, at most 30% at one moment.
+
+**Tests.** `title_behind` 8. Beside it, not edited: the crate's unit tests 301 and 12 test files that hold a title or a snapshot, 92 passed. Clippy, all targets.
+
+**Batch: B4.** Prompts so far: 39 and Setup.
+
+## Entry 578 - 2026-12-29 - V6.11 P600: The worker: preview, pause, export (the Rust door)
+
+The prompt is split where the plan foresaw it: this is the session's door; the loops, the cutouts' file and the export are P600c, done before P600b.
+
+**What changed.**
+
+- `offcut-wasm-render/src/behind_api.rs` (new): `given` reads the title's grid from `edit.behind` on its own, as the brand is read. **On Free there is none** (INV-34; the profile comes from the verified token), nor for a poster or a style card with a logo; a grid that cannot be read is none. `titled` puts the title behind the person, or in front on its panel as before, and keeps the reason. `title_behind`, `is_behind_at`, `behind_ready`, `render_behind`; nothing stays hidden after a frame, also after an error.
+- `session.rs`: 9 added lines: the member, and at the top of `needs_fill` and `ready_fill`, before the frosted scenes return, the pass is asked for and made.
+- `scene_api.rs`: the two lines that the plan names (`ALLOW`, D-1200). The file is still at 700 above its tests.
+- `load-render.ts`: the handles.
+
+**Added to the plan's list:** `is_behind_at`, a yes or no for a time, so that the page's worker does not unpack a cutout for a frame that needs none.
+
+**Measured.** The render module: 6,027,636 bytes compressed, the base 6,009,783 (both by the same `gzip -9`): **17.9 kB more**, the line is 20.
+
+**Tests.** The crate 93 passed (4 new: Free, poster and style card; seven unreadable grids; behind, and in front with the very lists of a scene that was never asked; no title). Clippy, all targets.
+
+**Batch: B4.** Prompts so far: 40 and Setup; P600c is the 41st.
+
+## Entry 579 - 2026-12-29 - V6.11 P600c: The worker: preview, pause, export (the loops)
+
+Preview, pause and export draw the title behind the person, each picture with its own cutout.
+
+**What changed.**
+
+- `render/with-matte.ts` (new): reads `title.bin` before a scene is set; checks that every moment of the title was cut out and that the device made the pass; draws. A picture's cutout is found by its **file** and its time: one drawn late may be of the part before. Whatever fails puts the title in front for good, and the scene without it is set at once.
+- `render.worker.ts`, `preview-job.ts`, `export-job.ts`: the calls. Without cutouts nothing is asked of the session, and the loops get the very same objects as before. Style cards get the edit without the title behind; a poster never has it.
+- `titleInFront` in an export's answer: said once, and the file is not kept as the saved copy (`export-brolls.ts`). In a batch nothing is said yet: P601.
+- `titleState` (P600b's, needed here to see why a title is in front), with a development fault that refuses the pass.
+- `vite.config.ts`: `with-matte.ts` is among the renderer's files.
+
+**Taken from P601, because nothing could be looked at without it:** the title's cutouts in what a short was opened with (`drawn-media.ts`: a Creator only; the own room's with the recording, the background's with its files), in the edit and in the export's key (`background-store.ts`); on Free they are in no key (`render-cache-repo.ts`). A finished file that does not open gives its cutouts back too (`opened-as.ts`).
+
+**Looked at in the product, Best edges, real cutter.** Three recordings play, pause, seek and export with the title behind: a wide one of the founder on the own room, one of them on a new background, and a phone's turned file. The soft picture of the opening is under the letters, the cutout sharp. A fourth, a close face, stays in front: `too_close`. Exports against the paused preview at five moments each: a mean difference of 1.4 to 3.0 of 255 on two, 5.1 to 5.3 on the third, **which it also has after the title** (5.05), so the title adds nothing to it.
+
+**Nothing behind: as the base.** With both flags off (a new `dist-brand`) the drawing lists of the 11 test shorts and 3 clips, every tenth frame, equal the base's: 0 of 2,111 differ. (One clip was read in a second run: in the first it waited longer than three minutes for its face pass, beside two other browsers.)
+
+**TE-94, middle part: passed.** Rule and pixels at most 3.0 points apart (table in `experiments.md`).
+
+**Tests.** `with-matte` 16; cases added in `drawn-media` 3, `opened-as` 1, `export-brolls` 1. Not edited and green: `render.worker`, `export-job`, `preview-broll`, `poster`, `poster-title`, `thumbnail-look`, `render-cache-key`, `look-defaults`.
+
+**Not run here.** A stitch inside the title in the browser (it is in the unit test; with the real page in P602). What a frame costs (P603).
+
+**Batch: B4.** Decided unattended (reversible): `titleInFront` only for a fault (as-read note under D-1202). Prompts so far: 41 and Setup.
+
+## Entry 580 - 2026-12-29 - V6.11 P600b: The worker: the still for Free, the reason why it is in front
+
+One still picture with the title behind the person, for somebody whose export has it in front; and the reason when it stands in front.
+
+**What changed.**
+
+- `titleStill` (`preview-job.ts`, 360 x 640, on a canvas of its own, as the style cards are drawn): the cutouts are lent (`with-matte.ts` `lent`), and scene, cutouts, canvas and picture are the ones of before after it, also after a throw. Where the title cannot stand behind it answers why.
+- `titleState` came in P600c. `with-matte.ts`: cutouts made anew at the same path are read anew.
+- `protocol.ts` 699 lines, `render.worker.ts` 682; two development hooks.
+
+**Looked at in the product** (a recording of the founder, Best edges). The still has the title behind the hair. **The preview's picture is the same to the pixel before and after it**, at 1.2 s and at 3 s, twice each. The style cards have the title in front with it on. With the pass refused: the title in front, whole, at the next scene; the export says "The title stays in front. Try again."
+
+**The eight states, each made to happen:** in the browser `not_asked` (no short, and no cutouts), `behind`, `refused`, and `too_close` (P600c's fourth recording); in the unit tests also `other_seconds`, `unreadable`, `no_reach` and `other_shot`, the last two on the real scene (P599, P600).
+
+**Found, not fixed.** The style cards draw the opening title without the dark panel that the preview has, when the look holds nothing but the opening: today's rule, seen on the base's code too (read).
+
+**Tests.** `with-matte` 20 (4 new). Not edited and green: `render.worker`, `thumbnail-look`, `pool-vision`.
+
+**Batch: B4.** Prompts so far: 42 and Setup.
+
+## Entry 581 - 2026-12-29 - V6.11 P601: The page: by itself, by hand, Free, the key
+
+With a new background the title goes behind the person by itself. On the own room one switch does it. When it stays in front, the page says why.
+
+**What changed.**
+
+- `usecases/title-behind.ts` (new): `setTitleBehind`, `seeTitle`, `lookAtTitle`. Its cutouts are made when there are none, when they are another background's, when the start now shows other seconds, or on "Put it behind again"; else the switch writes the record and has the scene made again, without a step of the undo history.
+- `TitleBehind.tsx` (new): under the title's row in "Visuals" and, for a new room on the screen, in "Background"; one state in both. Words of §10.5 with four small additions for CP 3: the run's first words without a time, a name for the still for who cannot see it, "Cancel", and the batch's line.
+- `apply-background.ts`: "Apply" asks for the title's cutouts as its last step when the short has a title and it was not switched off for this short. **Off stays off over the next wall** (4A-11): `room-files.ts` keeps the record.
+- A plan that ended: the store says `titleOwed`, and a click on Export with Creator again opens the short anew (`after-brand.ts`, `before-export.ts`, the two places B3 left). On Free: "This export shows your title in front. Behind you is part of Creator."
+- A batch counts the titles that a fault put in front (`titlesLost`, in the bar's line).
+- `bake.worker.ts`: the job "title" holds the recordings now, since the short is closed.
+
+**Walked in the product, Best edges, a recording of the founder (27 s), 4.8 minutes without a page error.** Switch on (18 s with the tool's loading, "about 8 seconds left" in the row), export, off (0.7 s), on (at once), the first cut put back ("You changed the start of this short. Put it behind again"), put behind again; a new background made whole (100 s), off and on over it, own room, new room, own room, the background deleted (**the own room's title is still there and still on**); then Free: "See it", the still, and **the Free export has the title in front, on its panel, with the watermark**.
+
+**Read there:** over the new background this short's title stays in front, "too close": the person stands so large (D-1223) that the hair begins at row 170. That is the rule. How often it happens on the ten recordings: P603.
+
+**Tests.** `title-behind` 21, `title-behind-switch` 17; cases added: `apply-background` 3, `before-export` 3, `drawn-media` 1 and more in one, `room-files` 1, `background-export-note` 2, `export-brolls` in one. Green and not edited: `after-brand`, `one-heavy-thing`, `background-panel`.
+
+**Batch: B4.** Decided unattended (reversible): the cut-out in the frame of the other bakes (as-read note under D-1204). Prompts so far: 43 and Setup.
+
+## Entry 582 - 2026-12-29 - V6.11 P602: The title with everything else; its failures
+
+The title's column of plan §15.5 and its rows of §15.4, each made to happen, with the real cutter on recordings of the founder and of strangers.
+
+| Thing | What was seen |
+|---|---|
+| The 11 styles | Behind in each, in its colours |
+| Offcut's four other fonts, a brand colour | Behind; the place is found again for each font |
+| Titles of two, four, seven and eight words, three lines, capitals with accents (É, Á) | Behind; the accents are whole |
+| The blur-zoom opening | Under the letters; the cutout sharp |
+| The progress bar | **It runs where the title would stand: in front.** The page said "too close", which was not true. **Changed:** a reason of its own |
+| "Regenerate" with the switch on; undo, redo | The switch stays; the place is found again |
+| "Faster: 720p" | 720 x 1280, 801 pictures |
+| A long video's short; a stitch inside the title | Each picture has its own cutout, looked at picture by picture over the stitch |
+| A batch of two, one with the switch on | That one behind, the other in front, on its panel |
+| The list's picture, the style cards | In front |
+| Opened again from the list | Behind |
+| Free's watermark | Never with it (P601) |
+| A face too close; a close recording on a new background | In front, "too close" |
+| The start changed; a file that is gone or damaged; a refused pass; a cancel | P600b, P601, and `behind.spec.ts` in P603 |
+
+**What changed.** `WhyInFront::InTheWay` and its words ("The progress bar or another visual is in that place, so the title stays in front."), new for CP 3. `title-behind.ts` waits while the worker is busy, so that no answer is missed.
+
+**Not seen in the browser:** a split or a picture "shown whole" while the title shows: the recording chosen for it was shown filling the picture. The real scene has it (`title_behind.rs`: `OtherShot`), the sentence its test. And a number card under the title: a plan keeps them 2.5 s apart; the real scene has it, brought there by a cut.
+
+**Tests.** `offcut-scene` `title_behind` 9 (1 new: the bar), `offcut-wasm-render` `behind_api` 4, `title-behind` 21, `title-behind-switch` 18. Clippy of both crates.
+
+**Batch: B4.** Decided unattended (reversible): the new reason and its sentence. Prompts so far: 44 and Setup.
+
+## Entry 583 - 2026-12-29 - V6.11 P603: Speed, the browser spec; the CP 3 page. Milestone M4
+
+**Readable first (D-1227).** A fresh AI reader that saw only the pictures lost a word or the number in 3 of 8 titles behind the head. The limits moved once: no word more than 40% hidden (was 60%), a word with a digit at most 10%, and behind the head the letters have a dark edge of 0.12 em. Another fresh reader then read 12 of 12. The price: 264 of 300 usual titles go behind (298 before). The sentence for the refused ones is now "Too much of this title would be hidden behind you, so it stays in front."
+
+**Found and cured.**
+
+| What | Cure |
+|---|---|
+| Free's first "See it" said "Try again": the worker is still busy just after a short is opened | `onceShown` waits, at most 20 s, and stops when another short is opened |
+| Audit, medium: a cutout lost in the middle of an export let the title jump to the front | The file begun is thrown away and written again whole, in front (`export-job.ts`, D-1202) |
+| Audit, medium: after a read that broke and was tried again, a file with the title in front could be kept as the good one | `with-matte.ts` says that it broke: the file is marked and not kept |
+| Audit, small: "See it" could write its answer over another short | It writes nothing when the short changed |
+| Audit, small: a second cut wrote over the file in use | A new name for each cut (`title-cut.ts`) |
+| Audit, small: the switch does not look again for a running export after a wait for an expired sign-in | **Open.** It needs an expired sign-in and an export begun within two seconds |
+
+The audit (a fresh agent that only read) found nothing big. A Free export, the originals, the flag off and the memory hold as written.
+
+**Speed** (`experiments.md`, G-17): on the own room 10.0 s at 30 frames a second (line 15); **28.1 s at 60 (line 25): missed**, asked at CP 3. A frame with the title behind: +1.38 ms (line 2). The module: +17.6 kB (line 20).
+
+**The spec.** `behind.spec.ts`, three walks: the own room, a new background, Free's still. Whole and green on a build of this code.
+
+**CP 3's page** (outside the repo): ten titles behind, five in front, every sentence, six questions. Its 25 players were played to the end. The state "shown differently at the start" was seen in the browser here, which P602 had left open.
+
+**Tests.** `offcut-scene` 11 in `title_behind` (2 new) and the crate; five page files, 82; `title-behind-switch` 18. Clippy.
+
+**M4.** `behind.spec.ts` whole and green: yes. TE-94, and TE-97's ten titles on the page: yes. G-17's title lines: three hold, one missed (60 frames a second). The title's rows of plan §15.4 and §15.5 made to happen: P600b to P603. The older golden pictures unchanged, the new three looked at: `behind_golden` 11 green here with no picture changed; the older ones were last run in P598, and what changed since is reached only by a title that stands behind.
+
+**Not run,** at the founder's word (test what changed, no more): the 13 recordings a third time after the audit's cures (they change what happens when a file breaks); a person reading the titles before the founder does.
+
+**Batch: B4.** Decided unattended (reversible): D-1227, the new sentence, the file's name. Prompts so far: 45 and Setup.
+
+## Entry 584 - 2026-12-29 - V6.11 P604: The audit before the merge; both flags off are today's product
+
+**CP 3 first.** The founder: ten of ten titles, and yes to the edge, the limits, the first half second, every sentence, the wait and to going live after the background. Nothing had to change.
+
+**The audit** was read during P603, by a fresh reader, over the title's half and its joints with the rest; its findings and their endings are in Entry 583. After it only its own cures changed code; the builder read those once more (can a second writing start a third? no: it begins from a scene that no longer has the title behind). None is open above "small".
+
+**Plan §15.1, both flags off (`dist-brand` of this code), against the base's own build.**
+
+| # | Line | Result |
+|---|---|---|
+| 1 | No sentence of V6.11 in what a page loads | holds: the title's sentences sit in the background's file, which `background-off.spec.ts` proves is not asked for |
+| 2 | The drawing lists | 14 films, 2,111 lists: **all equal** |
+| 3 | Two exports, five new files against nine of the base | the sound identical in all. The clip: 0 and 13 frames that stand in no file of the base, none under 61.6 dB, the base's own lowest. The short: 1 to 31, none under 89.6 dB (the base's own: 52.4) |
+| 4 | The export key | the same but for the renderer's version |
+| 5 | The bodies of `/shorts` and `/plan` | the same, 13 of 13 |
+| 6 | IndexedDB, folders | no `room/`, no `walls/`, no new key |
+| 7 | Requests for `cutout-v1`, `walls/` | none |
+| 8 | Golden pictures; `background-off.spec.ts` | the older ones not run here (CI runs them), `behind_golden` 11 green in P603; the spec green |
+
+**`new_background` alone** (how it goes live first): a build of its own, a wall applied: no switch of the title, no file of it kept.
+
+**G-17's first line** on the final code: -1.4%, the middle of six pairs (line: at most 1% slower).
+
+**Suites,** once each: `background.spec.ts` 5 of 5, `behind.spec.ts` 3 of 3 (P603, the same code), `brand.spec.ts` 5 of 5, `broll.spec.ts` 4, 1 skipped as ever; `offcut-wasm-render` whole; the production build with `check-hosts`.
+
+**Stopped at first, and why.** Two clips' lists and one export of the **base** waited longer than the kit's spec allows for a face pass beside other pages; each alone: equal.
+
+**Not run, at the founder's word** (test what changed, once): the look, sound, link and control suites in the browser, whose code this batch does not touch; `offcut-mp4` and `offcut-render` whole, unchanged since they last passed; the build with `words_behind` alone, which never goes live so (its unit tests have it). CI runs all of Rust and the page's unit tests at push 4.
+
+**Batch: B4.** No code of the product changed. Prompts so far: 46 and Setup.
+
+## Entry 585 - 2026-12-29 - V6.11 P605: The landing page, the copy-back, the sheets. Milestone M5
+
+**The landing page (DC-93).** The one item "Text behind you, new backgrounds" is two: "New backgrounds. Put a clean room behind you, made on your computer." and "Your title behind you. The opening title stands behind your head." Each stands under "On the way" with "Coming soon" until its flag is on; then it is under what Offcut does today, in Creator's list, and Free's line says that it is seen as a preview. Nothing says that it looks real. Looked at in 390 and 1440 px, both flags off and both on.
+
+**Added, for the day when nothing is left to come** (both flags and the brand on): the section's name, its heading, the top bar's link and the footnote no longer say that something is coming ("What else Offcut does."). The plan had no words for that.
+
+**The copy-back** (plan §20): TS §51 written new; §5, §12.5, §24.1, §25, §28, §35, §40.5, §40.10, §41.2, §42, §43.4, §44.8, §47, §48, §53.1, §53.2, TDR-25; PS §9.5, §9.7, §12.7, §12.15; BP §0, §8A.0, §8A.11 and both appendices. The notes that the plan binds until now are gone. Plan §21 read against both branches: ten of the 19 files that the Android app changes too need a hand at its merge. The merge into `main` was tried without making it: no conflict.
+
+**M5.**
+
+- CP 2 and CP 3 answered and built; every word of plan §10 and §14 approved.
+- The audit has no open fault above "small" (Entries 583, 584).
+- Plan §15.1's eight lines for both flags: Entry 584. Of the older media suites brand and B-roll are green here; look, sound, link and control were not run, at the founder's word.
+- CI: the run of push 4, read after this entry.
+- The copy-back done; `close.md` written in the kit; `cargo deny check` clean; push 4.
+
+**Tests.** `landing.test.ts` and `coming-soon.test.ts` 14 (6 new); `landing.spec.ts` 32 of 32; the gate names DC-93's lines.
+
+**Not run in this release:** TE-92 (the text for ChatGPT on photos of real rooms: none came); a run on battery; a phone. **Owed before `new_background` goes on:** TE-95, five strangers.
+
+**Batch: B4, and the build is done.** Decided unattended (reversible): the words for the day when nothing is left to come. Prompts: 47 and Setup.
+
+## Entry 586 - 2026-12-29 - V6.11 P605b: Two faults that the broad run found
+
+**1. Found by CI** (push 4, run 52563844999, red at `cargo test`): `assembly_readers.rs`, "the page asks the position in one place" (INV-27). `with-matte.ts` (P600c) asked the drawing session itself, in three places, where in the recording a picture lies; only `source-position.ts` may. The answers were the same, so no picture was wrong. The three now go through `sourcePosition`.
+
+**2. Found here, in what CI had not reached:** `edit-cuts.test.ts` and `pipeline-cuts.test.ts` could not load. `dev-faults.ts`, the development hooks, took `titleAskOf` from `title-behind.ts` at its top (P597, P601), and with it the walls' and the logo's files, which those tests' stand-ins do not have. It is loaded when a hook uses it. The linter's row for this edge (`eslint.background.js`) allows only that form now: an import at the top is refused (tried).
+
+No test is changed.
+
+**Why neither was seen before the push.** The first rule stands in a test of `offcut-types`, a crate this batch does not touch; the second in two tests of files this batch does not change. The lean plan of P604 left both to CI (Entry 584 says so).
+
+**Run here now, all that CI had not reached:** `offcut-types`, `offcut-vision` and `offcut-wasm-core` whole; ESLint, both type checks, the format, the file tree and the copy codes; every unit test of the page: 3,900 of 3,900 in 279 files. On two new builds: `behind.spec.ts` whole, 3 of 3, and `background-off.spec.ts`, green. With all twelve of this computer's threads in use `broll-ideas.test.ts` is red in the whole run (one of 3,900: a tab that loads late, one second of patience, P411's note in the test); alone, and in the whole run with four workers, it is green. What that tab loads is the same as at the base (compared). Not run: `server/` (needs its database; not touched) and the browser's sign-in and checkout suites (not touched): CI.
+
+With both flags off nothing changes: a scene without a title behind gets the same session and source as before, so plan §15.1's lines of Entry 584 stand (read, not measured again).
+
+**Batch: B4.** Prompts: 48 and Setup.

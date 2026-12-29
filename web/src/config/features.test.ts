@@ -6,7 +6,7 @@ import { DEFAULTS, FEATURES, featureFlags } from "./features";
 describe("feature flags", () => {
   it("default to cloud on and the V6.x flags off, as the production build has them", () => {
     // V6.2 (D-443, D-440 (18)): the two new flags join, off.
-    expect(DEFAULTS).toEqual({ cloud_transcribe: true, long_video: false, high_res: false, ai_plan: false, motion: false, cuts: false, opus_audio: false, director: false, vision: false, finished_look: false, music: false, link_source: false, layers: false, stock_broll: false, shorts_control: false, brand_kit: false, phone: false });
+    expect(DEFAULTS).toEqual({ cloud_transcribe: true, long_video: false, high_res: false, ai_plan: false, motion: false, cuts: false, opus_audio: false, director: false, vision: false, finished_look: false, music: false, link_source: false, layers: false, stock_broll: false, shorts_control: false, brand_kit: false, new_background: false, words_behind: false, phone: false });
     expect(featureFlags(undefined, undefined)).toEqual(DEFAULTS);
     expect(featureFlags("", " , ")).toEqual(DEFAULTS);
     // No bundler ran: the defaults.
@@ -31,6 +31,8 @@ describe("feature flags", () => {
       stock_broll: false,
       shorts_control: false,
       brand_kit: false,
+      new_background: false,
+      words_behind: false,
       phone: false,
     });
     expect(featureFlags(" high_res ", "cloud_transcribe")).toEqual({
@@ -50,6 +52,8 @@ describe("feature flags", () => {
       stock_broll: false,
       shorts_control: false,
       brand_kit: false,
+      new_background: false,
+      words_behind: false,
       phone: false,
     });
     expect(featureFlags(undefined, "cloud_transcribe").cloud_transcribe).toBe(false);
@@ -73,6 +77,8 @@ describe("feature flags", () => {
       stock_broll: false,
       shorts_control: false,
       brand_kit: false,
+      new_background: false,
+      words_behind: false,
       phone: false,
     });
     expect(featureFlags("ai_plan", undefined)).toEqual({ ...DEFAULTS, ai_plan: true });
@@ -101,6 +107,8 @@ describe("feature flags", () => {
       stock_broll: false,
       shorts_control: false,
       brand_kit: false,
+      new_background: false,
+      words_behind: false,
       phone: false,
     });
     expect(() => featureFlags("cuts", "cuts")).toThrow("both name cuts");
@@ -127,6 +135,8 @@ describe("feature flags", () => {
       stock_broll: false,
       shorts_control: false,
       brand_kit: false,
+      new_background: false,
+      words_behind: false,
       phone: false,
     });
     expect(() => featureFlags("opus_audio", "opus_audio")).toThrow("both name opus_audio");
@@ -153,6 +163,8 @@ describe("feature flags", () => {
       stock_broll: false,
       shorts_control: false,
       brand_kit: false,
+      new_background: false,
+      words_behind: false,
       phone: false,
     });
     // Stops as an unknown name does: alone, with every other flag, or with cuts turned off by name.
@@ -185,6 +197,8 @@ describe("feature flags", () => {
       stock_broll: false,
       shorts_control: false,
       brand_kit: false,
+      new_background: false,
+      words_behind: false,
       phone: false,
     });
     expect(featureFlags("cuts,director", "vision")).toEqual({ ...DEFAULTS, cuts: true, director: true });
@@ -212,6 +226,8 @@ describe("feature flags", () => {
       stock_broll: false,
       shorts_control: false,
       brand_kit: false,
+      new_background: false,
+      words_behind: false,
       phone: false,
     });
     // The vision build's list leaves it off: `dist-vision` is the flag-off arm.
@@ -241,6 +257,8 @@ describe("feature flags", () => {
       stock_broll: false,
       shorts_control: false,
       brand_kit: false,
+      new_background: false,
+      words_behind: false,
       phone: false,
     });
     // Stops as an unknown name does: alone, with every other flag, or with finished_look turned off by name.
@@ -349,5 +367,19 @@ describe("feature flags", () => {
     expect(() => featureFlags("long_videos", undefined)).toThrow("OFFCUT_FEATURES_ON names an unknown flag: long_videos");
     expect(() => featureFlags(undefined, "hdr")).toThrow("OFFCUT_FEATURES_OFF names an unknown flag: hdr");
     expect(() => featureFlags("high_res", "high_res")).toThrow("both name high_res");
+  });
+
+  // V6.11 (D-1160): two flags join, off; each needs `finished_look`, neither needs the other; `build:e2e:room` names both.
+  it.each(["new_background", "words_behind"] as const)("V6.11: %s is a name a build can turn on alone with finished_look, and one without it stops", (name) => {
+    expect(DEFAULTS[name]).toBe(false);
+    expect(featureFlags(`finished_look,${name}`, undefined)).toEqual({ ...DEFAULTS, finished_look: true, [name]: true });
+    expect(() => featureFlags(name, undefined)).toThrow(`${name} needs finished_look`);
+    expect(() => featureFlags(name, "finished_look")).toThrow(`${name} needs finished_look`);
+    expect(() => featureFlags(`finished_look,${name}`, name)).toThrow(`both name ${name}`);
+  });
+
+  it("V6.11: the live flags with both on: every flag is on", () => {
+    const all = Object.keys(DEFAULTS).filter((name) => name !== "cloud_transcribe").join(",");
+    expect(Object.values(featureFlags(all, undefined)).every((on) => on)).toBe(true);
   });
 });

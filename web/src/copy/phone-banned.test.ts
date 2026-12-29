@@ -17,6 +17,7 @@ const NEVER: readonly (readonly [where: RegExp, why: string])[] = [
   [/^messages\.messages\.capability\./u, "the browser check's two lines stand on the landing page alone (D-1232)"],
   [/^link\./u, "a pasted link needs a program on a computer: a phone has no box for it"],
   [/^(privacy-link\.privacyLink|messages\.messages\.legal\.docs\.privacy\.sections\.\d+)\.body\.0$/u, "the section on YouTube links is about that program"],
+  [/^background\.(backgroundPanel|backgroundRun|backgroundNotes|backgroundFailed|titleBehind)\./u, "a new background and the title behind the head: made on a computer alone, a phone has neither section (D-1262)"],
   [/^messages\.messages\.shortcuts\./u, "a phone has no keyboard sheet"],
   [/^messages\.messages\.transcription\.(cloudLine|deviceLine|signedOutLine|fallbackToast|limitToast)$/u, "captions on the device: a phone has no such choice and never falls back to it (D-1031)"],
   [/^messages\.messages\.unsupported\.supportedList$/u, "a phone that cannot run Offcut reads the reason only (P490)"],

@@ -8,6 +8,8 @@
 import { FEATURES } from "../config/features";
 import { broll } from "../copy/broll";
 import * as assetsRepo from "../persistence/assets-repo";
+// V6.11 (P578b).
+import { useBackgroundStore } from "../state/background-store";
 import { useBrandStore } from "../state/brand-store";
 import { useBrollStore } from "../state/broll-store";
 import { useClipStore } from "../state/clip-store";
@@ -47,13 +49,45 @@ async function sayNoLogo(): Promise<void> {
   }
 }
 
-/** Whether every B-roll of the export is in its file, and the logo; when not, it is said. */
-export function brollsWhole({ brollsMissing = 0, logoMissing }: ExportedBrolls & { opfsPath: string }): boolean {
+/** V6.11 (P578b, D-1177): the file shows the own room, because the new background could not be opened. */
+async function sayNoRoom(): Promise<void> {
+  const batch = useShortsStore.getState().exporting?.phase;
+  if (batch === "running" || batch === "waiting") {
+    useBackgroundStore.setState(({ roomsLost }) => ({ roomsLost: roomsLost + 1 }));
+    return;
+  }
+  if (FEATURES.new_background) {
+    const { backgroundExport } = await import("../copy/background");
+    useUiStore.getState().pushToast({ id: "export-room", message: backgroundExport.missing });
+  }
+}
+
+/** V6.11 (P600c, D-1202): the title was to stand behind the person and stands in front. */
+async function sayTitleInFront(): Promise<void> {
+  const batch = useShortsStore.getState().exporting?.phase;
+  if (batch === "running" || batch === "waiting") {
+    useBackgroundStore.setState(({ titlesLost }) => ({ titlesLost: titlesLost + 1 }));
+    return;
+  }
+  if (FEATURES.words_behind) {
+    const { backgroundFailed } = await import("../copy/background");
+    useUiStore.getState().pushToast({ id: "export-title", message: backgroundFailed.title });
+  }
+}
+
+/** Whether every B-roll of the export is in its file, the logo, the new background and the title behind the person; when not, it is said. */
+export function brollsWhole({ brollsMissing = 0, logoMissing, roomMissing, titleInFront }: ExportedBrolls & { opfsPath: string }): boolean {
+  if (roomMissing === true) {
+    void sayNoRoom();
+  }
+  if (titleInFront === true) {
+    void sayTitleInFront();
+  }
   if (logoMissing === true) {
     void sayNoLogo();
   }
   if (brollsMissing > 0) {
     void say(brollsMissing);
   }
-  return brollsMissing === 0 && logoMissing !== true;
+  return brollsMissing === 0 && logoMissing !== true && roomMissing !== true && titleInFront !== true;
 }

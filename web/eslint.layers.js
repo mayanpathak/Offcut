@@ -2,14 +2,15 @@
 // `eslint.config.js` is at the line limit, so it takes everything from here: the sound's and the link's edges with
 // this release's after them, and the files that may call `fetch`.
 
+import { backgroundPolicies } from "./eslint.background.js";
 import { brandPolicies } from "./eslint.brand.js";
 import { controlPolicies } from "./eslint.control.js";
 import { LINK_FETCH_FILES as FETCH_FILES_BEFORE } from "./eslint.link.js";
 import { phonePolicies } from "./eslint.phone.js";
 import { soundPolicies as policiesBefore } from "./eslint.sound.js";
 
-/** P402 (D-864, DC-49): the one file that asks Pixabay's file host. */
-export const LINK_FETCH_FILES = [...FETCH_FILES_BEFORE, "src/net/stock.ts"];
+/** P402 (D-864, DC-49): the one file that asks Pixabay's file host. V6.11, from our own address: the cutout tool's file (P569, D-1181), the two ready walls (P582, D-1193). */
+export const LINK_FETCH_FILES = [...FETCH_FILES_BEFORE, "src/net/stock.ts", "src/workers/bake/cutter.ts", "src/usecases/wall-intake.ts"];
 
 /** `to` and `fromFile` are `eslint.config.js`' own helpers. */
 export function soundPolicies(to, fromFile) {
@@ -19,6 +20,8 @@ export function soundPolicies(to, fromFile) {
     ...controlPolicies(to, fromFile),
     // V6.10 (§4): the brand's edges are `eslint.brand.js`'.
     ...brandPolicies(to, fromFile),
+    // V6.11 (§4): the background's edges are `eslint.background.js`'.
+    ...backgroundPolicies(to, fromFile),
     // App (docs/app §4): the phone's edges are `eslint.phone.js`'.
     ...phonePolicies(to, fromFile),
     // P396 (D-879): taking a clip in runs a worker of its own.

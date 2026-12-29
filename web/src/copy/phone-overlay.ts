@@ -6,6 +6,7 @@
 // "Start over", the question after an export, the style cards, and `longStorageLowTitle`. `phone-overlay.test.ts`
 // holds that no key here is one of them.
 
+import { backgroundLegal } from "./background";
 import { brandExport, brandForm, brandPrivacy, brandSwitch } from "./brand";
 import { broll } from "./broll";
 import { controlLegal, listNote, meterCopy, moreCard, pickerCopy, wishCard } from "./control";
@@ -40,6 +41,7 @@ type Overlay<T> = {
 /** Every copy object a person can meet in the product; the landing page's and the link's are a computer's. */
 const COPY = {
   messages,
+  backgroundLegal,
   brandExport,
   brandForm,
   brandPrivacy,
@@ -70,6 +72,11 @@ const COPY = {
 };
 
 export const phoneOverlay: Overlay<typeof COPY> = {
+  // B10 (D-1262): made on a computer alone, and said on the legal pages of both: words that are true on either.
+  backgroundLegal: {
+    leaves: "Never. Both stay on the device you made them on. The background is part of the videos you export.",
+    page: "Your background picture and the cut-out of you are made and kept only on the device you make them on. They are never uploaded. When you export a video with a new background, that background is part of the video.",
+  },
   messages: {
     // D-1031: only the captions' failure has this code on a phone, which never downloads the model.
     errors: {

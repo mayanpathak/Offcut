@@ -27,6 +27,9 @@ import { phoneState } from "../../state/phone-store"; // App (P507)
 // V6.10 (P550, §10.3): on Free, that the brand is exported on Creator.
 const BrandExportNote = FEATURES.brand_kit ? lazy(() => import("./BrandExportNote").then((file) => ({ default: file.BrandExportNote }))) : null;
 
+// V6.11 (P590, §10.3): how many videos show the own room, because the new background could not be opened.
+const BatchRoomLine = FEATURES.new_background || FEATURES.words_behind ? lazy(() => import("./BackgroundExportNote").then((file) => ({ default: file.BatchRoomLine }))) : null;
+
 /** The bar's line while a batch runs or after it (pure, for its test); `undefined` before. */
 export function batchLine(b: ExportBatch): string | undefined {
   const copy = shortsCopy.export;
@@ -54,7 +57,7 @@ function Confirm({ batch }: { batch: ExportBatch }) {
         <Button
           variant="primary"
           onClick={() => {
-            afterBrand(() => void confirmExport());
+            afterBrand(() => void confirmExport(), "list");
           }}
         >
           {go}
@@ -90,7 +93,7 @@ export function ExportShortsBar() {
           data-testid="shorts-export-start"
           disabled={later}
           onClick={() => {
-            afterBrand(() => void beginExport());
+            afterBrand(() => void beginExport(), "list");
           }}
         >
           {copy.button(kept)}
@@ -103,7 +106,7 @@ export function ExportShortsBar() {
             data-testid="shorts-export-faster"
             disabled={later}
             onClick={() => {
-              afterBrand(() => void beginExport(undefined, true));
+              afterBrand(() => void beginExport(undefined, true), "list");
             }}
           >
             {fasterCopy.button}
@@ -132,6 +135,11 @@ export function ExportShortsBar() {
           {working ? <Spinner /> : null} {line}
         </p>
       )}
+      {BatchRoomLine === null ? null : (
+        <Suspense fallback={null}>
+          <BatchRoomLine />
+        </Suspense>
+      )}
       {batch.phase === "waiting" ? (
         <Button
           variant="primary"
@@ -149,7 +157,7 @@ export function ExportShortsBar() {
           variant="primary"
           data-testid="shorts-export-retry"
           onClick={() => {
-            afterBrand(() => void retryFailed());
+            afterBrand(() => void retryFailed(), "list");
           }}
         >
           {shortsCopy.card.retry}

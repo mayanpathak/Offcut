@@ -1228,3 +1228,19 @@ The founder's yes from B4. "Stop" in the first seconds of an export took 6 to 10
 - **CI stopped at that step,** so what comes after it has not run on this code: the two builds, the plain browser tests and the media tests.
 
 **A computer:** nothing; only tests changed. **The gate:** no removed line; the two files are in `ADDITIVE` with D-1258. **Tests.** The two files and the three others with the same stand-in, 102 tests: green. **Real calls:** none.
+
+## Entry 80 - 2026-12-30 - B10's start: V6.11 merged, the gate's base moved
+
+**CI of push 7b** (`ff11248`) was green.
+
+**`main` merged** (`f464686`: V6.11, a new background and the title behind the head, merged with both its switches off). The gate compares with it from now on (`BASE`; the kit's `base.txt` beside it).
+
+- **Ten files conflicted, all settled by keeping both sides.** Nine were lists: flags, the file tree, the browser tests' projects, the layers' rules, imports.
+- **`preview-job.ts` needed care:** both releases change what the preview shows. The phone's small copy is swapped in first, then V6.11's matte is laid over what is then played. With neither, the line does what it does on `main`.
+- **The gate:** two patterns follow V6.11's text (the flags' test, the private builds with `dist-room`), and V6.11's own gate script is left out of the search for the study folder's name, as V6.10's was. No rule changed.
+- **The words of a computer:** the test of the phone's copy found 17 of V6.11's texts. Fifteen belong to its two sections, which the next commit keeps off a phone (D-1262). The two on the legal pages stay on a phone, so they now say "on the device you made them on", which is true on both.
+- **The browser tests' phone build** has V6.11's two flags from the next commit on.
+
+**A computer:** the same as `main`, but for the filler switch (D-1257). Measured: `phone-off.spec.ts` with V6.11's `main` as its base, a new copy of it built beside this tree: 3 of 3, in 207 seconds.
+
+**Tests.** The type check and the linter. `offcut-wasm-render` and `offcut-scene`: 736 tests, clippy. The page's whole unit suite once, 4 workers: 4,560 of 4,563. Two of the three were the words above, green after the repair. The third, in `phone-copy.test.ts`, waited one second for a copy while four workers shared the computer; alone all 8 of its file are green. **Not run:** the older media suites (V6.11 ran those it touched; M9 runs what is needed before the merge). **Real calls:** none.

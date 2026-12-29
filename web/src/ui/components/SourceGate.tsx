@@ -14,6 +14,7 @@ import { useSourceStore } from "../../state/source-store";
 import { startSource } from "../../usecases/import-source";
 import { AlertTriangle } from "../icons";
 import { AllowanceOffers, AllowanceText } from "./AllowanceLine";
+import { PoorSource } from "./PoorRecording"; // V6.11 (P566)
 import { Button } from "../primitives/Button";
 import { Spinner } from "../primitives/Spinner";
 import styles from "../styles/components.module.css";
@@ -74,6 +75,7 @@ export function SourceGate({ onSignIn }: { onSignIn: () => void }) {
             </Suspense>
           )}
           {noneLeft ? <AllowanceOffers /> : null}
+          <PoorSource />
           <div className={styles.cardActions}>
             {/* F-12 A: with none left the work goes on with the rules' pick, which uses no grant. */}
             <Button

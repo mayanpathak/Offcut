@@ -20,6 +20,10 @@ import { recorded, runPreview } from "./preview-loop";
 import { drawLateBroll, drawPaused, forPreview, stoppedIn } from "./with-assets";
 // V6.10 (P542, D-1119): a style card asks about the logo at its one instant.
 import { stillAt } from "./brand-logo";
+// V6.11 (P600c, D-1202): the opening title behind the person.
+import { drewBehind, matteInPreview, withoutBehind } from "./with-matte";
+// V6.11 (P600b, D-1203): one still with the title behind the person.
+import { type DrawnBehind, giveCutouts, lent, settleBehind, titleStateOf, type TitleState } from "./with-matte";
 import { playedCopy } from "./phone-copy";
 
 /** Over this mean cost of drawing a frame, the preview draws at 360 x 640 (D-149). */
@@ -79,6 +83,9 @@ function downscale(w: WorkerState): void {
   }
 }
 
+/** V6.11 (P600c, D-1202): the title in front from here on, at the size the preview then has. */
+export const fallsInPreview = (w: WorkerState) => (): void => w.dropBehind?.(previewProfile(w.opened()));
+
 /** Notes a frame the loop drew: the position, and its cost while the mean may still call for the fallback. */
 function drawn(w: WorkerState, tn: OutMs, costMs: number): void {
   position = tn;
@@ -127,7 +134,8 @@ export async function drawStill(w: WorkerState): Promise<void> {
     return;
   }
   const frame = await state.source.frameAtBlocking(recorded(pos), lateOf(pos, position));
-  awaitBroll(w, drawPaused(state.session, w.feed, frame, position));
+  // V6.11 (P600c): no B-roll shows while the title does.
+  awaitBroll(w, drewBehind(state.session, frame, position, fallsInPreview(w)) ? null : drawPaused(state.session, w.feed, frame, position));
 }
 
 /**
@@ -184,9 +192,11 @@ export async function previewPlay(p: { clock: ClockSync }, w: WorkerState): Prom
   if (copied !== undefined) {
     given.source = copied.source;
   }
+  // V6.11 (P600c): and unless the title stands behind the person.
+  const shown = matteInPreview(state.session, given, fallsInPreview(w));
   const loop = runPreview(
-    given.session,
-    given.source,
+    shown.session,
+    shown.source,
     previewTime,
     () => stopPreview,
     (tn, costMs) => {
@@ -336,7 +346,7 @@ export async function styleThumbnails(
     // (every edit of a build without `finished_look`) is the object of before.
     const look = scene.edit.look === undefined ? {} : { look: { ...scene.edit.look, reveal: false } };
     for (const style of p.styles ?? THUMBNAIL_STYLES) {
-      state.session.set_scene({ ...scene, edit: { ...scene.edit, style, ...look }, profile, ...stillAt(scene.edit, t) });
+      state.session.set_scene({ ...scene, edit: { ...withoutBehind(scene.edit), style, ...look }, profile, ...stillAt(scene.edit, t) });
       state.session.render_frame(frame, t);
       bitmaps.push(canvas.transferToImageBitmap());
     }
@@ -353,6 +363,51 @@ export async function styleThumbnails(
     await drawStill(w);
   }
   return bitmaps;
+}
+
+/** V6.11 (P600b): the size of the still with the title behind the person. */
+const TITLE_STILL = { width: 360 as Px, height: 640 as Px };
+
+/**
+ * V6.11 (P600b, D-1203, §6.8): the frame of `atMs` with the title behind the person of `behind`, for somebody whose export
+ * has it in front; or why it cannot stand there. On a canvas of its own, as `styleThumbnails`: the scene, its cutouts,
+ * the canvas and the frame on it are the ones of before when this answers, also after a throw. Paused only.
+ */
+export async function titleStill(p: { atMs: number; behind: DrawnBehind }, w: WorkerState): Promise<ImageBitmap | Exclude<TitleState, "behind">> {
+  const state = w.opened();
+  const scene = w.scene();
+  const previewCanvas = w.previewCanvas();
+  if (scene === undefined || previewCanvas === undefined) {
+    throw new WorkerFailure("E_INTERNAL", scene === undefined ? "NoScene" : "NoCanvas");
+  }
+  const { session, source } = state;
+  const t = frameTime(state, p.atMs as OutMs);
+  const pos = session.source_at(t);
+  if (pos === null) {
+    throw new WorkerFailure("E_INTERNAL", "NoScene");
+  }
+  const profile = { ...previewProfile(state), ...TITLE_STILL };
+  const canvas = new OffscreenCanvas(profile.width, profile.height);
+  try {
+    return await lent(async () => {
+      const edit = await giveCutouts({ ...scene.edit, behind: p.behind });
+      const drop = (): void => void session.set_scene({ ...scene, edit: withoutBehind(edit), profile });
+      session.set_scene({ ...scene, edit, profile });
+      await source.whileSessionHeld(() => session.attach_canvas(canvas, profile.width, profile.height));
+      settleBehind(session, drop);
+      const frame = await source.frameAtBlocking(recorded(pos), lateOf(pos, t));
+      if (drewBehind(session, frame, t, drop)) {
+        return canvas.transferToImageBitmap();
+      }
+      const why = titleStateOf(session);
+      return why === "behind" ? "not_asked" : why;
+    });
+  } finally {
+    const back = previewProfile(state);
+    session.set_scene({ ...scene, profile: back });
+    await source.whileSessionHeld(() => session.attach_canvas(previewCanvas, back.width, back.height));
+    await drawStill(w);
+  }
 }
 
 /** V6.4 (D-586): JPEG at this quality. */

@@ -9,10 +9,10 @@
 
 set -u
 
-# main with V6.9 and the app's link file (#43), merged into app-build at B3's start;
+# main with V6.11 (#44), merged into app-build at B10's start (before it b328309, V6.10);
 # app-build itself was made from 29a8993. Every file that exists there is
 # frozen, additive or closed.
-BASE=b328309
+BASE=f464686
 
 fails=0
 fail() {
@@ -75,7 +75,7 @@ ALLOW=(
   # P516: one video has its own step in place of the Director's; a computer calls the same function with the same arguments
   'web/src/usecases/run-source-pipeline.ts|^  const outcome = await directSource\(record, master, signal\);$'  # D-1041, D-1071
   # P457: the one literal that lists every flag gains the new one (plan 15.2, table B)
-  'web/src/config/features.test.ts|^    expect\(DEFAULTS\)\.toEqual\(\{ cloud_transcribe: true, .* stock_broll: false, shorts_control: false, brand_kit: false \}\);$'  # D-986
+  'web/src/config/features.test.ts|^    expect\(DEFAULTS\)\.toEqual\(\{ cloud_transcribe: true, .* stock_broll: false, shorts_control: false, brand_kit: false, new_background: false, words_behind: false \}\);$'  # D-986
 )
 
 # additive_only <file> <what the failure line calls it>: the file may differ
@@ -253,7 +253,7 @@ done
 #    folders are ignored too (V6.5 D-624, V6.6b D-659, V6.7 D-727), and so are
 #    the link build's (DC-42), the layers build's (V6.8 D-844) and the
 #    control build's (V6.9 D-922) and the phone build's (App D-1007).
-private=$(git ls-files --cached | grep -E '(^|/)\.env|testclips|\.gen-local|dist-flags|dist-vision|dist-look|dist-sound|dist-link|dist-layers|dist-control|dist-phone|local\.properties|^fixtures/\.gen' || true)
+private=$(git ls-files --cached | grep -E '(^|/)\.env|testclips|\.gen-local|dist-flags|dist-vision|dist-look|dist-sound|dist-link|dist-layers|dist-control|dist-room|dist-phone|local\.properties|^fixtures/\.gen' || true)
 [ -z "$private" ] || fail "a private file is tracked: $private"
 runner=$(git ls-files --cached | grep -iE '(^|/)CLAUDE\.md$' || true)
 [ -z "$runner" ] || fail "a CLAUDE.md is tracked: $runner (the session runner stays outside the repo)"
@@ -267,6 +267,7 @@ git check-ignore -q web/dist-sound/x || fail "web/dist-sound/ is not git-ignored
 git check-ignore -q web/dist-link/x || fail "web/dist-link/ is not git-ignored (DC-42)"
 git check-ignore -q web/dist-layers/x || fail "web/dist-layers/ is not git-ignored (D-844)"
 git check-ignore -q web/dist-control/x || fail "web/dist-control/ is not git-ignored (D-922)"
+git check-ignore -q web/dist-room/x || fail "web/dist-room/ is not git-ignored (V6.11 D-1160)"
 git check-ignore -q web/dist-phone/x || fail "web/dist-phone/ is not git-ignored (App D-1007)"
 long=$(git ls-files --cached -- corpus/long || true)
 [ -z "$long" ] || fail "a path under corpus/long/ is tracked or staged: $long"
@@ -275,9 +276,9 @@ long=$(git ls-files --cached -- corpus/long || true)
 node scripts/check-file-tree.mjs > /dev/null 2>&1 || fail "check-file-tree.mjs: $(node scripts/check-file-tree.mjs 2>&1 | tail -n 1)"
 
 # 10. TS §53.4: the study folder is never named outside docs/ (V6.4 D-558).
-study=$(git grep -ilE 'tooscut|old_project_study_editor' -- . ':!docs' ':!scripts/v63-gate.sh' ':!scripts/v64-gate.sh' ':!scripts/v65-gate.sh' ':!scripts/v651-gate.sh' ':!scripts/v66b-gate.sh' ':!scripts/v67-gate.sh' ':!scripts/link-gate.sh' ':!scripts/v68-gate.sh' ':!scripts/v69-gate.sh' ':!scripts/v610-gate.sh' ':!scripts/app-gate.sh' || true)
+study=$(git grep -ilE 'tooscut|old_project_study_editor' -- . ':!docs' ':!scripts/v63-gate.sh' ':!scripts/v64-gate.sh' ':!scripts/v65-gate.sh' ':!scripts/v651-gate.sh' ':!scripts/v66b-gate.sh' ':!scripts/v67-gate.sh' ':!scripts/link-gate.sh' ':!scripts/v68-gate.sh' ':!scripts/v69-gate.sh' ':!scripts/v610-gate.sh' ':!scripts/v611-gate.sh' ':!scripts/app-gate.sh' || true)
 [ -z "$study" ] || fail "the study folder is named outside docs/: $study"
-study_new=$(git ls-files --others --exclude-standard | grep -v -e '^docs/' -e '^scripts/v6[345]-gate.sh$' -e '^scripts/v651-gate.sh$' -e '^scripts/v66b-gate.sh$' -e '^scripts/v67-gate.sh$' -e '^scripts/link-gate.sh$' -e '^scripts/v68-gate.sh$' -e '^scripts/v69-gate.sh$' -e '^scripts/v610-gate.sh$' -e '^scripts/app-gate.sh$' | xargs -r grep -ilE 'tooscut|old_project_study_editor' 2>/dev/null || true)
+study_new=$(git ls-files --others --exclude-standard | grep -v -e '^docs/' -e '^scripts/v6[345]-gate.sh$' -e '^scripts/v651-gate.sh$' -e '^scripts/v66b-gate.sh$' -e '^scripts/v67-gate.sh$' -e '^scripts/link-gate.sh$' -e '^scripts/v68-gate.sh$' -e '^scripts/v69-gate.sh$' -e '^scripts/v610-gate.sh$' -e '^scripts/v611-gate.sh$' -e '^scripts/app-gate.sh$' | xargs -r grep -ilE 'tooscut|old_project_study_editor' 2>/dev/null || true)
 [ -z "$study_new" ] || fail "the study folder is named in a new file outside docs/: $study_new"
 
 # 11. The Rust code is formatted (the SAB's "cargo fmt before every commit";

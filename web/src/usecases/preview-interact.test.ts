@@ -6,6 +6,10 @@ import { describe, expect, it, vi } from "vitest";
 
 vi.mock("../workers/pool", () => ({ pool: {}, WorkerCallError: class extends Error {} }));
 
+import type { ClipInfo } from "../gen/domain";
+import { show, useBackgroundStore } from "../state/background-store";
+import { useClipStore } from "../state/clip-store";
+import { dragVideo, videoMoves } from "./preview-interact";
 import { dragOf, type Hit } from "./preview-interact";
 
 const rect = { x: 0.1, y: 0.4, w: 0.8, h: 0.15 };
@@ -23,5 +27,22 @@ describe("dragOf", () => {
   it("drags nothing from the picture of a frame shown whole or split", () => {
     const hit: Hit = { kind: "picture" };
     expect(dragOf(hit)).toBeNull();
+  });
+});
+
+// V6.11 (P587, D-1208).
+describe("a clip in its new room", () => {
+  const clipId = undefined as never;
+  it("the video cannot be dragged there; in the own room, or while the own room is shown in its place, as before", () => {
+    useClipStore.setState({ clipInfo: { display_width: 1920, display_height: 1080 } as unknown as ClipInfo });
+    const seen = (): unknown[] => [videoMoves(), dragVideo(0.5, 0.4) !== null];
+    expect(seen()).toEqual([true, true]);
+    show({ clipId, background: { id: "a" } });
+    expect(seen()).toEqual([false, false]);
+    show({ clipId, background: { id: "a" }, owed: "plan" });
+    expect(seen()).toEqual([true, true]);
+    show({ clipId, background: null });
+    expect(seen()).toEqual([true, true]);
+    useBackgroundStore.setState({ shown: null });
   });
 });

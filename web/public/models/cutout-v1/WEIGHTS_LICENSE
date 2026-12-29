@@ -1,0 +1,43 @@
+Longpipe, person cutout: model_xl.f16.bin and model_large.f16.bin
+From the package @katana-video/web-bg-removal (commit 89de6630dde59be49ebc6eaa36b63b8102f84167), by Sam Bhattacharyya.
+SHA-256 4f25cb0c267d8966329ea7882afd42a64856786d5de1a276b67eb20f42043fe4 (xl),
+40ad8b9f538cf70b89b09a41f916ab441610c9a92ff4222a27071fa22fe92ae9 (large). Shipped unmodified.
+Their licence, from Longpipe's file WEIGHTS_LICENSE, follows. The document on training data that it names is not published.
+
+Longpipe Model Weights License
+==============================
+
+This license applies to the trained model weights distributed with Longpipe,
+including the binary weight files served from cdn.longpipe.dev (e.g.
+`model_xs.bin`, `model_small.bin`, `model_large.bin`, `model_xl.bin`, and
+related `.bin` / `.f16.bin` files) and any copies or derivatives thereof.
+
+The Longpipe SDK source code is licensed separately under the MIT License;
+see `sdk/LICENSE`. This file covers the model weights only.
+
+For documentation of the training data sources used to produce these weights,
+see `docs/DATASET_PLAN.md`.
+
+----
+
+MIT License
+
+Copyright (c) 2026 Sam Bhattacharyya
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of these model weights and associated files (the "Weights"), to deal in the
+Weights without restriction, including without limitation the rights to use,
+copy, modify, merge, publish, distribute, sublicense, and/or sell copies of
+the Weights, and to permit persons to whom the Weights are furnished to do
+so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Weights.
+
+THE WEIGHTS ARE PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE WEIGHTS OR THE USE OR OTHER DEALINGS IN THE
+WEIGHTS.

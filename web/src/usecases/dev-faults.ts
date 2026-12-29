@@ -477,3 +477,221 @@ export async function visionFrame(budgetMs: number): Promise<FramedClip | { refu
     throw error;
   }
 }
+
+// V6.11 (P569): the cutout tool on one picture, before any job of the bake is built.
+import cutout from "../config/models/cutout.json";
+import { type Opened, reloadPreview } from "./control-preview";
+import { heldWhile } from "./one-heavy-thing";
+// V6.11 (P577): the record of a new background, and the finished files' facts.
+import * as roomFiles from "../persistence/room-files";
+import * as entitlementRepo from "../persistence/entitlement-repo";
+import { setToken } from "../state/entitlement-store";
+import * as shortsRepo from "../persistence/shorts-repo";
+import { setBake, useBackgroundStore } from "../state/background-store";
+import { useShortsStore } from "../state/shorts-store";
+import type { WallRef } from "../persistence/room-files";
+import { bakedClipInfo, bakedParts, wholePart } from "../workers/render/baked";
+import { type BakeAnswer, type BakeFailure, type BakePart, type BakeProgress, type BakeResult, type CutFiles, type Cutter, type Light, makeBakeWorker, type Place, runBake, type TitleAsk, type TitleMade, type Tool, type WallAsk } from "../workers/bake/bake-protocol";
+import type { DevCut, DevCutAnswer } from "../workers/bake/bake.worker";
+
+/** Loaded when it is used: this file is read by older tests, which know nothing of a room's pictures. */
+const titleAskOf = async (clipId: ClipId, over: "own" | "background"): Promise<TitleAsk | null> => {
+  const { titleAskOf: ask } = await import("./title-behind");
+  return ask(clipId, over);
+};
+
+/** The cutout tool of `cutter`, as `cutout.json` names it; `fake`: its stand-in. */
+export function toolOf(cutter: Cutter, fake = false): Tool {
+  const { path, bytes, sha256 } = cutout[cutter];
+  return { url: `/${path}`, bytes, sha256, ...(fake ? { fake: true } : {}) };
+}
+
+/**
+ * `times` cuts of one picture in a bake worker of its own: the last cutout, each cut's time and the bytes that came
+ * in; or why there is none. `sha256` stands in for the manifest's; `loseAt`: the graphics device is destroyed before that cut.
+ */
+export async function cutOnce(
+  picture: Blob,
+  cutter: Cutter,
+  o: { times?: number; fake?: boolean; sha256?: string; loseAt?: number } = {},
+): Promise<{ png: Blob; ms: number[]; downloaded: number } | { failed: BakeFailure }> {
+  const bitmap = await createImageBitmap(picture);
+  const tool = { ...toolOf(cutter, o.fake), ...(o.sha256 === undefined ? {} : { sha256: o.sha256 }) };
+  const worker = makeBakeWorker();
+  let downloaded = 0;
+  return new Promise((resolve) => {
+    const end = (result: { png: Blob; ms: number[]; downloaded: number } | { failed: BakeFailure }): void => {
+      worker.terminate();
+      resolve(result);
+    };
+    worker.onerror = () => end({ failed: "failed" });
+    worker.onmessage = ({ data }: MessageEvent<BakeAnswer | DevCutAnswer>) => {
+      if (data.type === "progress") {
+        downloaded = data.done;
+      } else if (data.type === "devCut") {
+        end({ png: data.png, ms: data.ms, downloaded });
+      } else if (data.type === "failed") {
+        end({ failed: data.why });
+      }
+    };
+    const ask: DevCut = { type: "devCut", tool, cutter, picture: bitmap, times: o.times ?? 1, ...(o.loseAt === undefined ? {} : { loseAt: o.loseAt }) };
+    worker.postMessage(ask, [bitmap]);
+  });
+}
+
+/** The files a clip or a short is made of, as the bake reads them. */
+async function bakeParts(clipId: ClipId): Promise<BakePart[]> {
+  const record = await clipsRepo.get(clipId);
+  if (record === undefined) {
+    throw new Error("no such clip");
+  }
+  const { video_codec_string: codec, display_width: width, display_height: height, rotation } = record.clipInfo;
+  const files = record.short?.partFiles.map(({ path }) => path) ?? [opfs.paths.clipSource(clipId)];
+  return files.map((path) => ({ path, codec, width, height, rotation }));
+}
+
+type RoomRun = { result: BakeResult | { failed: BakeFailure }; ms: number; last: BakeProgress | undefined };
+
+/** One job on a clip's own files, the preview closed for it, or `isClosed` already; its caller opens it again. `cancelAt`: a cancel once so many pictures of `stage` are done. */
+async function roomJob(ask: Parameters<typeof runBake>[0], o: { stage: BakeProgress["stage"]; cancelAt?: number; signal?: AbortSignal; isClosed?: true; onCut?: (cut: CutFiles) => Promise<boolean> }): Promise<RoomRun> {
+  // A preview that was just opened still draws, and would refuse the close: the original would stay locked.
+  const close = () => whenFree(() => pool.render.closeSession());
+  // V6.11 (P578): on a busy computer its first drawings take longer than `whenFree` waits.
+  if (o.isClosed !== true) {
+    await close().catch(close).catch(close);
+  }
+  const stop = new AbortController();
+  o.signal?.addEventListener("abort", () => stop.abort());
+  const began = performance.now();
+  let last: BakeProgress | undefined;
+  const result = await runBake(ask, {
+    signal: stop.signal,
+    ...(o.onCut === undefined ? {} : { onCut: o.onCut }),
+    onProgress: (progress) => {
+      last = progress;
+      const { bake } = useBackgroundStore.getState();
+      if (bake !== null && progress.stage !== "download") {
+        setBake({ ...bake, stage: progress.stage, done: progress.done, total: progress.total });
+      }
+      if (progress.stage === o.stage && progress.done >= (o.cancelAt ?? Infinity)) {
+        stop.abort();
+      }
+    },
+  });
+  return { result, ms: performance.now() - began, last };
+}
+
+/** V6.11 (P573): the cut of a clip or a short, alone: its files under `room/`, which no record names, so the next sweep may take them. */
+export async function cutRoom(o: { clipId: ClipId; cutter: Cutter; fake?: boolean; cancelAt?: number }): Promise<RoomRun> {
+  const { clipId, cutter } = o;
+  const parts = await bakeParts(clipId);
+  return roomJob({ job: "cut", tool: toolOf(cutter, o.fake), parts, cuts: parts.map(() => []), cutter, intoCut: opfs.paths.roomCut(clipId, cutter) }, { stage: "cut", ...o }).finally(reloadPreview);
+}
+
+type BakeRoom = { clipId: ClipId; wall: Blob; area: WallAsk["area"]; place: Place; cutter: Cutter; ref?: WallRef; light?: Light; fake?: boolean; cancelAt?: number; titled?: boolean };
+
+/**
+ * V6.11 (P576, P577): a new background for a clip or a short, whole: the cut that the record holds or a new one, the
+ * drawing, and the record at the end; inside `heldWhile` (P585), which opens the short again. The only way to one until
+ * the panel's "Apply" (P586). `cancelAt`: a cancel once so many pictures are drawn.
+ */
+export async function bakeRoom(o: BakeRoom): Promise<(RoomRun & { opened?: Opened }) | "busy" | "cancelled"> {
+  const run = await heldWhile(o.clipId, (signal) => bakeHeld(o, signal));
+  if (typeof run === "string") {
+    return run;
+  }
+  if (run.opened !== "held") {
+    await roomFiles.sweepRoom(o.clipId);
+  }
+  return { ...run.done, opened: run.opened };
+}
+
+let part: FileSystemWritableFileStream | undefined;
+/** V6.11 (P585): holds the first file of a short as another tab would, as soon as nothing else does. Nothing is written to it. */
+export async function holdPart(clipId: ClipId): Promise<void> {
+  const [first] = await bakeParts(clipId);
+  const file = await opfs.fileHandle(first?.path ?? "", { create: false });
+  while (part === undefined) {
+    part = await file.createWritable({ keepExistingData: true }).catch(() => undefined);
+    await new Promise((resolve) => setTimeout(resolve, 5));
+  }
+}
+export async function letPart(): Promise<void> {
+  await part?.abort();
+  part = undefined;
+}
+
+async function bakeHeld({ clipId, cutter, place, light, ...o }: BakeRoom, signal: AbortSignal): Promise<RoomRun> {
+  const record = await clipsRepo.get(clipId);
+  if (record === undefined) {
+    throw new Error("no such clip");
+  }
+  const cut = (await roomFiles.readRoom(clipId))?.cuts?.[cutter];
+  const id = roomFiles.newRoomId();
+  const [parts, ask] = [await bakeParts(clipId), await titleAskOf(clipId, "background")];
+  const run = await roomJob(
+    {
+      job: "apply",
+      tool: toolOf(cutter, o.fake),
+      parts,
+      cuts: parts.map(() => []),
+      cutter,
+      wall: { picture: o.wall, area: o.area },
+      place,
+      intoCut: opfs.paths.roomCut(clipId, cutter),
+      into: opfs.paths.roomBake(clipId, id),
+      ...(cut === undefined ? {} : { cut }),
+      ...(light === undefined ? {} : { light }),
+      ...(o.titled === true && ask !== null ? { title: ask } : {}),
+    },
+    { stage: "compose", signal, isClosed: true, onCut: (made) => roomFiles.changeRoom(clipId, (room) => roomFiles.withCut(room, made)), ...o },
+  );
+  const made = run.result;
+  if ("job" in made && made.job === "apply") {
+    const media = record.short ?? wholePart(record.clipInfo, opfs.paths.clipSource(clipId));
+    const { sizes, bytes, codec } = made;
+    const background = { id, on: true, wall: o.ref ?? { kind: "ready" as const, name: "shelf" as const }, place, cutter, sizes, bytes, light: made.light };
+    // The record last (D-1178): what it does not name is swept behind this.
+    const isKept = await roomFiles.changeRoom(clipId, (room) =>
+      roomFiles.withBackground(room, { ...background, clipInfo: bakedClipInfo(record.clipInfo, codec), partFiles: bakedParts(media, made.paths).partFiles }),
+    );
+    await keepTitle(clipId, "background", isKept ? made.title : undefined);
+    if (!isKept) {
+      await opfs.remove(opfs.paths.roomBake(clipId, id));
+    }
+    const row = useShortsStore.getState().rows.find((short) => short.clipId === clipId);
+    if (row !== undefined) {
+      await shortsRepo.markPosterStale(row.sourceId, row.shortId);
+    }
+  }
+  return run;
+}
+
+/** V6.11 (P600c): where the open short's title stands. `devRefuse`: from the next scene on the device refuses the pass. And the still for Free (P600b). */
+export const titleState = (devRefuse = false): Promise<unknown> => whenFree(() => pool.render.titleState({ devRefuse }));
+export const titleStill = async (clipId: ClipId, at: number): Promise<unknown> => pool.render.titleStill({ atMs: at, behind: (await roomFiles.readRoom(clipId))?.titles?.own ?? { path: "", spans: [], grid: { w: 0, h: 0, at: [] } } });
+/** V6.11 (P597): the title's cutouts on the own room, and their record. */
+export async function titleRoom({ clipId, cutter, fake }: { clipId: ClipId; cutter: Cutter; fake?: boolean }): Promise<RoomRun> {
+  const [parts, ask] = [await bakeParts(clipId), await titleAskOf(clipId, "own")];
+  const run = await roomJob({ job: "title", tool: toolOf(cutter, fake), from: { room: "own", parts, cuts: parts.map(() => []), cutter }, ask: ask ?? { spans: [], moments: [] }, into: opfs.paths.roomTitle(clipId, roomFiles.newRoomId()) }, { stage: "title" });
+  await keepTitle(clipId, "own", "job" in run.result && run.result.job === "title" ? run.result.title : undefined);
+  return reloadPreview().then(() => run);
+}
+async function keepTitle(clipId: ClipId, over: "own" | "background", made?: TitleMade): Promise<void> {
+  if (made !== undefined && !("none" in made)) {
+    await roomFiles.changeRoom(clipId, (room) => roomFiles.withTitle(room, over, { on: true, ...made }));
+  }
+}
+
+/** V6.11 (P578b): this device's plan from the next opening on, by a token made for the test: Creator, Free, run out, or of a month that is over. */
+export async function setPlan(token: string): Promise<void> {
+  await entitlementRepo.put(token);
+  setToken(token);
+}
+
+/** V6.11 (P578): what the open clip shows, the backgrounds that could not be opened, and (P578b) how many videos of batches went out without theirs. */
+export const roomShown = () => ({ shown: useBackgroundStore.getState().shown, broken: [...useBackgroundStore.getState().broken], lost: useBackgroundStore.getState().roomsLost, paces: useBackgroundStore.getState().paces });
+
+/** V6.11 (P577): what the record says of a clip's new background, and the sweep as an opening runs it. */
+export const roomNow = (clipId: ClipId): ReturnType<typeof roomFiles.readRoom> => roomFiles.readRoom(clipId);
+export const sweepRoom = (clipId: ClipId): ReturnType<typeof roomFiles.sweepRoom> => roomFiles.sweepRoom(clipId);

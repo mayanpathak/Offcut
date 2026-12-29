@@ -13,6 +13,8 @@ pub mod hevc;
 pub mod mux;
 mod mux_boxes;
 pub mod opus;
+// V6.11 (P570, D-1172): a file of pictures only, written while it is encoded.
+pub mod picture_part;
 pub mod probe;
 pub mod reader;
 // V6.3 (P227, D-512): a source's range copied without re-encoding.

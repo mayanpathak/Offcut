@@ -79,6 +79,17 @@ export type FeatureFlags = {
    */
   readonly brand_kit: boolean;
   /**
+   * V6.11: a new background behind the person of a short, made on their own computer
+   * (docs/v6.11/v6.11implementation.md D-1160). It needs `finished_look` and no other flag. Off: nothing of it
+   * is fetched, computed, written or offered, and a stored background is not shown.
+   */
+  readonly new_background: boolean;
+  /**
+   * V6.11: the opening title behind the person's head (D-1160). It needs `finished_look`; it does not need
+   * `new_background`: it works on a short's own room. Off: nothing of it is fetched, computed, written or offered.
+   */
+  readonly words_behind: boolean;
+  /**
    * App: Offcut on an Android phone, in its own screens (docs/app/appimplementation.md D-986). It needs ten
    * others, named in `PHONE_NEEDS`. Off, and on a computer: nothing of it is fetched, computed, written or offered.
    */
@@ -105,6 +116,8 @@ export const DEFAULTS: FeatureFlags = Object.freeze({
   stock_broll: false,
   shorts_control: false,
   brand_kit: false,
+  new_background: false,
+  words_behind: false,
   phone: false,
 });
 
@@ -183,6 +196,12 @@ export function featureFlags(on: string | undefined, off: string | undefined): F
   if (value("brand_kit") && !value("finished_look")) {
     throw new Error("brand_kit needs finished_look: a build that turns brand_kit on must have finished_look on (D-1100)");
   }
+  // V6.11 (D-1160): both work on what the finished look draws, so a build with either and without the look stops. Neither needs the other.
+  for (const name of ["new_background", "words_behind"] as const) {
+    if (value(name) && !value("finished_look")) {
+      throw new Error(`${name} needs finished_look: a build that turns ${name} on must have finished_look on (D-1160)`);
+    }
+  }
   // App (D-986): the phone's screens stand on ten flags; the first one missing is named.
   const missing = value("phone") ? PHONE_NEEDS.find((name) => !value(name)) : undefined;
   if (missing !== undefined) {
@@ -205,6 +224,8 @@ export function featureFlags(on: string | undefined, off: string | undefined): F
     stock_broll: value("stock_broll"),
     shorts_control: value("shorts_control"),
     brand_kit: value("brand_kit"),
+    new_background: value("new_background"),
+    words_behind: value("words_behind"),
     phone: value("phone"),
   };
 }

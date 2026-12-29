@@ -43,6 +43,14 @@ vi.mock("../persistence/brand-repo", () => ({
     return brand.fails ? Promise.reject(new Error("no storage")) : Promise.resolve();
   },
 }));
+// V6.11 (P582, plan §15.3): the person's walls and what was made for a new background go too (these tests run with both flags off).
+const rooms = vi.hoisted(() => ({ removed: 0, fails: false }));
+vi.mock("../persistence/walls-repo", () => ({
+  removeWallsAndRooms: () => {
+    rooms.removed += 1;
+    return rooms.fails ? Promise.reject(new Error("no storage")) : Promise.resolve();
+  },
+}));
 vi.mock("../persistence/entitlement-repo", () => ({
   put: (token: string) => {
     if (m.failStorage) {
@@ -330,6 +338,18 @@ describe("deleteAccount (C-18)", () => {
     answers.set("POST /account/delete", [{ status: 204 }]);
     expect(await settled(deleteAccount())).toEqual({ ok: true });
     expect(brand.removed).toEqual(["u"]);
+  });
+
+  it("V6.11 (P582, plan §15.3): deleted, the walls and every new background go too, with both flags off; a failure removes nothing", async () => {
+    rooms.removed = 0;
+    signedIn();
+    answers.set("POST /account/delete", [failure(502, "billing_unavailable")]);
+    await settled(deleteAccount());
+    expect(rooms.removed).toBe(0);
+    rooms.fails = true;
+    answers.set("POST /account/delete", [{ status: 204 }]);
+    expect(await settled(deleteAccount())).toEqual({ ok: true });
+    expect(rooms.removed).toBe(1);
   });
 
   it("the state machine has the row: signed in, then anonymous", () => {

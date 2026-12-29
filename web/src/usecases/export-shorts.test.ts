@@ -266,6 +266,28 @@ describe("Free (D-589, A-9)", () => {
   });
 });
 
+// V6.11 (P591, D-1177): each short of a batch has the room its own opening gives it.
+describe("shorts with and without a new background", () => {
+  it("each is opened anew before its export, while the batch says that it runs; one that failed is opened again by Try again", async () => {
+    const phases: (string | undefined)[] = [];
+    const stop = useClipStore.subscribe((now, before) => {
+      if (now.clipId !== before.clipId) {
+        phases.push(batch()?.phase);
+      }
+    });
+    m.exportFails.add(2);
+    await clickThrough(beginExport());
+    // What an opening goes by to wait for a new token as long as it takes, and an export to count what it could not show.
+    expect(phases).toEqual(["running", "running", "running"]);
+    expect(m.log.filter((l) => /^(open|start)/.test(l))).toEqual(["open 1", "start 1", "open 2", "start 2", "open 5", "start 5"]);
+    m.exportFails.clear();
+    m.log.length = 0;
+    await clickThrough(retryFailed());
+    stop();
+    expect(m.log).toEqual(["open 2", "start 2", "delivered 2", "back"]);
+  });
+});
+
 describe("a failure (D-589, B6 Q7)", () => {
   it("is recorded and the next short starts; Try again exports only the failed ones", async () => {
     m.openFails.add(2);

@@ -1,0 +1,15 @@
+{
+  "modelId": "cutout-v1",
+  "best": {
+    "path": "models/cutout-v1/model_xl.f16.bin",
+    "bytes": 15236450,
+    "sha256": "4f25cb0c267d8966329ea7882afd42a64856786d5de1a276b67eb20f42043fe4"
+  },
+  "fast": {
+    "path": "models/cutout-v1/model_large.f16.bin",
+    "bytes": 7041646,
+    "sha256": "40ad8b9f538cf70b89b09a41f916ab441610c9a92ff4222a27071fa22fe92ae9"
+  },
+  "licence": "MIT",
+  "origin": "Longpipe (sb2702/longpipe on GitHub), the weights of @katana-video/web-bg-removal at commit 89de6630dde59be49ebc6eaa36b63b8102f84167"
+}

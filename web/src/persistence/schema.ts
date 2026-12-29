@@ -30,6 +30,8 @@ import type { MusicAnswer, SpeechSignals } from "../gen/domain";
 import type { AssetRef } from "../gen/domain";
 // V6.7 (P350): the source's bed.
 import type { SoundBed } from "../gen/domain";
+// V6.11 (P577): the clip record's new background.
+import type { RoomRecord } from "./room-files";
 
 export const DB_NAME = "offcut";
 export const DB_VERSION = 1;
@@ -99,6 +101,11 @@ export type ClipRecord = {
    * reads as `quiet` (`soundBedOf`). No structure upgrade.
    */
   soundBed?: SoundBed;
+  /**
+   * V6.11 (P577, D-1178): what was made for the clip's new background and is whole. Read only through
+   * `room-files.ts`, whose guard tries every member. No structure upgrade: an older build ignores the field.
+   */
+  room?: RoomRecord;
 };
 
 /**

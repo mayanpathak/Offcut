@@ -22,6 +22,7 @@ import { usePlanStore } from "../state/plan-store";
 import { useSourceStore } from "../state/source-store";
 import { pool, WorkerCallError } from "../workers/pool";
 import { releaseClipIfOpen } from "./cancel-job";
+import { isPoor } from "./poor-recording";
 import { hdrOk, phoneRefusal } from "./phone-video";
 import { gateAllowance } from "./request-shorts";
 import { runSourcePipeline } from "./run-source-pipeline";
@@ -183,6 +184,9 @@ export async function dropSource(file: File, origin?: "link"): Promise<DropOutco
     },
   });
   useSourceStore.getState().patch({ info: routed.long });
+  // V6.11 (P566, D-1167): a very poor recording is told once, above Start. The bytes are the file's, sound included.
+  const fps = accepted.avg_fps / 1000;
+  useSourceStore.getState().patch({ poor: isPoor({ width: accepted.display_width, height: accepted.display_height, bytes: file.size, durationMs: accepted.duration, fps }) });
   // V6.4 (D-581, F-11): a new video replaces the old one's shorts, so the gate
   // says so above Start; nothing is removed before Start.
   const replaced = await currentShorts().catch(() => null);

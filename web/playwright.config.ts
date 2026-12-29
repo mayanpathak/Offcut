@@ -1,3 +1,4 @@
+import { execFileSync } from "node:child_process";
 import { existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
@@ -43,6 +44,20 @@ const CONTROL_BUILT = existsSync(fileURLToPath(new URL("dist-control/index.html"
 // dist-brand/, port 4185 (4183 and 4184 are the app's). Its server starts only where that build exists.
 const BRAND_URL = "http://localhost:4185";
 const BRAND_BUILT = existsSync(fileURLToPath(new URL("dist-brand/index.html", import.meta.url)));
+// V6.11 (v6.11implementation D-1160): the brand build's flags with `new_background` and `words_behind`,
+// `pnpm build:e2e:room` into dist-room/, port 4186. Its server starts only where that build exists, and is never one
+// that was already there: V6.10 once measured another product's page for 14 minutes.
+const ROOM_URL = "http://localhost:4186";
+const ROOM_BUILT = existsSync(fileURLToPath(new URL("dist-room/index.html", import.meta.url)));
+// `media-room-off` shares port 4185 with the brand's project, whose server may be reused. So before a run that names
+// it, whatever answers there must serve dist-brand/index.html, byte for byte. Nobody there: the run starts its own.
+if (process.argv.some((argument) => argument.includes("media-room-off"))) {
+  const check = `fetch(process.argv[1]).then((r) => r.text(), () => null).then((served) => {
+    const built = require("node:fs").readFileSync(process.argv[2], "utf8");
+    process.exit(served === null || served === built ? 0 : 1);
+  });`;
+  execFileSync(process.execPath, ["-e", check, `${BRAND_URL}/`, fileURLToPath(new URL("dist-brand/index.html", import.meta.url))]);
+}
 // App (docs/app D-986, D-1007): the control build's flags and `phone`, `pnpm build:e2e:phone` into dist-phone/,
 // port 4183. Its server starts only where that build exists, as the control build's does.
 const PHONE_URL = "http://localhost:4183";
@@ -247,6 +262,27 @@ export default defineConfig({
       workers: 1,
       use: { ...MEDIA_USE, baseURL: BRAND_URL },
     },
+    // `pnpm e2e:media:room` (V6.11, D-1160): the background and the title behind the head against dist-room/, on a
+    // development machine only: CI has no graphics card and builds no room build.
+    {
+      name: "media-room",
+      testMatch: ["background.spec.ts", "behind.spec.ts"],
+      dependencies: ["media-setup"],
+      timeout: MEDIA_TIMEOUT_MS,
+      fullyParallel: false,
+      workers: 1,
+      use: { ...MEDIA_USE, baseURL: ROOM_URL },
+    },
+    // Both flags of V6.11 off are today's product: against dist-brand/, the flags that are live.
+    {
+      name: "media-room-off",
+      testMatch: "background-off.spec.ts",
+      dependencies: ["media-setup"],
+      timeout: MEDIA_TIMEOUT_MS,
+      fullyParallel: false,
+      workers: 1,
+      use: { ...MEDIA_USE, baseURL: BRAND_URL },
+    },
     // `pnpm e2e:media:phone` (App, D-1007): the phone's spec against dist-phone/, on Playwright's own Android
     // phone at the narrow width the plan holds to, on a development machine only. `phone-off.spec.ts` proves
     // that a computer sees nothing, so it is not one of this project's.
@@ -391,6 +427,15 @@ export default defineConfig({
               command: "pnpm exec vite preview --port 4185 --strictPort --outDir dist-brand",
               url: BRAND_URL,
               reuseExistingServer: !process.env.CI,
+            },
+          ]
+        : []),
+      ...(ROOM_BUILT
+        ? [
+            {
+              command: "pnpm exec vite preview --port 4186 --strictPort --outDir dist-room",
+              url: ROOM_URL,
+              reuseExistingServer: false,
             },
           ]
         : []),

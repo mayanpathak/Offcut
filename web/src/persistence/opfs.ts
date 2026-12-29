@@ -80,7 +80,23 @@ export const paths = {
   assetDir: (id: string): string => `assets/${assetId(id)}`,
   // V6.8 (P391, D-859): a clip or a picture of the person's own, as it was taken in.
   assetSource: (id: string): string => `assets/${assetId(id)}/source`,
+  // V6.11 (P573, v6.11implementation §6.2): what is made of a short for its new background, beside its own files; one cut for each cutter, one folder for each background.
+  roomDir: (id: ClipId): string => `clips/${id}/room`,
+  roomCut: (id: ClipId, cutter: "best" | "fast"): string => `clips/${id}/room/cut-${cutter}`,
+  roomBake: (id: ClipId, bake: string): string => `clips/${id}/room/${assetId(bake)}`,
+  /** V6.11 (P597): the title's cutouts of the own room; each cut a new folder. */
+  roomTitle: (id: ClipId, cut: string): string => `clips/${id}/room/title-${assetId(cut)}`,
+  /** V6.11 (P577, D-1178): there while a background is being made; found later, it was not finished. */
+  roomRunning: (id: ClipId): string => `clips/${id}/room/running`,
+  /** V6.11 (P582, D-1192): a person's own pictures for the wall, each by the first 16 hex digits of its file's SHA-256. */
+  wallsRoot: (): string => "walls",
+  wall: (sha16: string): string => `walls/${assetId(sha16)}.jpg`,
 };
+
+/** V6.11 (P573): the files of part `n` in the folder of a cut or a background. */
+export function roomFiles(dir: string, n: number): { video: string; fix: string } {
+  return { video: `${dir}/${partNumber(n)}.mp4`, fix: `${dir}/${partNumber(n)}.fix` };
+}
 
 /** V6.10 (P542, D-1117): the person's logo, named by the first 16 hex digits of its file's SHA-256. */
 export function brandLogoPath(sha16: string): string {

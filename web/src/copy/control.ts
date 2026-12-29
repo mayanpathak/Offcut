@@ -204,3 +204,6 @@ export const pickerCopy = {
   /** Said only while the meter is on. */
   improveUses: "Uses 1 AI styling.",
 } as const;
+
+/** V6.11 (P566, D-1167, DC-91): said once while a very poor recording starts; nobody is stopped. */
+export const poorRecording = "This video is low quality, so your short will look soft too. A better recording gives a better short.";

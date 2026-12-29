@@ -37,6 +37,16 @@ function rules(hook: string | null): EditPlan {
   } as unknown as EditPlan;
 }
 
+/** A model's plan of `items` (an id and a kind each), with a hook text (D-1168). */
+function model(hook: string | null, ...items: [string, string][]): EditPlan {
+  return {
+    ...rules(hook),
+    source: { kind: "model", provider: "deepseek", model: "test" },
+    items: items.map(([id, kind]) => ({ id, kind, anchors: { start: 0, end: 2 } })),
+  } as unknown as EditPlan;
+}
+const ids = (...of: string[]) => of as EventId[];
+
 function edit(overrides: Record<string, boolean> = {}): EditState {
   return {
     word_edits: {},
@@ -63,6 +73,40 @@ describe("the added title's row (QT14)", () => {
     expect(rulesHookRow(undefined, KEPT, edit(), true)).toBeUndefined();
     const model = { ...rules(HOOK), source: { kind: "model", provider: "deepseek", model: "test" } } as unknown as EditPlan;
     expect(rulesHookRow(model, KEPT, edit(), true)).toBeUndefined();
+  });
+});
+
+describe("a title the rules added to a model's plan (V6.11, D-1168)", () => {
+  it("a hook text, no title item, the added id kept: a row, counted from all of the plan's items", () => {
+    // "90" was dropped: the added title is still one above it.
+    const plan = model(HOOK, ["41", "emoji"], ["90", "number_moment"]);
+    expect(rulesHookRow(plan, ids("41", "91"), edit(), true)).toEqual({ id: "91", hook: HOOK, on: true });
+    expect(rulesHookRow(plan, ids("41", "91"), edit({ "91": false }), true)?.on).toBe(false);
+    expect(rulesHookRow(model(HOOK), ids("1"), edit(), true)).toEqual({ id: "1", hook: HOOK, on: true });
+  });
+
+  it("the plan's own title was dropped and the added one kept: a row for the added one", () => {
+    const plan = model(HOOK, ["41", "emoji"], ["50", "hook_title"]);
+    expect(rulesHookRow(plan, ids("41", "51"), edit({ "50": false }), true)).toEqual({ id: "51", hook: HOOK, on: true });
+  });
+
+  it("the model's title is there without a look too, as its scene is", () => {
+    expect(rulesHookRow(model(HOOK, ["41", "emoji"]), ids("41", "42"), edit(), false)?.id).toBe("42");
+  });
+
+  it("no row when the plan's own title is kept, when the scene kept no added title, and without a hook text", () => {
+    expect(rulesHookRow(model(HOOK, ["41", "emoji"], ["50", "hook_title"]), ids("41", "50"), edit(), true)).toBeUndefined();
+    expect(rulesHookRow(model(HOOK, ["41", "emoji"]), ids("41"), edit(), true)).toBeUndefined();
+    expect(rulesHookRow(model(null, ["41", "emoji"]), ids("41", "42"), edit(), true)).toBeUndefined();
+    expect(rulesHookRow(model(HOOK, ["41", "emoji"]), undefined, edit(), true)).toBeUndefined();
+  });
+
+  it("the switch writes the id of the row, not one above the highest kept", async () => {
+    m.updates.length = 0;
+    useClipStore.setState({ plan: model(HOOK, ["41", "emoji"], ["90", "number_moment"]), planKept: ids("41", "91"), edit: edit() });
+    await toggleRulesHook(false, true);
+    expect(m.updates.map((u) => u.edit.event_overrides)).toEqual([{ "91": false }]);
+    expect(m.updates[0]?.detail).toEqual({ event_kind: "hook_title", enabled: false });
   });
 });
 
