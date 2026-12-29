@@ -1,6 +1,6 @@
 // App (docs/app D-1018, D-1060, D-1072, D-1073, §6.8b; P519): the AI's plan of one video. The server plans at most 90 seconds
 // at a time and is not changed, so a longer transcript is cut into sections, each asked for as a clip of its own, and their
-// plans become one. Pure functions: no page, no network, no store.
+// plans become one. Pure functions, but for the last: `planInSections` (P520) asks for them.
 
 import {
   type Cut,
@@ -18,6 +18,9 @@ import {
   type WordRange,
 } from "../gen/domain";
 import { itemId, lengthOf, timeAt, wordPlace } from "../workers/plan-units";
+import { askedAs, dropAnswers, hasPlan, keepAnswers, keptAnswers, noteMissing } from "./one-video-plan";
+import { planCatalog } from "./request-plan";
+import type { LookPlanChoice, LookPlanInput, planForLook } from "./request-plan-tries";
 
 /** This much speech decides how many sections there are; `LIMITS.MAX_CLIP_DURATION` is what none of them passes (D-1072). */
 export const SECTION_MAX_MS = 85_000;
@@ -272,4 +275,48 @@ export function joinPlans(parts: readonly (EditPlan | null)[], sections: readonl
     ),
     chapters: answered.flatMap(({ plan, section }) => plan.chapters.map((chapter) => ({ ...chapter, starts_at: word(chapter.starts_at, section.firstWord) }))),
   };
+}
+
+// --- The asking (P520) -------------------------------------------------------
+
+/**
+ * One video's plan: each section asked through `ask` (`planForLook`: its tries, its music step, the queue's pace) as a clip of
+ * its own, one after another, the first one alone. A failure there asks nothing more, and so does one that leaves more than
+ * half without a plan: that section's reason is the answer. A later one that fails adds nothing and is counted for the screen.
+ * A person who asked for a new plan gets a whole one, or keeps the old.
+ */
+export async function planInSections(input: LookPlanInput, ask: typeof planForLook): Promise<LookPlanChoice> {
+  const { transcript, prosody, duration, music, ...rest } = input;
+  const sections = cutSections(transcript, duration).filter(({ firstWord, endWord }) => endWord > firstWord);
+  const asked = askedAs([planCatalog(), rest.cuts === true, music !== undefined, sections, transcript.words.map(({ text, start_ms, end_ms }) => [text, start_ms, end_ms])]);
+  const answers = new Map(keptAnswers(asked));
+  const isAnew = rest.background !== true && (await hasPlan());
+  const tooMany = (missing: number): boolean => missing * 2 > sections.length;
+  let missing = 0;
+  for (const [i, section] of sections.entries()) {
+    if (answers.has(i)) continue;
+    const choice = await ask({ ...rest, ...sectionInput(transcript, prosody, section), ...(i === 0 && music !== undefined && { music }) });
+    if (rest.signal.aborted) {
+      return { source: "rules", why: "unavailable" };
+    }
+    if (choice.source === "rules") {
+      missing += 1;
+      if (i === 0 || isAnew || tooMany(missing)) return choice;
+      continue;
+    }
+    answers.set(i, { plan: choice.plan, plansRemaining: choice.plansRemaining, ...(choice.music !== undefined && { music: choice.music }) });
+    keepAnswers(asked, answers);
+  }
+  const parts = ofOneCatalog(sections.map((_, i) => answers.get(i)?.plan ?? null));
+  missing = parts.filter((plan) => plan === null).length;
+  const [first] = parts;
+  // The server changed its catalog between two sections: what it has now is asked for whole the next time.
+  dropAnswers();
+  if (first === null || first === undefined || tooMany(missing) || (isAnew && missing > 0)) {
+    return { source: "rules", why: sections.length === 0 ? "invalid" : "catalog" };
+  }
+  noteMissing(missing);
+  const last = answers.get(parts.findLastIndex((plan) => plan !== null));
+  const song = answers.get(0)?.music;
+  return { source: "model", plan: joinPlans(parts, sections, transcript.words.length, spokenMs(transcript)), plansRemaining: last?.plansRemaining ?? null, ...(song !== undefined && { music: song }) };
 }

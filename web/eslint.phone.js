@@ -32,12 +32,24 @@ export function phonePolicies(to, fromFile) {
         { to: to("usecases", "import-clip.ts"), dependency: { specifiers: ["newClipId"] } },
         { to: to("usecases", "continue-source.ts"), dependency: { specifiers: ["dropSameFile"] } },
         { to: to("usecases", "direct-source.ts") },
+        { to: to("usecases", "one-video-plan.ts"), dependency: { specifiers: ["ONE_VIDEO_KEY"] } },
         { to: to("workers", "media/phone-hevc.ts"), dependency: { specifiers: ["narrowBrowser"] } },
       ],
     },
     { from: fromFile("usecases", "run-source-pipeline.ts"), allow: { to: to("usecases", "one-video.ts") } },
     // P519: the sections' words and times are made anew in a file of `workers/`; the test asks the real engine about a joined plan.
-    { from: fromFile("usecases", "plan-sections.ts", "plan-sections.test.ts"), allow: { to: to("workers", "plan-units.ts") } },
+    { from: fromFile("usecases", "plan-sections.ts", "plan-sections.test.ts", "plan-in-sections.test.ts", "plan-in-sections-asked.test.ts"), allow: { to: to("workers", "plan-units.ts") } },
+    // P520: one video's plan is asked in sections, through the look's planner itself (D-1018).
+    { from: fromFile("usecases", "request-plan-tries.ts", "plan-in-sections.test.ts", "plan-in-sections-asked.test.ts"), allow: { to: to("usecases", "plan-sections.ts") } },
+    {
+      from: fromFile("usecases", "plan-sections.ts", "plan-in-sections.test.ts"),
+      allow: [
+        { to: to("usecases", "one-video-plan.ts") },
+        { to: to("usecases", "request-plan.ts"), dependency: { specifiers: ["planCatalog"] } },
+        { to: to("usecases", "request-plan-tries.ts"), dependency: { kind: "type" } },
+      ],
+    },
+    { from: fromFile("usecases", "one-video-plan.ts"), allow: { to: to("usecases", "request-plan.ts"), dependency: { specifiers: ["isPlanResponse", "musicOfResponse"] } } },
     { from: fromFile("usecases", "plan-sections.test.ts"), allow: [{ to: to("workers", "worker-test-files.ts") }, { to: to("wasm") }] },
     // P477: a finished export asks first whether the phone keeps it (D-1030).
     { from: fromFile("usecases", "start-export.ts"), allow: { to: to("usecases", "phone-deliver.ts"), dependency: { specifiers: ["phoneTakes"] } } },

@@ -1377,8 +1377,11 @@ offcut/
 │   │   │   ├── open-billing-portal.ts
 │   │   │   ├── one-video.ts                (App, P513, P515 to P517; docs/app D-1016, D-1041) one video: the limits, the choice and what it is bound to, the one row in place of the Director's list
 │   │   │   ├── one-video.test.ts           (App, P513 to P517) the limits, the choice, the row with every ending, the copy made again
+│   │   │   ├── one-video-plan.ts           (App, P520; docs/app D-1264) what the phone keeps of one video's plan: sections without one, answers of a try that was stopped
 │   │   │   ├── plan-sections.ts            (App, P519; docs/app D-1018, D-1263) a long transcript cut into sections, and their plans made one
 │   │   │   ├── plan-sections.test.ts       (App, P519) every length, the server's rules, every kind of item, the engine's limits
+│   │   │   ├── plan-in-sections.test.ts    (App, P520) what is asked, what a failure costs, a stop between two sections
+│   │   │   ├── plan-in-sections-asked.test.ts  (App, P520) a clip's one request, byte for byte; a longer video's, one a section
 │   │   │   ├── answer-post-export.ts
 │   │   │   ├── submit-notify-me.ts
 │   │   │   ├── clear-local-data.ts

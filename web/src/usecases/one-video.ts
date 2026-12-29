@@ -18,6 +18,7 @@ import type { DirectOutcome } from "./direct-source";
 import { dropSameFile } from "./continue-source";
 import { newClipId } from "./import-clip";
 import { pendingBytes, startSource } from "./import-source";
+import { ONE_VIDEO_KEY } from "./one-video-plan";
 
 /** The longest recording that may stay one video (`offcut_types::ONE_VIDEO_MAX`; a test holds this at or below it). */
 export const ONE_VIDEO_MAX_MS = 300_000;
@@ -52,8 +53,7 @@ export async function roomForOneVideo(durationMs: number): Promise<boolean> {
 
 // --- The choice --------------------------------------------------------------
 
-/** One entry a source: `offcut.onevideo.<source id>`. */
-export const ONE_VIDEO_KEY = "offcut.onevideo.";
+export { ONE_VIDEO_KEY };
 
 type Choice = "one" | "shorts";
 let pending: Choice | undefined;

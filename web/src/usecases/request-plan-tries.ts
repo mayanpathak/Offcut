@@ -19,6 +19,7 @@
 // short they open, still finds room in the server's ten a minute (F1.5).
 
 import { CATALOG_LOOK, CATALOG_VERSION } from "../gen/domain";
+import { LIMITS } from "../gen/domain"; // App (P520)
 import { requestPlan, requestPlanLook } from "../net/api-client";
 import { fallbackOf, isPlanResponse, type PlanChoice, type PlanFallback, type PlanInput, planFor, planRequestOf, reasonNotToAsk, refusedTheLook } from "./request-plan";
 // V6.7 (P349, D-751): the music ask, its downgrade and its answer.
@@ -157,6 +158,10 @@ export async function planForLook(input: LookPlanInput, deps: LookPlanDeps = DEF
   const notAsked = reasonNotToAsk(input.switchOn);
   if (notAsked !== undefined) {
     return { source: "rules", why: notAsked };
+  }
+  // App (P520, D-1018): one video, longer than a clip can be, is asked in sections. A computer has none.
+  if (input.duration > LIMITS.MAX_CLIP_DURATION) {
+    return import("./plan-sections").then((m) => m.planInSections(input, planForLook)).catch((): LookPlanChoice => ({ source: "rules", why: "unavailable" }));
   }
   // V6.7 (P349, D-748): with `music` on, the music ask rides on the catalog-4 body.
   let body = withMusicAsk(planRequestOf(input.transcript, input.prosody, input.duration, { cuts: input.cuts === true }), input.music);

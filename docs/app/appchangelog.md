@@ -1269,3 +1269,17 @@ The founder's yes from B4. "Stop" in the first seconds of an export took 6 to 10
 - **Differences from the plan:** `joinPlans` takes a fourth number, where the speech ends, for D-1263. The page's rules let a number become a word's place or a time in `gen/` and `workers/` only, so four one-line functions stand in `workers/plan-units.ts`.
 
 **A computer:** nothing; no page loads the file. **The gate:** no old file changed. **Tests.** 21 new: every length from 90,001 to 300,000 ms in steps of a second for three kinds of talk, each section's request against the server's rules, silence in the middle and first, two catalogs, a missing part, the limits against the engine's own tables. Type checks and linter green. **Real calls:** none.
+
+## Entry 83 - 2026-12-30 - P520: sections, asked
+
+**One video of more than 90 seconds now gets the AI's plan through its whole length, a section at a time.**
+
+- **One block in `planForLook`** (`request-plan-tries.ts`), after the check whether anything may be asked at all. Only a video longer than 90 seconds takes it, and a computer has none. Each section is asked through `planForLook` itself, so it has today's three tries, today's pace and today's request.
+- **What a failure costs** (D-1018): the first section is asked alone; if it fails, nothing more is asked and its reason is the answer. A later one that fails adds nothing and is counted beside the choice on the phone, so that the editor can say it after a reload too; a whole plan clears the count. More than half failed: the rules' plan. A new plan that the person asked for comes whole, or the old one stays.
+- **Stopped in the middle (D-1264):** each section that has answered cost the person a styling, so its answer is kept on the phone until the plan is whole. The next try asks for the rest only, also in a page loaded again. No half plan reaches the video. What tells one ask from another is a short sum of it; the words of the talk are not kept for this.
+- **The music ask** goes with the first section only.
+- **The rules' cuts and the filler words** (D-1257) join the joined plan as they join any clip's. Checked on the real engine at four minutes: a long pause and an "um" leave in each of the three sections.
+
+**A computer:** nothing. A clip of 90 seconds sends today's one request; the test compares it byte for byte.
+
+**The gate:** no removed line. **Tests.** 16 new, and the 18 test files that ask through these files, 274 tests in all: green; type checks and linter green. **Not run yet:** the server's own answer to a real section. **Real calls:** none.

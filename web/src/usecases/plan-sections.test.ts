@@ -7,7 +7,7 @@ import { beforeAll, describe, expect, it, vi } from "vitest";
 vi.hoisted(() => { vi.stubGlobal("__OFFCUT_FEATURES__", { finished_look: true, cuts: true }); });
 
 import type { EditPlan, ItemParams, PlanItem, Prosody, Transcript } from "../gen/domain";
-import { initSync, validate_clip } from "../wasm/pkg/render/offcut_render";
+import { backfill_rules_cuts, build_time_map, initSync, rules_plan_cuts, validate_clip } from "../wasm/pkg/render/offcut_render";
 import { lengthOf } from "../workers/plan-units";
 import { readTestFile } from "../workers/worker-test-files";
 import { CLIP_LIMITS, COUNTED_ONCE_MS, cutSections, joinPlans, PUNCH_LIMIT, type Section, sectionInput } from "./plan-sections";
@@ -285,5 +285,24 @@ describe("on the real engine", () => {
     // As the engine alone would have it.
     const thrown = kept(joinPlans([icons, icons], sections, t.words.length, 112_501));
     expect(thrown.dropped.filter(({ reason }) => reason === "over_limit")).toHaveLength(6);
+  });
+
+  it("four minutes: the rules' cuts and the filler words leave in every section, not only in the first (D-1257)", () => {
+    // The engine reads "5 um" as a length, so no word here is a number. An "um," at 30, 110 and 190 seconds, and three seconds of silence at 50, 130 and 210.
+    const spoken = talk(240_000);
+    const ums = [30_000, 110_000, 190_000];
+    const t = { ...spoken, words: spoken.words.filter(({ start_ms }) => ![50_000, 130_000, 210_000].some((from) => start_ms >= from && start_ms < from + 3_000)).map((word) => ({ ...word, text: ums.includes(word.start_ms) ? "um," : "so" })), sentences: [] } as unknown as Transcript;
+    const whole = { ...t, sentences: [{ words: { start: 0, end: t.words.length }, start_ms: 0, end_ms: 240_000 }] } as unknown as Transcript;
+    const sections = cutSections(whole, 240_000);
+    expect(sections).toHaveLength(3);
+    const pop = planOf([itemOf("keyword_pop", { word: 3 })]);
+    const joined = joinPlans([pop, pop, pop], sections, whole.words.length, 240_000);
+    const plan = backfill_rules_cuts(joined, rules_plan_cuts({ transcript: whole, events: [], duration: 240_000 })) as EditPlan;
+    // Quiet everywhere, so that no word is in the way of a cut.
+    const quiet = new Float32Array(240_000 / 10).fill(-90);
+    const { applied } = build_time_map({ transcript: whole, plan, wordEdits: {}, duration: 240_000, restores: [], fillers: true, catalog: 4 }, quiet) as { applied: { removed: { start: number } }[] };
+    const cutsIn = ({ startMs, endMs }: Section): number => applied.filter(({ removed: { start } }) => start >= startMs && start < endMs).length;
+    expect(applied).toHaveLength(6);
+    expect(sections.map(cutsIn)).toEqual([2, 2, 2]);
   });
 });
