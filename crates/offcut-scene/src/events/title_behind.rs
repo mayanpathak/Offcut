@@ -17,7 +17,7 @@ use thiserror::Error;
 use super::EventTrack;
 use super::hook_title::{self, Piece, enter_scale};
 use crate::Scene;
-use crate::display_list::{CropRect, DisplayList, DrawCmd, PathEl, Rect};
+use crate::display_list::{CropRect, DisplayList, DrawCmd, PathEl, Rect, Rgba, Stroke};
 use crate::layout::cap_height;
 use crate::safe_area::{CANVAS_WIDTH, SAFE_AREA};
 use crate::staged::lockup_box;
@@ -33,16 +33,22 @@ pub const BOTTOM_MOST: f32 = 1_250.0;
 /// So far over the safe area's sides it may reach when it is made larger.
 pub const SIDE_OVER: f32 = 45.0;
 /// How much of the letters may be hidden, on average over the moments; at
-/// the worst of them; of any one word; and what is aimed at.
+/// the worst of them; of any one word; of a word with a digit in it, which
+/// nobody can guess (D-1227); and what is aimed at.
 pub const HIDDEN_LEAST: f32 = 0.06;
 pub const HIDDEN_MOST: f32 = 0.35;
 pub const WORST_MOST: f32 = 0.50;
-pub const WORD_MOST: f32 = 0.60;
+pub const WORD_MOST: f32 = 0.40;
+pub const NUMBER_MOST: f32 = 0.10;
 pub const HIDDEN_AIM: f32 = 0.22;
 /// The shadow of a title without a panel to hold it.
 pub const SHADOW_OPACITY: f32 = 0.7;
-/// Around the lockup's box: what a letter reaches over its own width.
-const BOX_PAD: f32 = 12.0;
+/// The shadow's edge around each letter, both sides together, per lp of its
+/// size: white letters on a white wall (D-1227).
+pub const SHADOW_EDGE_EM: f32 = 0.12;
+/// Around the lockup's box: what a letter and its edge reach over its own
+/// width.
+const BOX_PAD: f32 = 20.0;
 /// How often the frames under the title are read for what else they show.
 const LOOK_EVERY_MS: usize = 40;
 /// Places that hide so nearly the same count as alike: the grid knows no
@@ -176,6 +182,7 @@ fn summed(cells: &[f32], w: usize, h: usize) -> Option<Vec<f32>> {
 struct Letters {
     at: Rect,
     word: usize,
+    has_digit: bool,
 }
 
 /// The lockup's own letters, and the box around them.
@@ -213,12 +220,13 @@ impl Place {
 }
 
 /// What a place hides: of all letters on average, at the worst moment, and of
-/// the worst word on average.
+/// the worst word on average, among all of them and among those with a digit.
 #[derive(Clone, Copy, Debug, PartialEq)]
 struct Hidden {
     middle: f32,
     most: f32,
     word: f32,
+    number: f32,
 }
 
 impl Hidden {
@@ -226,6 +234,7 @@ impl Hidden {
         (HIDDEN_LEAST..=HIDDEN_MOST).contains(&self.middle)
             && self.most <= WORST_MOST
             && self.word <= WORD_MOST
+            && self.number <= NUMBER_MOST
     }
 }
 
@@ -344,6 +353,7 @@ impl Scene {
                         h: high,
                     },
                     word: piece.word,
+                    has_digit: piece.run.text.contains(|c: char| c.is_ascii_digit()),
                 }
             })
             .collect();
@@ -520,12 +530,35 @@ fn hidden(grid: &Grid, views: &[(&Moment, Rect)], letters: &[Letters], place: Pl
         middle += share / count;
         most = most.max(share);
     }
-    let word = of_word
-        .iter()
-        .filter(|(size, _)| *size > 0.0)
-        .map(|(size, lost)| lost / size)
-        .fold(0.0, f32::max);
-    Hidden { middle, most, word }
+    let worst = |only_numbers: bool| {
+        of_word
+            .iter()
+            .enumerate()
+            .filter(|(n, (size, _))| {
+                let is_number = || letters.iter().any(|one| one.word == *n && one.has_digit);
+                *size > 0.0 && (!only_numbers || is_number())
+            })
+            .map(|(_, (size, lost))| lost / size)
+            .fold(0.0, f32::max)
+    };
+    Hidden {
+        middle,
+        most,
+        word: worst(false),
+        number: worst(true),
+    }
+}
+
+/// The shadow's runs with an edge of `color` around their letters.
+pub(super) fn edge<'a>(color: Rgba, shadow: impl Iterator<Item = &'a mut DrawCmd>) {
+    for cmd in shadow {
+        if let DrawCmd::GlyphRun { size, stroke, .. } = cmd {
+            *stroke = Some(Stroke {
+                width: SHADOW_EDGE_EM * *size,
+                color,
+            });
+        }
+    }
 }
 
 /// The lockup scaled and moved as one block, behind the person.

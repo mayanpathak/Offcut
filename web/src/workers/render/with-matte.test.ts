@@ -9,7 +9,7 @@ import { packPlane, packPlanes } from "../bake/runs";
 import type { WorkerState } from "./export-job";
 import { titleStill } from "./preview-job";
 import type { LoopSession } from "./with-assets";
-import { type BehindSession, type DrawnBehind, drewBehind, forgetCutouts, giveAgain, giveCutouts, lent, matteInExport, matteInPreview, settleBehind, titleInFront, titleStateOf, withoutBehind } from "./with-matte";
+import { afterGivenAgain, type BehindSession, type DrawnBehind, drewBehind, forgetCutouts, giveAgain, giveCutouts, lent, matteInExport, matteInPreview, settleBehind, titleBroke, titleInFront, titleStateOf, withoutBehind } from "./with-matte";
 
 const files = vi.hoisted(() => new Map<string, Uint8Array>());
 vi.mock("../../persistence/opfs", () => ({
@@ -109,6 +109,10 @@ describe("before a scene", () => {
     files.set(PATH, written());
     expect(await giveAgain(given)).toEqual(edit(BEHIND));
     expect(titleInFront()).toEqual({});
+    // The scene that is kept has it in front still, so the next export has to read it again, or say so.
+    afterGivenAgain();
+    expect(titleInFront()).toEqual({ titleInFront: true });
+    expect(await giveAgain(given)).toEqual(edit(BEHIND));
   });
 
   it("the same file is read once for many scenes, another one again", async () => {
@@ -241,6 +245,11 @@ describe("a loop", () => {
     expect(drawn.filter((one) => one.length === 3).every(([, t]) => t < 500)).toBe(true);
     expect(drawn.find(([, t]) => t === 500)).toHaveLength(2);
     expect([drop.mock.calls.length, scene(), titleInFront()]).toEqual([1, edit(), { titleInFront: true }]);
+    // The export begins again with it in front: the cutouts are not tried a second time.
+    expect(titleBroke()).toBe(true);
+    expect(await giveAgain(scene())).toBe(scene());
+    afterGivenAgain();
+    expect([titleBroke(), titleInFront()]).toEqual([false, { titleInFront: true }]);
   });
 });
 

@@ -371,7 +371,7 @@ export function gridOf(moments: TitleAsk["moments"], frames: readonly PlaneFrame
   return at.length === 0 ? null : { ...sides, at };
 }
 
-export const titleFile = (into: string): string => `${into}/title.bin`;
+export const titleFile = (into: string): string => `${into}/title-${crypto.randomUUID().slice(0, 8)}.bin`;
 
 /** The title's cutouts and their grid, whole. Throws a `Trouble`, or what the disk said, and then leaves no file of its own. */
 export async function titleCut(

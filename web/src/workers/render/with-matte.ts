@@ -4,7 +4,8 @@
 // in its own file.
 //
 // All or nothing: a file that does not read, a second that was not cut out, a device that refuses the pass or a draw that
-// throws puts the title in front for its whole time (`fall`), and never for a frame. Nothing here can fail a preview or an
+// throws puts the title in front for its whole time (`fall`), and never for a frame: an export in which that happens
+// between two pictures is drawn again from its first (`titleBroke`). Nothing here can fail a preview or an
 // export. A scene without a title behind gets the very same session and source as before.
 
 import { type EditState, LIMITS, type OutMs, type TimeMs } from "../../gen/domain";
@@ -51,6 +52,10 @@ let held: Held | undefined;
 /** What the page asked for with the last scene, also when it was taken to the front. */
 let asked: DrawnBehind | undefined;
 let fell: Fell | undefined;
+/** The title fell to the front while the pictures were drawn, between two of them. */
+let broke = false;
+/** The cutouts were read for an export only: the scene that is kept has none. */
+let isForExport = false;
 /** A development build's device that refuses the pass, until the short is closed. */
 let refuses = false;
 export function refuseBehind(): void {
@@ -102,10 +107,26 @@ export async function giveCutouts(edit: EditState & { behind?: DrawnBehind }): P
   return edit;
 }
 
-/** For an export: a file that could not be read for the preview is tried once more. */
+/** For an export: a file that could not be read for the preview is tried once more. One that was read and failed at a picture is not. */
 export async function giveAgain(edit: EditState): Promise<EditState> {
-  return fell === "unreadable" && asked !== undefined ? giveCutouts({ ...edit, behind: asked }) : edit;
+  broke = false;
+  if (fell !== "unreadable" || held !== undefined || asked === undefined) {
+    return edit;
+  }
+  const given = await giveCutouts({ ...edit, behind: asked });
+  isForExport = held !== undefined;
+  return given;
 }
+
+/** After an export: what was read for it alone is gone, and the next one reads it again, or says that it could not. */
+export function afterGivenAgain(): void {
+  if (isForExport) {
+    [held, fell, isForExport] = [undefined, fell ?? "unreadable", false];
+  }
+}
+
+/** Whether the title went to the front in the middle of the export's pictures: then all are drawn again, with it in front (D-1202). */
+export const titleBroke = (): boolean => broke;
 
 /** `work` with other cutouts in the place of the scene's, which are there again after it, also after a throw. */
 export async function lent<T>(work: () => Promise<T>): Promise<T> {
@@ -202,6 +223,7 @@ export function drewBehind(session: BehindSession, frame: VideoFrame, t: OutMs, 
   if (cut === null) {
     // It should be there: the scene was checked against the seconds that were cut out.
     fall("unreadable", drop);
+    broke = true;
     return false;
   }
   try {
@@ -210,6 +232,7 @@ export function drewBehind(session: BehindSession, frame: VideoFrame, t: OutMs, 
   } catch {
     // Whatever the cause: a lost graphics device fails in the caller's own draw then, as before.
     fall("refused", drop);
+    broke = true;
     return false;
   }
 }

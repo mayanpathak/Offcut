@@ -7,7 +7,7 @@ import type { ExportId, ExportProfile } from "../../gen/domain";
 import { type JobContext, WorkerFailure } from "../rpc-worker";
 import { exportClip, type SceneState, type Session, type WorkerState } from "./export-job";
 
-const m = vi.hoisted(() => ({ calls: [] as string[] }));
+const m = vi.hoisted(() => ({ calls: [] as string[], broke: [] as boolean[] }));
 const noted = <T>(name: string, answer: T) => (): T => {
   m.calls.push(name);
   return answer;
@@ -22,13 +22,14 @@ vi.mock("./opfs-sink", () => ({
   OpfsSink: {
     open: () => {
       m.calls.push("a file");
-      return Promise.resolve({ close: () => Promise.resolve(), abort: () => Promise.resolve() });
+      return Promise.resolve({ close: () => Promise.resolve(), abort: noted("no file", Promise.resolve()) });
     },
   },
 }));
 vi.mock("../../persistence/opfs", () => ({ paths: { exportTmp: () => "tmp", exportFinal: () => "final" }, move: () => Promise.resolve() }));
 vi.mock("./brand-logo", () => ({ giveLogo: () => Promise.resolve(), missingLogo: () => ({}) }));
 vi.mock("./with-assets", () => ({ forExport: (session: unknown, source: unknown) => Promise.resolve({ session, source }), missingBrolls: () => ({}) }));
+vi.mock("./with-matte", async (original) => ({ ...(await original<typeof import("./with-matte")>()), titleBroke: () => m.broke.shift() ?? false }));
 vi.stubGlobal("OffscreenCanvas", class {});
 
 const BAKED = { place: {} } as unknown as NonNullable<Session["baked"]>;
@@ -79,5 +80,13 @@ describe("a new background in an export", () => {
     expect(file).toMatchObject({ opfsPath: "final" });
     expect(file).not.toHaveProperty("roomMissing");
     expect(m.calls).toContain("drawn");
+  });
+});
+
+describe("the title behind the person", () => {
+  it("fell to the front between two pictures: the file is thrown away and written again, once", async () => {
+    m.broke = [true];
+    expect(await exported("creator", {})).toMatchObject({ opfsPath: "final" });
+    expect(m.calls.filter((call) => ["a file", "drawn", "no file"].includes(call))).toEqual(["a file", "drawn", "no file", "a file", "drawn"]);
   });
 });

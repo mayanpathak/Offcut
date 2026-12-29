@@ -27,7 +27,8 @@ use std::collections::BTreeMap;
 
 use offcut_scene::events::hook_title::{HOOK_DUR_MS, HOOK_SHADOW_OPACITY};
 use offcut_scene::events::title_behind::{
-    BOTTOM_MOST, Grid, HIDDEN_LEAST, HIDDEN_MOST, SCALES, SHADOW_OPACITY, TOP_FIRST, WhyInFront,
+    BOTTOM_MOST, Grid, HIDDEN_LEAST, HIDDEN_MOST, NUMBER_MOST, SCALES, SHADOW_EDGE_EM,
+    SHADOW_OPACITY, TOP_FIRST, WORD_MOST, WhyInFront,
 };
 use offcut_scene::{DrawCmd, FontSet, Rect, Scene, SceneInput, Theme, build_scene_framed};
 use offcut_types::{
@@ -532,6 +533,71 @@ fn a_low_head_leaves_the_title_the_wall_above_it_in_front_and_behind() {
     assert!((HIDDEN_LEAST..=HIDDEN_MOST).contains(&share), "{share}");
 }
 
+/// D-1227: a word that is half gone can be guessed, a number cannot.
+#[test]
+fn no_word_is_lost_behind_the_head_and_no_number_is_touched() {
+    let cells = person(620.0, 420.0);
+    let stood = |text: &str, accent: u8| {
+        // A title may only name a number that is said.
+        let said = [
+            "The first 500 users felt brutal for everyone.",
+            SENTENCES[1],
+        ];
+        let case = scenes::written("behind", &said, BTreeMap::new(), |edit, _| {
+            edit.style = StyleId::Clean;
+        });
+        let case = hook::with_hook(case, text, accent, Vec::new());
+        behind(&whole(&case), case.length, &standing())
+    };
+    let worded = stood("My plan for paying users", 3).unwrap();
+    let word = hidden_of(&worded, &cells, |text| text == "PAYING");
+    // Two hundredths: the cells are 40 pixels wide.
+    assert!(
+        word > NUMBER_MOST + 0.02 && word <= WORD_MOST + 0.02,
+        "{word}"
+    );
+    // A number where that word stood: no place is left, and it stays in front.
+    assert_eq!(stood("My plan for 500 users", 3), Err(WhyInFront::TooClose));
+    // A number beside the head is no reason to stay in front.
+    let numbered = stood("500 users in one month", 4).unwrap();
+    let number = hidden_of(&numbered, &cells, |text| text == "500");
+    assert!(number <= NUMBER_MOST + 0.02, "{number}");
+    assert!(hidden(&numbered, &cells) >= HIDDEN_LEAST - 0.02);
+}
+
+/// D-1227: white letters on a white wall.
+#[test]
+fn behind_the_head_the_letters_have_a_dark_edge_and_in_front_none() {
+    let case = titled(Vec::new());
+    let front = whole(&case);
+    let back = behind(&front, case.length, &standing()).unwrap();
+    let edges = |scene: &Scene| -> Vec<Option<f32>> {
+        let list = scene.frame_at(OutMs::new(1_000));
+        let runs = list.cmds.iter().filter_map(|cmd| {
+            if let DrawCmd::GlyphRun { size, stroke, .. } = cmd {
+                Some(stroke.map(|s| s.width / size))
+            } else {
+                None
+            }
+        });
+        runs.collect()
+    };
+    assert!(edges(&front).iter().all(Option::is_none));
+    let (shadow, letters) = {
+        let mut all = edges(&back);
+        let letters = all.split_off(all.len() / 2);
+        (all, letters)
+    };
+    assert!(shadow.iter().all(|edge| {
+        let edge = edge.unwrap();
+        (edge - SHADOW_EDGE_EM).abs() < 1e-4
+    }));
+    assert!(
+        letters.iter().all(Option::is_none),
+        "the edge lies under them"
+    );
+}
+
 fn low_cells() -> String {
     person(820.0, 700.0)
 }
@@ -539,6 +605,10 @@ fn low_cells() -> String {
 /// Counted here by points, not by the rule's own sums: how much of the
 /// letters' boxes the cells cover.
 fn hidden(scene: &Scene, cells: &str) -> f32 {
+    hidden_of(scene, cells, |_| true)
+}
+
+fn hidden_of(scene: &Scene, cells: &str, wanted: impl Fn(&str) -> bool) -> f32 {
     let (mut all, mut gone) = (0.0, 0.0);
     let high = 0.727; // Inter's capitals, of the size
     let list = scene.frame_at(OutMs::new(1_000));
@@ -547,15 +617,20 @@ fn hidden(scene: &Scene, cells: &str) -> f32 {
         .iter()
         .filter_map(|cmd| {
             let DrawCmd::GlyphRun {
-                size, transform, ..
+                size,
+                transform,
+                text,
+                ..
             } = cmd
             else {
                 return None;
             };
-            Some((boxes::bounds(cmd).unwrap(), size * high, transform.m[5]))
+            let at = (boxes::bounds(cmd).unwrap(), size * high, transform.m[5]);
+            Some((at, wanted(text)))
         })
         .collect();
-    for (r, high, baseline) in &runs[runs.len() / 2..] {
+    let letters = runs[runs.len() / 2..].iter().filter(|(_, wanted)| *wanted);
+    for ((r, high, baseline), _) in letters {
         for i in 0..400 {
             let x = r.x + r.w * ((i % 20) as f32 + 0.5) / 20.0;
             let y = baseline - high * ((i / 20) as f32 + 0.5) / 20.0;

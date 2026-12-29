@@ -99,7 +99,7 @@ describe("the switch, on Creator", () => {
   });
 
   it.each<[NonNullable<Title["state"]>, string, boolean]>([
-    ["too_close", "Your face is too close to the camera here, so the title stays in front.", false],
+    ["too_close", "Too much of this title would be hidden behind you, so it stays in front.", false],
     ["no_reach", "The title does not reach you here, so it stays in front.", false],
     ["other_shot", "The title stays in front here, because your picture is shown differently at the start.", false],
     ["in_the_way", "The progress bar or another visual is in that place, so the title stays in front.", false],
@@ -148,7 +148,7 @@ describe("on Free", () => {
     expect(host.querySelector("canvas")?.getAttribute("aria-label")).toBe("Your title behind you");
     expect(host.textContent).toContain("Exporting it is part of Creator.");
     is({ still: undefined, state: "too_close" });
-    expect(at("title-why")?.textContent).toContain("too close");
+    expect(at("title-why")?.textContent).toContain("would be hidden behind you");
     expect(at("title-again")).toBeNull();
   });
 });

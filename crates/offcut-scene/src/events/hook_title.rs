@@ -165,8 +165,12 @@ pub fn draw(track: &Track, t: OutMs, out: &mut Vec<DrawCmd>) {
         opacity: track.shadow_opacity(),
         clip: None,
     });
+    let first = out.len();
     for piece in &track.pieces {
         out.push(run(piece, track.shadow, at(piece, piece.drop)));
+    }
+    if track.behind {
+        super::title_behind::edge(track.shadow, out.iter_mut().skip(first));
     }
     out.push(DrawCmd::PopLayer);
     for piece in &track.pieces {

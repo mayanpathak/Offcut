@@ -133,7 +133,9 @@ describe("the own room", () => {
     expect([first[0], first.at(-1), first.length]).toEqual([...want, 37]);
     expect(file?.frames.filter(({ part: n }) => n === 1)).toHaveLength(12);
     expect([file?.files, file?.width, file?.height]).toEqual([["rec0", "rec1"], W, H]);
-    expect([made.path, made.spans, made.grid.at.map(({ atMs }) => atMs)]).toEqual(["title-x/title.bin", ASK.spans, [200, 1_100]]);
+    // Never the name of cutouts that are there already: those stay whole until the record names the new ones.
+    expect(made.path).toMatch(/^title-x\/title-[0-9a-f]{8}\.bin$/);
+    expect([made.spans, made.grid.at.map(({ atMs }) => atMs)]).toEqual([ASK.spans, [200, 1_100]]);
     // Two stretches, and the camera's one cut inside the first; the cut before it is not one.
     expect(seen).toMatchObject({ alive: 0, reset: 3, closed: 1 });
     const levels = new Uint8Array(W * H);

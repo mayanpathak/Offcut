@@ -163,7 +163,7 @@ export const titleBehind = {
   onceIn: (about: number): string => `About ${seconds(about)}, once.`,
   runningFirst: "Cutting you out for the title…",
   running: (about: number): string => `Cutting you out for the title… about ${seconds(about)} left`,
-  tooClose: "Your face is too close to the camera here, so the title stays in front.",
+  tooClose: "Too much of this title would be hidden behind you, so it stays in front.",
   nothingToHide: "The title does not reach you here, so it stays in front.",
   /** The progress bar, or a card that a cut has brought under the title (P602). */
   inTheWay: "The progress bar or another visual is in that place, so the title stays in front.",

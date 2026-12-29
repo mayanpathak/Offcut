@@ -322,6 +322,15 @@ In brackets: what the bake added to the page's memory. **Not run:** the wide one
 | The first page, flags on, panel never opened | no new request; at most 10 ms more | 5 ms more (499 and 504). **Four small files were asked for** (the line beside Export with its words and styles): it now waits for a clip (`ExportButton.tsx`) |
 | The render module | at most 20 kB larger, compressed | none: the same file, byte for byte (6,004,943). The core grew by 7.7 kB; with both flags off the main file grew by 6.3 kB |
 
+**G-17, the title's lines (P603), 2026-12-29.** Measured on `d1`, the middle of three, possibly beside runs of another session.
+
+| Line | Limit | Measured |
+|---|---|---|
+| The title on its own room, tool loaded, 30 frames a second | at most 15 s | 10.0 s (9.97, 10.01, 12.64) |
+| The same, 60 frames a second | at most 25 s | **28.1 s (two readings: 28.11, 28.12): missed**; asked at CP 3 |
+| A frame with the title behind | at most 2 ms more | +1.38 ms to draw; +0.63 ms from the click to the file |
+| The render module | at most 20 kB larger, compressed | +17.6 kB (6,009,783 to 6,027,414) |
+
 ## TE-94 — The title's place by rule (P599, P603)
 
 **Question.** Does the rule of plan §8 find a good place, and leave the title in front where it must?
@@ -353,6 +362,22 @@ In brackets: what the bake added to the page's memory. **Not run:** the wide one
 | 4 words: rule / pixels, % | 20 / 18, 21 / 18, 20 / 17 | 24 / 21, 24 / 23, 21 / 19 | 19 / 17, 20 / 19, 20 / 18 | 28 / 26, 31 / 28, 15 / 14 | not run (the run was ended at its time limit) |
 
 (At 0.4, 1.1 and 1.6 seconds.)
+
+**Second half (P603), 2026-12-29: passed after the limits were moved once.** A fresh AI reader got only the pictures (one still of each title behind, on the founder's recordings) and wrote down what it read. No person has done this yet; the founder does at CP 3.
+
+| Round | Limits | Read whole |
+|---|---|---|
+| 1 | No word over 60% hidden | 5 of 8: a word or the number was lost in three |
+| 2 (another fresh reader) | No word over 40%, a word with a digit at most 10%, and a dark edge of 0.12 em round the letters (D-1227) | **12 of 12** |
+
+How often the title goes behind, on 10 cutouts and 30 usual titles each: 298 of 300 before, **264 of 300** now.
+
+The founder's 13 recordings, one title each:
+
+| Room | Behind | In front, and why |
+|---|---|---|
+| Their own | 4 | 6: the picture is shown whole at the start, as in today's product; 3: too much would be hidden |
+| A new one | 7 | 3: too much would be hidden; 3: no background at all (the hair touches the top edge) |
 
 ## TE-95 — Does a stranger notice? (the founder, before `new_background` goes on; never skipped, AC-32)
 
@@ -407,6 +432,19 @@ In brackets: what the bake added to the page's memory. **Not run:** the wide one
 
 **If it fails.** The flag `words_behind` stays off; the background goes live alone (D-1160).
 
-| # | Room | Behind or in front | Postable | What was wrong |
+Before CP 3 (P603); "Postable" is the founder's.
+
+| # | Room | Behind or in front | Postable | What the builder saw |
 |---|---|---|---|---|
-| | | | | |
+| T1 | New | Behind | open | Nothing |
+| T2 | New | Behind | open | Two letters mostly hidden; hazy hair (a very bright wall) |
+| T3 | New | Behind | open | The middle of one word hidden |
+| T4 | New | Behind | open | Nothing |
+| T5 | New | Behind | open | Little is hidden: a small effect |
+| T6 | Own | Behind | open | White letters on a white wall: only the edge carries them |
+| T7 | Own | Behind | open | The same wall |
+| T8 | Own | Behind | open | The end of one word and the start of the next hidden |
+| T9 | Own | Behind | open | Nothing |
+| T10 | Own | Behind | open | The middle of one word hidden; the number is whole |
+
+Beside them on the page: five that the rule left in front (two with a new background, three on the own room).

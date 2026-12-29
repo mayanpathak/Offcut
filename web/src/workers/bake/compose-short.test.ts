@@ -455,7 +455,7 @@ describe("the title's cutouts, the last step (P597)", () => {
     if (title === undefined || "none" in title) {
       throw new Error("no title");
     }
-    expect(title.path).toBe("clips/x/room/b1/title.bin");
+    expect(title.path).toMatch(/^clips\/x\/room\/b1\/title-[0-9a-f]{8}\.bin$/);
     expect(title.spans).toBe(ask.title?.spans);
     expect(title.grid.at.map(({ atMs }) => atMs)).toEqual([77_500, 78_250]);
     const file = inFile(disk.get(title.path));

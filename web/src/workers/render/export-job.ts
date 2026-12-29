@@ -45,7 +45,7 @@ import { forExport, missingBrolls } from "./with-assets";
 // V6.10 (P542, D-1117, D-1127): the person's logo.
 import { giveLogo, missingLogo } from "./brand-logo";
 // V6.11 (P600c, D-1202): the opening title behind the person.
-import { giveAgain, matteInExport, settleBehind, titleInFront } from "./with-matte";
+import { afterGivenAgain, giveAgain, matteInExport, settleBehind, titleBroke, titleInFront } from "./with-matte";
 
 export type Exported = { opfsPath: string; summary: ChangeSummary; stageTimings: StageTiming[] };
 
@@ -217,6 +217,13 @@ async function writeExport(
   if (!w.closeFrames(state)) {
     throw new WorkerFailure("E_INTERNAL", "FrameLeak", "render_encode");
   }
+  // V6.11 (P603, D-1202): the title fell to the front between two pictures: all of them again, with it in front.
+  if (titleBroke()) {
+    await sink.abort();
+    run.sink = undefined;
+    run.stage = "render_encode";
+    return writeExport(p, ctx, run, w);
+  }
 
   await sink.close();
   await move(temporary, final);
@@ -251,6 +258,7 @@ async function writeExport(
  * are the preview's again, when a preview canvas was attached.
  */
 async function afterExport(run: ExportRun, w: WorkerState): Promise<void> {
+  afterGivenAgain();
   const state = w.open();
   if (state !== undefined) {
     w.closeFrames(state);

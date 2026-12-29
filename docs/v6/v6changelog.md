@@ -15936,3 +15936,34 @@ The title's column of plan §15.5 and its rows of §15.4, each made to happen, w
 **Tests.** `offcut-scene` `title_behind` 9 (1 new: the bar), `offcut-wasm-render` `behind_api` 4, `title-behind` 21, `title-behind-switch` 18. Clippy of both crates.
 
 **Batch: B4.** Decided unattended (reversible): the new reason and its sentence. Prompts so far: 44 and Setup.
+
+## Entry 583 - 2026-12-29 - V6.11 P603: Speed, the browser spec; the CP 3 page. Milestone M4
+
+**Readable first (D-1227).** A fresh AI reader that saw only the pictures lost a word or the number in 3 of 8 titles behind the head. The limits moved once: no word more than 40% hidden (was 60%), a word with a digit at most 10%, and behind the head the letters have a dark edge of 0.12 em. Another fresh reader then read 12 of 12. The price: 264 of 300 usual titles go behind (298 before). The sentence for the refused ones is now "Too much of this title would be hidden behind you, so it stays in front."
+
+**Found and cured.**
+
+| What | Cure |
+|---|---|
+| Free's first "See it" said "Try again": the worker is still busy just after a short is opened | `onceShown` waits, at most 20 s, and stops when another short is opened |
+| Audit, medium: a cutout lost in the middle of an export let the title jump to the front | The file begun is thrown away and written again whole, in front (`export-job.ts`, D-1202) |
+| Audit, medium: after a read that broke and was tried again, a file with the title in front could be kept as the good one | `with-matte.ts` says that it broke: the file is marked and not kept |
+| Audit, small: "See it" could write its answer over another short | It writes nothing when the short changed |
+| Audit, small: a second cut wrote over the file in use | A new name for each cut (`title-cut.ts`) |
+| Audit, small: the switch does not look again for a running export after a wait for an expired sign-in | **Open.** It needs an expired sign-in and an export begun within two seconds |
+
+The audit (a fresh agent that only read) found nothing big. A Free export, the originals, the flag off and the memory hold as written.
+
+**Speed** (`experiments.md`, G-17): on the own room 10.0 s at 30 frames a second (line 15); **28.1 s at 60 (line 25): missed**, asked at CP 3. A frame with the title behind: +1.38 ms (line 2). The module: +17.6 kB (line 20).
+
+**The spec.** `behind.spec.ts`, three walks: the own room, a new background, Free's still. Whole and green on a build of this code.
+
+**CP 3's page** (outside the repo): ten titles behind, five in front, every sentence, six questions. Its 25 players were played to the end. The state "shown differently at the start" was seen in the browser here, which P602 had left open.
+
+**Tests.** `offcut-scene` 11 in `title_behind` (2 new) and the crate; five page files, 82; `title-behind-switch` 18. Clippy.
+
+**M4.** `behind.spec.ts` whole and green: yes. TE-94, and TE-97's ten titles on the page: yes. G-17's title lines: three hold, one missed (60 frames a second). The title's rows of plan §15.4 and §15.5 made to happen: P600b to P603. The older golden pictures unchanged, the new three looked at: `behind_golden` 11 green here with no picture changed; the older ones were last run in P598, and what changed since is reached only by a title that stands behind.
+
+**Not run,** at the founder's word (test what changed, no more): the 13 recordings a third time after the audit's cures (they change what happens when a file breaks); a person reading the titles before the founder does.
+
+**Batch: B4.** Decided unattended (reversible): D-1227, the new sentence, the file's name. Prompts so far: 45 and Setup.

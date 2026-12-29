@@ -14,7 +14,7 @@ import { type ApplyEnd, panelOf, setBake, setTitle, showsNewRoom, useBackgroundS
 import { effectiveNow, forBake } from "../state/blockers";
 import { listedItems, useClipStore } from "../state/clip-store";
 import { type BakeProgress, runBake, type TitleAsk, type TitleFrom, type TitleMade, type TitleRecord } from "../workers/bake/bake-protocol";
-import { pool, whenFree } from "../workers/pool";
+import { pool, WorkerCallError, whenFree } from "../workers/pool";
 import type { TitleState } from "../workers/render/with-matte";
 import { wholePart } from "../workers/render/baked";
 import { titleAgain } from "./drawn-media";
@@ -190,6 +190,26 @@ export async function lookAtTitle(): Promise<void> {
 /** The middle of the title's time: every line of it has come. */
 const SEEN_AT_MS = 1_000;
 
+/** How long the short may take to be on the screen again after its cutouts were made. */
+const SHOWN_WAIT_MS = 20_000;
+const SHOWN_RETRY_MS = 100;
+
+/** `ask`, again while the short that was just closed is not drawn yet. Its worker reads it for longer than `whenFree` waits; its scene and its canvas come after that. */
+async function onceShown<T>(clipId: ClipId, ask: () => Promise<T>): Promise<T> {
+  const until = performance.now() + SHOWN_WAIT_MS;
+  for (;;) {
+    try {
+      return await whenFree(ask);
+    } catch (error) {
+      const isYetToCome = error instanceof WorkerCallError && ["Busy", "NoSession", "NoScene", "NoCanvas"].includes(error.failure.detail ?? "");
+      if (!isYetToCome || performance.now() >= until || useClipStore.getState().clipId !== clipId) {
+        throw error;
+      }
+    }
+    await new Promise((resolve) => setTimeout(resolve, SHOWN_RETRY_MS));
+  }
+}
+
 /** "See it", on Free (AC-30): one still with the title behind the person, or why it cannot stand there. The export stays as it is. */
 export async function seeTitle(): Promise<void> {
   const { clipId } = useClipStore.getState();
@@ -215,7 +235,10 @@ export async function seeTitle(): Promise<void> {
       return "failed";
     }
     const { path, spans, grid } = title;
-    const seen = await whenFree(() => pool.render.titleStill({ atMs: SEEN_AT_MS, behind: { path, spans, grid } }));
+    const seen = await onceShown(clipId, () => pool.render.titleStill({ atMs: SEEN_AT_MS, behind: { path, spans, grid } }));
+    if (useClipStore.getState().clipId !== clipId) {
+      return "cancelled";
+    }
     if (typeof seen === "string") {
       setTitle(clipId, { state: seen satisfies TitleState });
     } else if (seen instanceof ImageBitmap) {
@@ -223,5 +246,8 @@ export async function seeTitle(): Promise<void> {
     }
     return "done";
   })().catch(() => "failed" as const);
-  tellEnd(clipId, ended);
+  // Another short is open by now: the one entry is that one's.
+  if (useClipStore.getState().clipId === clipId) {
+    tellEnd(clipId, ended);
+  }
 }

@@ -10,8 +10,8 @@ import type { BackgroundRecord, RoomRecord } from "../persistence/room-files";
 import type { BakeAsk, BakeFailure, CutFiles, TitleMade, TitleRecord } from "../workers/bake/bake-protocol";
 
 type Ask = Extract<BakeAsk, { job: "title" }>;
-type Stood = { row: unknown; files: Map<string, number>; bakes: Ask[]; made: TitleMade | { failed: BakeFailure }; held: "busy" | "cancelled" | undefined; opened: string; stage: string; did: string[]; state: string; still: unknown; writes: boolean };
-const m = vi.hoisted<Stood>(() => ({ row: undefined, files: new Map(), bakes: [], made: { failed: "failed" }, held: undefined, opened: "open", stage: "", did: [], state: "behind", still: "too_close", writes: true }));
+type Stood = { row: unknown; files: Map<string, number>; bakes: Ask[]; made: TitleMade | { failed: BakeFailure }; held: "busy" | "cancelled" | undefined; opened: string; stage: string; did: string[]; state: string; still: unknown; writes: boolean; yetToCome: string[] };
+const m = vi.hoisted<Stood>(() => ({ row: undefined, files: new Map(), bakes: [], made: { failed: "failed" }, held: undefined, opened: "open", stage: "", did: [], state: "behind", still: "too_close", writes: true, yetToCome: [] }));
 
 vi.mock("../config/features", async (original) => {
   const real = await original<typeof import("../config/features")>();
@@ -31,10 +31,21 @@ vi.mock("../persistence/opfs", async (original) => ({
   size: (path: string) => Promise.resolve(m.files.get(path) ?? null),
 }));
 vi.mock("../persistence/frame-store", () => ({ read: () => Promise.resolve({ keys: [{ at: 1_500, cut: true }] }) }));
-vi.mock("../workers/pool", () => ({
-  whenFree: <T>(ask: () => Promise<T>) => ask(),
-  pool: { render: { titleState: () => Promise.resolve(m.state), titleStill: (p: unknown) => Promise.resolve((m.did.push(`still ${JSON.stringify(p).slice(0, 60)}`), m.still)) } },
-}));
+vi.mock("../workers/pool", () => {
+  class WorkerCallError extends Error {
+    constructor(readonly failure: { detail: string }) {
+      super("worker call");
+    }
+  }
+  return {
+    WorkerCallError,
+    whenFree: <T>(ask: () => Promise<T>) => {
+      const detail = m.yetToCome.shift();
+      return detail === undefined ? ask() : Promise.reject(new WorkerCallError({ detail }));
+    },
+    pool: { render: { titleState: () => Promise.resolve(m.state), titleStill: (p: unknown) => Promise.resolve((m.did.push(`still ${JSON.stringify(p).slice(0, 60)}`), m.still)) } },
+  };
+});
 vi.mock("./still-background", () => ({
   toolOf: (cutter: string) => ({ url: `/${cutter}`, bytes: 1, sha256: "" }),
   footageOf: () => Promise.resolve({ parts: [{ path: "one" }], spans: [], at: (keys: { at: number }[]) => keys.map((key) => ({ part: 0, atUs: key.at * 1000, key })) }),
@@ -221,6 +232,26 @@ describe("Free (AC-30)", () => {
     await seeTitle();
     await lookAtTitle();
     expect(says()).toMatchObject({ state: "too_close" });
+  });
+
+  it("the short is a moment late on the screen again: the still waits for it, and for nothing else", async () => {
+    given({ v: 1, titles: { own: title(OWN, false) } });
+    m.still = new ImageBitmap();
+    m.yetToCome = ["Busy", "NoSession", "NoCanvas", "Busy", "NoScene"];
+    await seeTitle();
+    expect(says()).toMatchObject({ still: "a still", ended: undefined });
+    // Another short is opened meanwhile: its own entry is not written over.
+    m.yetToCome = ["Busy", "Busy"];
+    const waiting = seeTitle();
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    useClipStore.setState({ clipId: ({ id: "another" } as unknown as { id: ClipId }).id });
+    const other = useBackgroundStore.getState().title;
+    await waiting;
+    expect(useBackgroundStore.getState().title).toBe(other);
+    useClipStore.setState({ clipId: CLIP });
+    m.yetToCome = ["GpuLost"];
+    await seeTitle();
+    expect([says().still, says().ended, m.yetToCome]).toEqual([undefined, "failed", []]);
   });
 
   it("a plan that ended: the switch stays on in the record for the day it is back", async () => {
