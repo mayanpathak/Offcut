@@ -15821,3 +15821,22 @@ From the grid of P597 the scene finds the place where the title is partly hidden
 **Tests.** `title_behind` 8. Beside it, not edited: the crate's unit tests 301 and 12 test files that hold a title or a snapshot, 92 passed. Clippy, all targets.
 
 **Batch: B4.** Prompts so far: 39 and Setup.
+
+## Entry 578 - 2026-12-29 - V6.11 P600: The worker: preview, pause, export (the Rust door)
+
+The prompt is split where the plan foresaw it: this is the session's door; the loops, the cutouts' file and the export are P600c, done before P600b.
+
+**What changed.**
+
+- `offcut-wasm-render/src/behind_api.rs` (new): `given` reads the title's grid from `edit.behind` on its own, as the brand is read. **On Free there is none** (INV-34; the profile comes from the verified token), nor for a poster or a style card with a logo; a grid that cannot be read is none. `titled` puts the title behind the person, or in front on its panel as before, and keeps the reason. `title_behind`, `is_behind_at`, `behind_ready`, `render_behind`; nothing stays hidden after a frame, also after an error.
+- `session.rs`: 9 added lines: the member, and at the top of `needs_fill` and `ready_fill`, before the frosted scenes return, the pass is asked for and made.
+- `scene_api.rs`: the two lines that the plan names (`ALLOW`, D-1200). The file is still at 700 above its tests.
+- `load-render.ts`: the handles.
+
+**Added to the plan's list:** `is_behind_at`, a yes or no for a time, so that the page's worker does not unpack a cutout for a frame that needs none.
+
+**Measured.** The render module: 6,027,636 bytes compressed, the base 6,009,783 (both by the same `gzip -9`): **17.9 kB more**, the line is 20.
+
+**Tests.** The crate 93 passed (4 new: Free, poster and style card; seven unreadable grids; behind, and in front with the very lists of a scene that was never asked; no title). Clippy, all targets.
+
+**Batch: B4.** Prompts so far: 40 and Setup; P600c is the 41st.

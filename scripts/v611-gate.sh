@@ -79,6 +79,9 @@ ALLOW=(
   'web/src/copy/messages.ts|^    availableAfterExport: "Available when the export finishes",$'  # DC-95
   # P599: the shadow's strength is read from the track: exactly the old number when the title is not behind
   'crates/offcut-scene/src/events/hook_title.rs|^        opacity: HOOK_SHADOW_OPACITY,$'  # D-1200
+  # P600: the scene's brand and its title are read through the title's door; without a grid each does what the old line did
+  'crates/offcut-wasm-render/src/scene_api.rs|^        let brand = crate::brand_api::given\(&input, &mut self\.logo\);$'  # D-1200
+  'crates/offcut-wasm-render/src/scene_api.rs|^        let scene = scene\.with_hook_panel\(look\);$'  # D-1200
 )
 
 # additive_only <file> <what the failure line calls it>: the file may differ

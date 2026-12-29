@@ -592,7 +592,7 @@ impl RenderSession {
             .ok()
             .and_then(|text| text.cut(looked));
         let layers = crate::layers_api::GivenLayers::of(&input); // V6.8 (D-845): the B-rolls, read on their own.
-        let brand = crate::brand_api::given(&input, &mut self.logo);
+        let brand = crate::behind_api::given(&input, &mut self.logo, &mut self.behind);
         let mut input: SceneInputValue = from_js(input, "SceneInput")?;
         (input.looked, input.brand) = (looked, brand);
         let offset = input.edit.crop_offset;
@@ -616,7 +616,7 @@ impl RenderSession {
         // V6.7 part T (P359, F8b): under a look, the hook title clear of the face over its time.
         let scene = scene.with_hook_off_eyes(look);
         // V6.7 part T (P359b, F8b): and on its dark panel.
-        let scene = scene.with_hook_panel(look);
+        let scene = crate::behind_api::titled(scene, look, &mut self.behind, &self.clip, text_top);
         self.frosted = glass && scene.frosted();
         // V6.6b (P312): the reveal's first frames hold a frost of the whole canvas.
         self.frosted |= scene.reveals();
