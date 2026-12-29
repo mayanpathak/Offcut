@@ -8,9 +8,12 @@
 // and the watermark badge (v4implementation D-172).
 
 import { useEffect, useRef, useState } from "react";
+import { lazy, Suspense } from "react";
 
 import { DEV_HOOKS } from "../../config/env";
 import { messages } from "../../copy/messages";
+import { stopBake } from "../../state/background-store";
+import { FEATURES } from "../../config/features";
 import { programLength, useClipStore } from "../../state/clip-store";
 import { type PreviewState, usePreviewStore } from "../../state/preview-store";
 import { useUiStore } from "../../state/ui-store";
@@ -25,6 +28,9 @@ import { Slider } from "../primitives/Slider";
 import { Spinner } from "../primitives/Spinner";
 import styles from "../styles/preview.module.css";
 import { PreviewGestures, useCaptionMirror } from "./PreviewGestures";
+
+/** V6.11 (P586): what lies over the player while a new background is made. */
+const BackgroundRun = FEATURES.new_background ? lazy(() => import("./BackgroundRun").then((file) => ({ default: file.BackgroundRun }))) : null;
 
 // The size the preview is drawn at (TS §20.1). The page shows it scaled.
 const PREVIEW_WIDTH = 540;
@@ -134,6 +140,8 @@ export function PreviewPlayer() {
       });
     }
     return () => {
+      // V6.11 (P585, D-1179): every way out of the editor ends a new background that is being made.
+      stopBake();
       inTurn(detach);
     };
   }, []);
@@ -188,6 +196,11 @@ export function PreviewPlayer() {
           <Spinner />
         </span>
       ) : null}
+      {BackgroundRun === null ? null : (
+        <Suspense fallback={null}>
+          <BackgroundRun />
+        </Suspense>
+      )}
     </div>
   );
 }

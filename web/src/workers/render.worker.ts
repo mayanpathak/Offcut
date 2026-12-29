@@ -74,8 +74,13 @@ import { atCatalog } from "../wasm/look-catalog";
 // V6.7 part T (P361, F3): the clip's cut above its burnt-in subtitles, under the look only.
 import { LOOK_ON } from "../wasm/look-catalog";
 import { readTop } from "./render/text-top";
+// V6.11 (P578, D-1174): a short with a new background.
+import { type Baked, bakedKeys, drawnIn, type Owed } from "./render/baked";
 // V6.10 (P542, D-1117): the person's logo, handed to the session before its scene.
 import { forgetLogo, giveLogo } from "./render/brand-logo";
+// V6.11 (P600c, D-1202): the opening title behind the person.
+import { fallsInPreview, titleStill } from "./render/preview-job";
+import { forgetCutouts, giveCutouts, refuseBehind, settleBehind, titleStateOf, withoutBehind } from "./render/with-matte";
 // V6.8 (P391, D-838): the frames of the B-roll on screen, and the count of the calls that run.
 import { AssetFeed, countCalls, describeStored, LAYERS_ON, slowFiles } from "./render/asset-feed";
 import { toAppFailure } from "./rpc";
@@ -164,11 +169,41 @@ function closeParts(parts: Map<string, { demuxer: PartDemuxer; handle: FileSyste
   parts.clear();
 }
 
-async function openSession(p: { clipId: ClipId; clipInfo: ClipInfo; short?: ShortMedia }): Promise<void> {
+/**
+ * V6.11 (P578, B3-2): the recording's files, held and not read, beside the finished files of its new background:
+ * without it a second tab could open the same short on them, and the last save would win.
+ */
+let originals: FileSystemSyncAccessHandle[] = [];
+
+async function holdOriginals(p: { clipId: ClipId; short?: ShortMedia }): Promise<void> {
+  if (p.short === undefined) {
+    originals.push(await openSource(p.clipId, { create: false }));
+    return;
+  }
+  for (const path of new Set(p.short.partFiles.map((file) => file.path))) {
+    originals.push(await openPartFile(path));
+  }
+}
+
+function freeOriginals(): void {
+  const held = originals;
+  originals = [];
+  for (const handle of held) {
+    handle.close();
+  }
+}
+
+async function openSession(asked: { clipId: ClipId; clipInfo: ClipInfo; short?: ShortMedia; baked?: Baked; owed?: Owed }): Promise<void> {
   // One clip at a time: a session that was left open gives its file back first.
   closeSession();
+  const { baked, owed } = asked;
+  // V6.11 (D-1174): the finished files in place of the recording's.
+  const p = baked === undefined ? asked : { clipId: asked.clipId, clipInfo: baked.clipInfo, short: baked.media };
   try {
     const api = await loadRender();
+    if (baked !== undefined) {
+      await holdOriginals(asked);
+    }
     const short = p.short;
     const first = short === undefined ? paths.clipSource(p.clipId) : firstPartFile(short);
     const handle =
@@ -216,6 +251,8 @@ async function openSession(p: { clipId: ClipId; clipInfo: ClipInfo; short?: Shor
         media,
         joins: [],
         parts,
+        ...(baked === undefined ? {} : { baked }),
+        ...(owed === undefined ? {} : { owed }),
       };
       openClip = p.clipId;
     } catch (thrown) {
@@ -225,6 +262,7 @@ async function openSession(p: { clipId: ClipId; clipInfo: ClipInfo; short?: Shor
       throw thrown;
     }
   } catch (thrown) {
+    freeOriginals();
     throw staged(thrown, "detect_scene");
   }
 }
@@ -321,15 +359,18 @@ async function setScene(p: {
     // V6.5 (P277, D-633): the path's keys stay with the scene, so the export's scene and every
     // scene set again from it (the low preview, the thumbnails, the poster) is framed as this one.
     // No keys, no member: the input is then the one of before V6.5.
-    const framed = p.frame === undefined || p.frame.length === 0 ? {} : { frame: p.frame };
+    // V6.11 (P578, D-1174): of a new background, the keys as its picture's, no cut above subtitles, no moved crop.
+    const { baked } = state;
+    const keys = baked === undefined ? p.frame : bakedKeys(p.frame ?? [], baked);
+    const framed = keys === undefined || keys.length === 0 ? {} : { frame: keys };
     // V6.6b (P295, D-691): the scene names this build's catalog, and so does every scene set again
     // from it. Without `finished_look` it is the object of before: no new member.
     // V6.7 part T (P361, F3): under the look, the clip's cut above the subtitles burnt into its source,
     // read at every scene (a pass may have come since the last); no file, no member. The scene kept
     // carries it, so the export's scene and every scene set again from it are cut as this one.
-    const textTop = LOOK_ON && openClip !== undefined ? await readTop(openClip) : undefined;
+    const textTop = LOOK_ON && openClip !== undefined && !baked ? await readTop(openClip) : undefined;
     const text = textTop === undefined ? {} : { textTop };
-    const kept = atCatalog({ transcript: p.transcript, plan: p.plan, edit: p.edit, timeMap: p.timeMap, ...applied, ...framed, ...text });
+    const kept = atCatalog({ transcript: p.transcript, plan: p.plan, edit: await giveCutouts(drawnIn(state, p.edit)), timeMap: p.timeMap, ...applied, ...framed, ...text });
     await giveLogo(state.session, p.edit);
     report = state.session.set_scene({ ...kept, profile });
     scene = kept;
@@ -339,6 +380,7 @@ async function setScene(p: {
     if (state.session.needs_fill()) {
       await state.source.whileSessionHeld(() => state.session.ready_fill());
     }
+    settleBehind(state.session, () => worker.dropBehind?.(profile));
     // V6.3 (D-514): the joins of the scene just set, for the decoder that starts before each.
     state.joins = joinsOf(state.session);
   } catch (thrown) {
@@ -357,6 +399,7 @@ async function attachPreview(p: { canvas: OffscreenCanvas }): Promise<void> {
   const state = opened();
   const size = previewProfile(state);
   await state.source.whileSessionHeld(() => state.session.attach_canvas(p.canvas, size.width, size.height));
+  settleBehind(state.session, fallsInPreview(worker));
   previewCanvas = p.canvas;
   await drawStill(worker);
 }
@@ -372,6 +415,8 @@ function closeSession(): void {
   previewCanvas = undefined;
   previewForget();
   forgetLogo();
+  forgetCutouts();
+  freeOriginals();
   if (state === undefined) {
     return;
   }
@@ -505,6 +550,12 @@ export const worker: WorkerState = {
   staged,
   exportProfile: (entitlementToken) =>
     opened().api.exportProfileFromToken(entitlementToken, ENTITLEMENT_PUBLIC_KEYS, now()),
+  dropBehind: (profile) => {
+    if (scene !== undefined) {
+      scene = { ...scene, edit: withoutBehind(scene.edit) };
+      opened().session.set_scene({ ...scene, profile });
+    }
+  },
 };
 
 /**
@@ -599,6 +650,13 @@ const handlers: Handlers<RenderWorkerApi> = {
   speechSignals,
   musicOf,
   soundCues: () => soundCues(worker),
+  titleState: ({ devRefuse }: { devRefuse?: boolean }) => {
+    if (DEV_FAULTS && devRefuse === true) {
+      refuseBehind();
+    }
+    return Promise.resolve(open === undefined ? "not_asked" : titleStateOf(open.session));
+  },
+  titleStill: (p: Parameters<typeof titleStill>[0]) => titleStill(p, worker),
   // V6.8 (P393, plan §6.3): the B-rolls of the open short, for the page.
   brollRoom: (p: Parameters<typeof brollRoom>[0]) => brollRoom(p, worker),
   brollReport: () => brollReport(worker),

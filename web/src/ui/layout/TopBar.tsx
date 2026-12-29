@@ -13,6 +13,7 @@ import { useNavigate } from "react-router";
 import { FEATURES } from "../../config/features";
 import { messages } from "../../copy/messages";
 import { shortsCopy } from "../../copy/shorts";
+import { useBackgroundStore } from "../../state/background-store";
 import { type BlockerCode, forImport } from "../../state/blockers";
 import { programLength, useClipStore } from "../../state/clip-store";
 import { useExportStore } from "../../state/export-store";
@@ -35,6 +36,10 @@ import type { StageView } from "./Stage";
 
 /** Why the clip cannot be let go now. While an export runs, the words of §17.2. */
 function waitText(code: BlockerCode): string | undefined {
+  // V6.11 (P585, D-1179): the same words while a new background is made.
+  if (useBackgroundStore.getState().bake !== null) {
+    return messages.editor.availableAfterExport;
+  }
   if (code === "B_EXPORT_IN_PROGRESS") {
     return messages.editor.availableAfterExport;
   }
@@ -46,6 +51,7 @@ function waitText(code: BlockerCode): string | undefined {
 function StartOver() {
   // Read so that the button is drawn again when an export starts and when it ends.
   useExportStore((state) => state.status);
+  useBackgroundStore((state) => state.bake !== null);
   const blocker = forImport();
   const reason = blocker === null ? undefined : waitText(blocker);
   return (
@@ -69,6 +75,7 @@ function StartOver() {
  */
 function BackToShorts({ longPath }: { longPath: string }) {
   const navigate = useNavigate();
+  useBackgroundStore((state) => state.bake !== null);
   const blocker = forImport();
   const reason = blocker === null ? undefined : waitText(blocker);
   return (

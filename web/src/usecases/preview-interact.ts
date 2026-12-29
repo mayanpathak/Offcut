@@ -6,6 +6,7 @@
 // once (D-142, Appendix A).
 
 import { cropMoves, useClipStore } from "../state/clip-store";
+import { showsNewRoom } from "../state/background-store";
 import { usePreviewStore } from "../state/preview-store";
 import { useUiStore } from "../state/ui-store";
 import { pool, WorkerCallError } from "../workers/pool";
@@ -164,6 +165,10 @@ export function dragOf(hit: Hit): "captions" | "video" | null {
 
 /** Whether the clip's video can be dragged sideways: a frame wider than 9:16 (D-142). */
 export function videoMoves(): boolean {
+  // V6.11 (P587, D-1208): in a new room the crop would change unseen.
+  if (showsNewRoom()) {
+    return false;
+  }
   const { clipInfo } = useClipStore.getState();
   return clipInfo !== undefined && cropMoves(clipInfo);
 }
@@ -177,6 +182,10 @@ export function videoMoves(): boolean {
 export function dragVideo(fromX: number, x: number): VideoGuide | null {
   const { clipInfo, edit } = useClipStore.getState();
   if (clipInfo === undefined || !cropMoves(clipInfo)) {
+    return null;
+  }
+  // V6.11 (P587, D-1208).
+  if (showsNewRoom()) {
     return null;
   }
   const width = (clipInfo.display_height * 9) / 16 / clipInfo.display_width;

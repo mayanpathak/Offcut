@@ -331,6 +331,7 @@ Inside a clip's recording, Offcut does **not**: remove whole sentences or retake
 
 ### 9.5 Feature table
 
+
 > **As built (V6.10, P564).** The brand kit's row below says what was built. Creator memory comes after launch; the back-catalogue queue is cut (the founder, 2026-12-26).
 
 | Feature | Priority | Why / journey link (§10) / promotion rule |
@@ -367,7 +368,7 @@ Inside a clip's recording, Offcut does **not**: remove whole sentences or retake
 | **Brand kit:** two colours, one of five fonts of Offcut's own, and a small logo in a top corner, on every caption style, card and title; a colour that is too dark is made lighter and both are shown; "Use my brand" off for one short; one brand per account, kept in this browser. Free sets it and sees it, Creator exports it | P0 (V6.10). **Built (2026-12-26), behind the flag `brand_kit`** | §12.14. The founder's answers of 2026-12-26 |
 | **Creator memory** | **After launch (the founder, 2026-12-26)** *(was: P0 (V6.10))* | §12.14 |
 | **Back-catalogue queue** | **Cut (the founder, 2026-12-26): not built** *(was: P0 (V6.10), Creator)* | §12.13 |
-| **Person mask:** text behind the speaker, background change, each gated on quality | P0 (V6.11), gated | §12.15. Founder decision 2026-11-02: both, at launch, if TE-25 passes; either can stay off |
+| **A new background, and the opening title behind the head:** a clean room behind the person, from two ready ones or their own picture; the title stands behind the head where it stays readable. Free sees one still picture, Creator exports | P0 (V6.11). **Built (2026-12-29), behind the flags `new_background` and `words_behind`** | §12.15. The founder's answers AC-22 to AC-43, CP 1 to CP 3 |
 | **Quality pass** against the founder's benchmark (Submagic-made shorts and caption references, kept outside the public repository) | P0, after V6.11 (v1.4) | Founder, 2026-11-08: build every feature first, then inspect and improve against the benchmark (`buildplan.md` §8A.12) |
 | Safari/Firefox support | P1 | Promoted when E-8 shows > 25% of visitors blocked by browser |
 | Mobile browsers | P1 | Same trigger as above plus a viable WebGPU/WebCodecs path |
@@ -435,7 +436,7 @@ This list may be large; that is acceptable. It exists to make the P0 capabilitie
 | Multi-layer compositor, asset box | High | Decoder count, memory, golden upkeep | B-roll, joins, layouts | P0 (V6.8) |
 | Chat: ops, route, panel | Medium | Prompt upkeep; refusals | No timeline, ever | Cut from V6.9 (AB-31): not built *(was: P0 (V6.9))* |
 | Creator memory; queue | Medium | Long-running jobs, storage | Retention | Memory: after launch. Queue: cut *(was: P0 (V6.10))* |
-| Person mask | High | Model, flicker, licence | Demos that spread; gated (TE-25) | P0 (V6.11), gated |
+| Person cut-out, new room, title behind the head | High | Model, edges, speed on a weak computer | Demos that spread; 8 of 10 postable (TE-96, TE-97) | P0 (V6.11, built) |
 | Cloud transcription | High | Consent, security, cost, privacy-claim integrity | Everyone signed in | **Built** (cloud transcription release): the card before every drop, P-1 revised, Zero Data Retention, a global budget under the free tier |
 | Local LLM producer of the plan | Very high | Download size, device variance | Offline plan, no provider dependency | P2 |
 | Native desktop build | High | Second platform to ship and support | Power users | P2 |
@@ -650,6 +651,7 @@ A "What leaves your device" table, always visible:
 | What you type in chat, with that short's words (v1.3; **not built: chat was cut from V6.9, AB-31**) | **Yes, while "AI edit plan" is on:** per message. Same rules. Never used in analytics |
 | Labels and notes you type on your assets (v1.3, V6.8; as built: names only, no notes, and the row shows only while the AI's part is on, which is off) | **Yes, while "AI edit plan" is on:** in plan and chat requests, so it can place them. The assets themselves do not leave |
 | Your logo, colours and font (V6.10) | **Never.** They stay in this browser. Your logo is part of the videos you export |
+| Your picture for a new background, the cut-out of you, the finished video (V6.11) | **Never.** Made on your computer and kept in this browser. The text for ChatGPT is only copied; you take your photo there yourself |
 | Creator memory (v1.3; **not built: after launch, 2026-12-26**) | Would be: as numbers in AI requests. No text. Switch it off or reset it in settings |
 | Your email and plan status | Yes, to our servers |
 | Count of exports and of plan requests (no content) | Yes |
@@ -757,11 +759,15 @@ Drop many videos, up to 50 in a session. They run one after another on this comp
 
 Each edit teaches the next plan: which kinds of visual and short the creator keeps or removes, usual length, whether joined shorts survive, and preferred caption style. It is stored in this browser as counts, with no transcript text, and sent as numbers in AI requests. Settings shows it in plain words, with Reset and an off switch. It is the start of the moat (§7).
 
-### 12.15 Person mask (v1.3, V6.11, gated)
+### 12.15 A new background, and the title behind the head (V6.11, as built)
 
-**Text behind the speaker** on a hook, and **background change**, for shots with a steady camera and a visible person. A person mask is computed once per short when first used, stored locally, and needs an extra model download.
+**New background.** In the Style tab a person picks a wall: a warm shelf, a bright room, or their own picture. Offcut gives a text to copy for ChatGPT, which the person uses there themselves with a photo of their room; Offcut sends nothing to it. "Show me" loads the cut-out tool once (7 or 15 MB) and gives a still picture with three sliders. "Apply" makes the video on the person's computer; the page shows how long is left, and it can be cancelled. "Best edges" or "Faster": the person chooses. "Use my own room" is one press, and the recording is never touched. Two people or a head cut off by the picture's edge are refused with the reason; the rest is warned about.
 
-**The gate.** On 20 real shorts, a founder panel marks each postable or not; at least 16 of 20 must pass, per effect, along with a flicker measure and a time limit (TE-25). An effect that fails stays off at launch and the founder is asked. A short whose mask is low-confidence is not offered the effect, with the reason shown.
+**The title behind the head.** With a new background the opening title goes behind the person by itself; on their own room by a switch. It stays in front when too much of it would be hidden, and the page says why.
+
+**Who gets what.** Free sees one still picture of each. Creator exports them. When a plan ends, the videos show the own room again, and the new one comes back with the plan.
+
+**Honest words.** Nothing says that it looks real. One quiet line beside Export says that some platforms ask for a label. **The gate:** 8 of 10 postable by the founder for each (the title: 10 of 10 on 2026-12-29), and five strangers before the background goes live.
 
 ### 12.16 The finished look every short gets, and the Enhance panel (v1.5, the founder's decisions of 2026-11-09)
 

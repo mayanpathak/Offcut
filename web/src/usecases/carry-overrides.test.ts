@@ -12,6 +12,7 @@ import { carried } from "./carry-overrides";
 import type { AiBroll } from "./plan-broll";
 import { replacePlan } from "./review-update";
 import { toggleEvent } from "./toggle-event";
+import { toggleRulesHook } from "./toggle-rules-hook";
 import { redo, undo } from "./undo-redo";
 
 type Saved = { clipId: unknown; edit: EditState };
@@ -75,6 +76,8 @@ const plan = (...items: Item[]): EditPlan =>
 const HOOKED = { source: { kind: "rules" }, extras: { hook: "three cheap lunches" } } as unknown as Pick<EditPlan, "source" | "extras">;
 /** The rules' plan of `items`, whose title the scene adds (D-1109, rule 2). */
 const rules = (...items: Item[]): EditPlan => ({ ...plan(...items), ...HOOKED });
+/** A model's plan of `items` with a hook text: its scene adds a title when it kept none of the plan's own (D-1168). */
+const hooked = (...items: Item[]): EditPlan => ({ ...plan(...items), extras: HOOKED.extras });
 const eventId = (id: string) => id as unknown as EditPlan["items"][number]["id"];
 const keptOf = (of: EditPlan): EventId[] => of.items.map((i) => i.id);
 
@@ -179,6 +182,32 @@ describe("carried (D-1109)", () => {
     expect(switches(carried(edit({ "6": false }), before, after, [eventId("5")]))).toEqual({ "20": false });
   });
 
+  it("the title added to a model's plan: off stays off, on the new plan's own title and on the one its scene may add (D-1168)", () => {
+    const before = hooked(item("5", "emoji", 10, 14));
+    const kept = [eventId("5"), eventId("6")];
+    const bare = hooked(item("20", "emoji", 40, 41));
+    expect(switches(carried(edit({ "6": false }), before, bare, kept))).toEqual({ "21": false });
+    const titled = hooked(item("20", "emoji", 40, 41), item("30", "hook_title", 0, 3));
+    expect(switches(carried(edit({ "6": false }), before, titled, kept))).toEqual({ "30": false, "31": false });
+    expect(switches(carried(edit({ "6": false }), before, plan(item("20", "emoji", 40, 41)), kept))).toEqual({});
+  });
+
+  it("a title of the plan's own switched off: off on the title the next scene adds too", () => {
+    const before = hooked(item("5", "hook_title", 0, 3));
+    expect(switches(carried(edit({ "5": false }), before, hooked(item("9", "emoji", 1, 2)), keptOf(before)))).toEqual({ "10": false });
+    const rulesBefore = rules(item("5", "number_reveal", 10, 14));
+    expect(switches(carried(edit({ "6": false }), rulesBefore, hooked(item("9", "emoji", 1, 2)), keptOf(rulesBefore)))).toEqual({ "10": false });
+  });
+
+  it("two switches of one title: the one that is shown counts", () => {
+    const before = hooked(item("5", "hook_title", 0, 3));
+    const after = hooked(item("9", "hook_title", 0, 3));
+    // The plan's own was dropped, the added one ("6") is shown and was put on again.
+    expect(switches(carried(edit({ "5": false, "6": true }), before, after, [eventId("6")]))).toEqual({ "9": true, "10": true });
+    // The plan's own is shown: the added one's old switch says nothing.
+    expect(switches(carried(edit({ "5": true, "6": false }), before, after, [eventId("5")]))).toEqual({ "9": true, "10": true });
+  });
+
   it("an id of no visual before is dropped; nothing else of the edit is touched; no change is the same edit", () => {
     const more = { word_edits: { 1: "pears" }, cut_restores: ["k"], part_removals: [2], broll: [broll("x")] };
     const from = edit({ "5": false, "77": false }, more);
@@ -198,6 +227,25 @@ describe("a new plan in the editor (D-1109)", () => {
     expect(switches(m.scenes.at(-1)?.edit)).toEqual({ "8": false });
     expect(m.saved.map((s) => [s.clipId, switches(s.edit)])).toEqual([[CLIP, { "8": false }]]);
     expect(clip()).toMatchObject({ status: "ready", plan: NEW });
+  });
+
+  it.each([
+    ["with a title of its own", hooked(item("20", "emoji", 40, 41), item("30", "hook_title", 0, 3)), "30"],
+    ["with none", hooked(item("20", "emoji", 40, 41)), "21"],
+  ])("the added title switched off, then Regenerate to a plan %s: still off (D-1168)", async (_, after, title) => {
+    const before = hooked(item("5", "emoji", 10, 14));
+    ready(before, edit({}));
+    // The scene names what it shows, the title it added too.
+    m.scene = () => Promise.resolve({ dropped: [], chunks: [], kept: [eventId("5"), eventId("6")] });
+    clipStore.useClipStore.setState({ planKept: [eventId("5"), eventId("6")] });
+    await toggleRulesHook(false, true);
+    expect(switches(clip().edit)).toEqual({ "6": false });
+    m.scene = () => Promise.resolve({ dropped: [], chunks: [], kept: [eventId("20"), eventId(title)] });
+    expect(await replacePlan(after)).toBe(true);
+    expect(clip().edit.event_overrides[eventId(title)]).toBe(false);
+    expect(m.scenes.at(-1)?.edit.event_overrides[eventId(title)]).toBe(false);
+    await undo();
+    expect(switches(clip().edit)).toEqual({});
   });
 
   it("with the flag off: the switch stays on the number it had, as before", async () => {

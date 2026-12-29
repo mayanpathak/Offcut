@@ -61,3 +61,24 @@ describe("the export cache's key and the brand", () => {
     expect(await cacheKey({ ...BASE, profileKind: "free" })).toBe("58189c698cc7f9aac48c7ac49ab09842da857e27a4030d167df1dedd947cb07f");
   });
 });
+
+// V6.11 (P578b, D-1176, D-1177): the new background, by its id, in the edit the key holds.
+describe("the export cache's key and the background", () => {
+  const over = (kind: string, more: object = {}): CacheInputs => ({ ...BASE, profileKind: kind, edit: { ...BASE.edit, ...more } }) as unknown as CacheInputs;
+  const one = { background: { id: "00112233445566ff" } };
+  const two = { background: { id: "ffeeddccbbaa0099" } };
+
+  it("on Creator each background is another key; on Free every one is the key of none, with a brand or without", async () => {
+    const edits = [{}, one, two, { ...one, brand: { main: "#6989d0" } }];
+    const creator = await Promise.all(edits.map((more) => cacheKey(over("creator", more))));
+    const free = await Promise.all(edits.map((more) => cacheKey(over("free", more))));
+    expect(new Set(creator).size).toBe(4);
+    expect(new Set(free)).toEqual(new Set([await cacheKey({ ...BASE, profileKind: "free" })]));
+  });
+
+  it("the edit that was handed in keeps what it had", async () => {
+    const inputs = over("free", one);
+    await cacheKey(inputs);
+    expect(inputs.edit).toMatchObject(one);
+  });
+});

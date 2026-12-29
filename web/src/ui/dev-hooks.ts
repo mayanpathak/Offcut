@@ -42,6 +42,8 @@ import { newSourceId } from "../usecases/import-source";
 import { frameList, setGlass, startAsCatalog2 } from "../usecases/dev-faults";
 // V6.10 (P539): the brand, before its form.
 import { brand, brandLogo } from "../usecases/dev-faults";
+// V6.11 (P569): the cutout tool, before any screen of the background.
+import { bakeRoom, cutOnce, cutRoom, holdPart, letPart, roomNow, roomShown, setPlan, sweepRoom, titleRoom, titleState, titleStill } from "../usecases/dev-faults";
 // V6.6b (P315, D-686): the end hold, before the end card's kind.
 import { holdEnd } from "../usecases/dev-faults";
 // V6.7 (P342, D-726): the open clip's sound, until B4's defaults.
@@ -164,6 +166,28 @@ export type DevHooks = {
   brand(kit: Parameters<typeof brand>[0]): Promise<void>;
   /** V6.10 (P542): a logo's PNG put on the device; its hash and size, for `brand`. */
   brandLogo: typeof brandLogo;
+  /** V6.11 (P569): one picture through the cutout tool, or why not. */
+  cutOnce: typeof cutOnce;
+  /** V6.11 (P573): the cut of a whole short, alone. */
+  cutRoom: typeof cutRoom;
+  /** V6.11 (P576, P577): a new background for a clip or a short, its record written. */
+  bakeRoom: typeof bakeRoom;
+  /** V6.11 (P597): the title's cutouts on the own room. */
+  titleRoom: typeof titleRoom;
+  /** V6.11 (P600c): where the open short's title stands. */
+  titleState: typeof titleState;
+  /** V6.11 (P600b): one still with the title behind, from the record's cutouts. */
+  titleStill: typeof titleStill;
+  /** V6.11 (P585): a file of the short held as another tab would. */
+  holdPart: typeof holdPart;
+  letPart: typeof letPart;
+  /** V6.11 (P577): what its record holds; the sweep of its folder. */
+  roomNow: typeof roomNow;
+  sweepRoom: typeof sweepRoom;
+  /** V6.11 (P578): what the open clip shows. */
+  roomShown: typeof roomShown;
+  /** V6.11 (P578b): this device's token. */
+  setPlan: typeof setPlan;
   /** V6.6b (P315, D-686): every map built from now on ends in the end card's hold, its program in silence. */
   holdEnd(): Promise<void>;
   /** V6.7 (P342, D-726): the open clip's sound (an explicit library track), as one review change; refused without the `music` flag. */
@@ -327,6 +351,18 @@ export function installDevHooks(): void {
     setGlass,
     brand,
     brandLogo,
+    cutOnce,
+    cutRoom,
+    bakeRoom,
+    titleRoom,
+    titleState,
+    titleStill,
+    holdPart,
+    letPart,
+    roomNow,
+    sweepRoom,
+    roomShown,
+    setPlan,
     holdEnd,
     setSound,
     soundCues: soundCuesNow,

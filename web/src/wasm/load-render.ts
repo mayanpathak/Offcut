@@ -188,6 +188,9 @@ export type RenderSession = Omit<
   | "broll_room"
   | "broll_report"
   | "render_broll"
+  | "title_behind"
+  | "is_behind_at"
+  | "render_behind"
 > & {
   /**
    * V6.3 (§12.3, INV-27, P230): the file the frame of recording time `tMs`
@@ -240,7 +243,16 @@ export type RenderSession = Omit<
   set_logo(sha16: string, png: Uint8Array): void;
   /** V6.10 (P541, D-1127): whether the scene asks for a logo that is not here or cannot be read. */
   logo_missing(): boolean;
+  /** V6.11 (P600, D-1200): where the opening title of the scene stands, or why it is not behind the person. */
+  title_behind(): TitlePlace;
+  /** V6.11 (P600): whether `tOut` shows the title behind the person. */
+  is_behind_at(tOut: OutMs): boolean;
+  /** V6.11 (P600): `render_frame` with the title hidden where `cutout`, `w` by `h`, one byte a pixel, upright, says "person". */
+  render_behind(frame: VideoFrame, cutout: Uint8Array, w: number, h: number, tOut: OutMs): void;
 };
+
+/** V6.11 (P600): `not_asked`: the edit has no cutouts, or the scene has no title. */
+export type TitlePlace = "behind" | "too_close" | "no_reach" | "other_shot" | "other_seconds" | "in_the_way" | "not_asked";
 
 /** V6.8 (P390): a B-roll at one instant; `at` is its file's own time, 0 for a picture. */
 export type ShownBroll = { id: string; asset: AssetRef; at: DurMs; span: OutSpan };

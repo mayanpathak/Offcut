@@ -49,6 +49,8 @@ import type { FaceBox, FrameKey } from "../gen/domain";
 import type { StyleId } from "../gen/domain";
 // V6.6b (QT30): the codec an unconvertible file is named by.
 import type { VideoCodec } from "../gen/domain";
+import type { Baked, Owed } from "./render/baked";
+import type { DrawnBehind, TitleState } from "./render/with-matte";
 
 export type { FailureStage } from "../gen/domain";
 export type { Asked, AskedCheck, AskedRequest, AskedRequestInput, AskedValidateInput, LeftOut } from "./protocol-control";
@@ -369,7 +371,8 @@ export interface RenderWorkerApi {
    * `SourceMedia` (files that do not hold every part fail `E_INTERNAL`
    * `PartFiles`); without it, the clip's own file, as before.
    */
-  openSession(p: { clipId: ClipId; clipInfo: ClipInfo; short?: ShortMedia }): Promise<void>;
+  // V6.11 (D-1174): with `baked`, its media in place of the recording's; `owed`: why the own room is drawn instead.
+  openSession(p: { clipId: ClipId; clipInfo: ClipInfo; short?: ShortMedia; baked?: Baked; owed?: Owed }): Promise<void>;
   /** With `wordEdits`, the events of the transcript as edited (a replace-all, D-175). */
   detect(p: { transcript: Transcript; prosody: Prosody; wordEdits?: Record<number, string> }): Promise<DetectedEvent[]>;
   redetectSentence(p: { sentence: SentenceIdx; wordEdits: Record<number, string> }): Promise<DetectedEvent[]>;
@@ -411,6 +414,10 @@ export interface RenderWorkerApi {
    * is for a paused preview (D-183).
    */
   hitTest(p: { at: OutMs; x: number; y: number }): Promise<Hit>;
+  /** V6.11 (P600c, §6.8): asked after a scene: whether its title stands behind the person, or why not; "not_asked" without a short. `devRefuse`: a development build only. */
+  titleState(p: { devRefuse?: boolean }): Promise<TitleState>;
+  /** V6.11 (P600b): one still of `atMs`, 360 x 640, with the title behind the person of `behind`, or why it cannot stand there. Paused; the preview is as it was after it. */
+  titleStill(p: { atMs: number; behind: DrawnBehind }): Promise<ImageBitmap | Exclude<TitleState, "behind">>;
   /**
    * Three frames of `at` in Clean, Bold and Mono with the current edits, at
    * `width` x `height`; transferred (D-186). While paused only; the preview
@@ -681,7 +688,7 @@ export type StageTiming = { stage: PipelineStage; durationMs: DurMs };
 export type AudioAccept = { opus: boolean };
 
 /** V6.8 (P392, plan §6.4): what an export's answer holds besides when B-rolls gave way to the speaker: how many. */
-export type ExportedBrolls = { brollsMissing?: number; logoMissing?: true };
+export type ExportedBrolls = { brollsMissing?: number; logoMissing?: true; roomMissing?: true; titleInFront?: true };
 /** V6.8 (P393, plan §8): why a B-roll is not shown. */
 export type BrollRefusal = "too_short" | "too_early" | "over_visual" | "at_join" | "too_many" | "not_played";
 export type BrollRoom = { span: OutSpan } | { refused: BrollRefusal };

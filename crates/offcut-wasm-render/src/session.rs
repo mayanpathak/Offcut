@@ -219,6 +219,8 @@ pub struct RenderSession {
     pub(crate) layers: SceneLayers,
     /// V6.10 (D-1117, `brand_api.rs`): the person's logo: its file, and its places in the scene.
     pub(crate) logo: crate::brand_api::HeldLogo,
+    /// V6.11 (D-1200, `behind_api.rs`): whether the opening title stands behind the person.
+    pub(crate) behind: crate::behind_api::HeldBehind,
 }
 
 impl RenderSession {
@@ -258,6 +260,7 @@ impl RenderSession {
             text_top: None,
             layers: SceneLayers::none(),
             logo: Default::default(),
+            behind: Default::default(),
         })
     }
 }
@@ -334,6 +337,10 @@ impl RenderSession {
     /// fill's passes were not asked for yet. False for every clip without
     /// such a shot, which then starts as before V6.5.
     pub fn needs_fill(&self) -> bool {
+        // V6.11 (P600, B-11): the pass that hides letters, before the frosted scenes' early answer.
+        if self.behind.is_owed(self.renderer.as_ref()) {
+            return true;
+        }
         // V6.6b (P322, D-683): a scene with a masked video needs the mask's pass and the blur's.
         if self.masked
             && self
@@ -357,6 +364,8 @@ impl RenderSession {
     /// holding the session meanwhile. A frame drawn before it has the plain
     /// fill.
     pub async fn ready_fill(&mut self) {
+        // V6.11 (P600, B2-3): the pass that hides letters, before the frosted scenes return.
+        self.behind.ready(self.renderer.as_mut()).await;
         // V6.6b (P322, D-683): the mask's pass, and the blur's for the fill behind it.
         if self.masked
             && let Some(renderer) = self.renderer.as_mut()

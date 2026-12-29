@@ -18,6 +18,11 @@ import { type Cancelled, pool, WorkerCallError, whenFree, whenReleased } from ".
 import type { ClockSync, PreviewStats, ShortMedia } from "../workers/protocol";
 // V6.6b (D-673): the edit as this build draws it.
 import { drawnEdit } from "./look-defaults";
+// V6.11 (P578): what the session opens; a finished picture that cannot be decoded.
+import { undecoded } from "../state/background-store";
+// V6.11 (P585): a preview waits until a new background is made and its short is open again.
+import { bakeOver, useBackgroundStore } from "../state/background-store";
+import { type OpenedAs, openDrawn } from "./opened-as";
 
 /** How often the worker is told the audio's time (TS §20.2). */
 const CLOCK_SYNC_INTERVAL_MS = 250;
@@ -88,6 +93,7 @@ function stored(error: unknown): void {
   if (!(error instanceof WorkerCallError)) {
     throw error;
   }
+  undecoded(error.failure);
   if (useClipStore.getState().failure === undefined) {
     noteFailure(error.failure);
   }
@@ -139,6 +145,10 @@ function audioContext(): AudioContext {
  */
 export async function attach(canvas: HTMLCanvasElement, prog48: Float32Array): Promise<void> {
   watchCrash();
+  // V6.11 (P585, 4H-7): a detach ends the lock, so a player that appears while a new background is made waits.
+  if (useBackgroundStore.getState().bake !== null) {
+    await bakeOver();
+  }
   await detach();
   // A buffer needs no context: none is made before the first play.
   const buffer = new AudioBuffer({ numberOfChannels: 1, length: prog48.length, sampleRate: AUDIO_RATE });
@@ -446,6 +456,42 @@ function answered<T>(result: T | Cancelled): T {
 let reloading: Promise<void> | undefined;
 
 /**
+ * V6.11 (P585, §6.9): how the short is there again after a new background was made, or was not. `held`: another tab has
+ * its files. `another`: the page has gone on to something else, and nothing was done to it.
+ */
+export type Opened = "open" | "failed" | "held" | "another";
+
+/** The swap that runs, and how it stands: `reload`'s lines for it act only then. */
+let swapping: { clipId: ClipId; opened: Opened } | undefined;
+
+/** The page has left the swap's clip: what it still has open must not stand in the next one's way. */
+function isLeft(): boolean {
+  if (swapping === undefined) {
+    return false;
+  }
+  const { clipId, status: clip } = useClipStore.getState();
+  if (clipId !== swapping.clipId || clip !== "ready") {
+    swapping.opened = "another";
+  }
+  return swapping.opened === "another";
+}
+
+/**
+ * The lock of an export, kept also where something lets go of the preview meanwhile (a player that goes, a reload),
+ * until the answer is called.
+ */
+export function keepLocked(): () => void {
+  if (status() !== "locked") {
+    previewStore.lock();
+  }
+  return previewStore.usePreviewStore.subscribe((now) => {
+    if (now.status === "detached") {
+      previewStore.lock();
+    }
+  });
+}
+
+/**
  * The reload fix (X-7): the media of the short on screen, from its record, as
  * `open-short.ts` reads it. A short has no file of its own to open instead,
  * so a record that is gone is a failure.
@@ -467,23 +513,42 @@ async function reload(): Promise<void> {
   if (transcript === undefined || prosody === undefined || plan === undefined || timeMap === undefined) {
     return;
   }
+  // V6.11 (D-1212): a change's failure too, which is not stored here: this opening must lead out of a damaged file.
+  undecoded(clip.failure);
   await detach();
+  if (isLeft()) {
+    return;
+  }
   // A fresh worker: a crashed one is gone already, and a lost graphics device is not used again.
   pool.restartWorker("render");
   try {
     const media = clip.short === true ? { short: await shortMedia(clipId) } : {};
     // The worker before may still hold the clip's file a moment (D-152).
-    answered(await whenReleased(() => pool.render.openSession({ clipId, clipInfo, ...media })));
+    // V6.11 (P578, D-1174): a new background's finished files, when the clip has one.
+    const open = (as: OpenedAs) => whenReleased(() => pool.render.openSession({ clipId, clipInfo, ...media, ...as }));
+    answered(await (FEATURES.new_background || FEATURES.words_behind ? openDrawn(clipId, clipInfo, open, true) : open({})));
+    if (isLeft()) {
+      return;
+    }
     // The worker keeps what the events were found in, for the next word edit (D-146).
     answered(await pool.render.detect({ transcript, prosody, wordEdits: edit.word_edits }));
     // The reload fix (X-7): the cuts of the map, as `undoFailedChange` gives them: the worker refuses a cut map without them.
     const applied = cuts === undefined ? {} : { appliedCuts: [...cuts.applied] };
     // V6.5 (D-641): the fresh worker's scene is framed as the one before it.
     const report = answered(await pool.render.setScene({ transcript, plan, edit: drawnEdit(edit), timeMap, profile: "preview", ...applied, ...sceneFrame() }));
+    if (isLeft()) {
+      return;
+    }
     setChunks(report.chunks);
     // V6.2 (P211a, D-504): the items the list shows.
     setPlanKept(report.kept);
   } catch (error) {
+    if (isLeft()) {
+      return;
+    }
+    if (swapping !== undefined && error instanceof WorkerCallError && error.failure.detail === "NoModificationAllowedError") {
+      swapping.opened = "held";
+    }
     // The reload's own failure is the one to show now.
     clearFailure();
     stored(error);
@@ -492,6 +557,9 @@ async function reload(): Promise<void> {
   clearFailure();
   // The player draws a new canvas and hands it over, as it does when it first appears.
   previewStore.newCanvas();
+  if (swapping !== undefined) {
+    swapping.opened = "open";
+  }
 }
 
 /**
@@ -503,10 +571,47 @@ async function reload(): Promise<void> {
  * where the page shows it, as any failure of the preview is.
  */
 export function reloadPreview(): Promise<void> {
+  // V6.11 (P585, B3-3): it would end the lock and the worker under a new background that is being made.
+  if (useBackgroundStore.getState().bake !== null) {
+    return Promise.resolve();
+  }
   reloading ??= reload().finally(() => {
     reloading = undefined;
   });
   return reloading;
+}
+
+/**
+ * V6.11 (P585, D-1173): the short opened again after a new background was made, cancelled or failed: that is the swap
+ * itself. As `reloadPreview`, after one that runs, with the lock of an export on until the new session has its scene or
+ * the opening has failed; then today's failure card shows. Its caller has waited for the last change (`settled`).
+ */
+export async function swapSession(): Promise<Opened> {
+  const letGo = keepLocked();
+  try {
+    await reloading;
+    const { clipId, status: clip } = useClipStore.getState();
+    if (clipId === undefined || clip !== "ready") {
+      return "failed";
+    }
+    const mine = { clipId, opened: "failed" as Opened };
+    swapping = mine;
+    reloading = reload().finally(() => {
+      reloading = undefined;
+    });
+    await reloading;
+    if (mine.opened === "another") {
+      // The worker may have opened the clip that was left.
+      await whenFree(() => pool.render.closeSession()).catch(() => undefined);
+    }
+    return mine.opened;
+  } finally {
+    swapping = undefined;
+    letGo();
+    if (status() === "locked") {
+      unlockAfterExport();
+    }
+  }
 }
 
 /** V6.7 (D-758): the cross-fade of a live swap, old buffer out and new in, in seconds. */

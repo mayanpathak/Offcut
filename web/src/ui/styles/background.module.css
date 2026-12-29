@@ -1,0 +1,389 @@
+/* V6.11 (P584): the section "Background" of the Style tab. Every colour, size,
+   space, radius and duration is a token of tokens.css. One column at the
+   panel's width and on a phone. */
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  min-width: 0;
+  padding-top: var(--sp-4);
+  border-top: 1px solid var(--border);
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2);
+}
+
+.title {
+  margin: 0;
+  color: var(--text);
+  font-size: var(--fs-16);
+  font-weight: var(--fw-600);
+  line-height: var(--lh-tight);
+}
+
+.plan {
+  flex: none;
+  padding: 2px var(--sp-2);
+  border: 1px solid var(--border);
+  border-radius: var(--r-control);
+  color: var(--text-2);
+  font-size: var(--fs-12);
+  font-weight: var(--fw-500);
+}
+
+.hint,
+.problem {
+  margin: 0;
+  color: var(--text-2);
+  font-size: var(--fs-13);
+  line-height: var(--lh-body);
+  overflow-wrap: anywhere;
+}
+
+.problem {
+  color: var(--danger);
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* --- The walls ------------------------------------------------------------ */
+
+.walls {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  min-width: 0;
+}
+
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--sp-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tiles li {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 0;
+}
+
+.tile {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text-2);
+  font: inherit;
+  font-size: var(--fs-12);
+  text-align: center;
+  cursor: pointer;
+}
+
+.tile img {
+  width: 100%;
+  aspect-ratio: 9 / 16;
+  border: 1px solid var(--border);
+  border-radius: var(--r-control);
+  background: var(--surface-2);
+  object-fit: cover;
+}
+
+.tile[aria-pressed="true"] {
+  color: var(--text);
+}
+
+.tile[aria-pressed="true"] img {
+  border-color: var(--brand);
+  outline: 1px solid var(--brand);
+}
+
+.tile:focus-visible {
+  outline: none;
+}
+
+.tile:focus-visible img {
+  box-shadow: var(--focus);
+}
+
+.tile:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.textButton {
+  align-self: center;
+  padding: var(--sp-1) var(--sp-2);
+  border: 0;
+  border-radius: var(--r-control);
+  background: transparent;
+  color: var(--text-2);
+  font: inherit;
+  font-size: var(--fs-13);
+  cursor: pointer;
+}
+
+.textButton:hover:not(:disabled) {
+  color: var(--text);
+}
+
+.textButton:focus-visible {
+  outline: none;
+  box-shadow: var(--focus);
+}
+
+.textButton:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* --- The empty room ------------------------------------------------------- */
+
+.room {
+  color: var(--text-2);
+  font-size: var(--fs-13);
+  line-height: var(--lh-body);
+}
+
+/* --- The two cutters ------------------------------------------------------ */
+
+.ways {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+}
+
+.way {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--sp-2);
+  color: var(--text);
+  font-size: var(--fs-13);
+  line-height: var(--lh-body);
+  cursor: pointer;
+}
+
+.way:has(input:disabled) {
+  color: var(--text-2);
+  cursor: default;
+}
+
+.way input {
+  flex: none;
+  margin: 3px 0 0;
+  accent-color: var(--brand);
+}
+
+.wayNot {
+  display: block;
+}
+
+/* --- What may look weak --------------------------------------------------- */
+
+.notes {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+  margin: 0;
+  padding-left: var(--sp-4);
+  color: var(--text);
+  font-size: var(--fs-13);
+  line-height: var(--lh-body);
+}
+
+.notes li::marker {
+  color: var(--warn);
+}
+
+.more {
+  margin-top: var(--sp-1);
+  font-size: var(--fs-13);
+}
+
+.more summary,
+.room summary {
+  border-radius: var(--r-control);
+  color: var(--text);
+  cursor: pointer;
+}
+
+.more summary:focus-visible,
+.room summary:focus-visible {
+  outline: none;
+  box-shadow: var(--focus);
+}
+
+.steps {
+  margin: var(--sp-2) 0;
+  padding-left: var(--sp-5);
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+  margin-bottom: var(--sp-2);
+}
+
+.byHand {
+  width: 100%;
+  margin-bottom: var(--sp-2);
+  padding: var(--sp-2);
+  border: 1px solid var(--border);
+  border-radius: var(--r-control);
+  background: var(--bg);
+  color: var(--text);
+  font: inherit;
+  resize: vertical;
+}
+
+/* --- The still, and the three sliders -------------------------------------- */
+
+.still {
+  display: block;
+  align-self: center;
+  /* So small that it is seen together with the sliders under it. */
+  width: 62%;
+  height: auto;
+  border-radius: var(--r-card);
+}
+
+.sliders,
+.slider {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+}
+
+.slider {
+  gap: var(--sp-1);
+}
+
+.name {
+  color: var(--text);
+  font-size: var(--fs-14);
+  font-weight: var(--fw-500);
+}
+
+.done {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+}
+
+/* --- While it is made: over the player, whatever tab is open ---------------- */
+
+.run {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  overflow: hidden;
+  border-radius: inherit;
+  background: var(--bg);
+}
+
+.runStill {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.runCard {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  margin: var(--sp-3);
+  padding: var(--sp-3);
+  border: 1px solid var(--border);
+  border-radius: var(--r-card);
+  background: color-mix(in srgb, var(--bg) 88%, transparent);
+}
+
+.runWords {
+  margin: 0;
+  color: var(--text);
+  font-size: var(--fs-14);
+  font-weight: var(--fw-500);
+  line-height: var(--lh-body);
+}
+
+.runBar {
+  height: var(--sp-1);
+  overflow: hidden;
+  border-radius: var(--sp-1);
+  background: var(--border);
+}
+
+/* Its width is set through --progress, as the other bars' (no style attribute). */
+.runDone {
+  width: var(--progress, 0%);
+  height: 100%;
+  background: var(--brand);
+}
+
+/* Beside Export (P590): two short lines in the top bar. In a smaller window the bar has no room for them (P592: they
+   were squeezed into a column and cut off), so they stand in the free corner beside the preview. */
+.exportNote {
+  flex: none;
+  width: calc(var(--sp-7) * 5.7);
+  color: var(--text-2);
+  font-size: var(--fs-12);
+  line-height: var(--lh-tight);
+}
+
+@media (900px <= width < 1536px) {
+  .exportNote {
+    position: fixed;
+    top: calc(var(--topbar-h) + var(--sp-3));
+    right: calc(var(--panel-w) + var(--sp-3));
+    width: calc(var(--sp-7) * 3);
+    pointer-events: none;
+  }
+}
+
+@media (width < 1280px) {
+  .exportNote {
+    right: calc(var(--panel-w-sm) + var(--sp-3));
+  }
+}
+
+/* --- The title behind the person ------------------------------------------ */
+
+/* The switch brings its own width; the rest stands at its left, under its words. */
+.titleBehind {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  min-width: 0;
+}
+
+.titleBehind > button:not([role="switch"]) {
+  align-self: flex-start;
+}
+
+.titleBehind > .textButton {
+  padding-inline: 0;
+}

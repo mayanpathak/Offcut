@@ -30,6 +30,9 @@ import type { ExportStageTimes } from "../protocol";
 import type { PartDemuxer } from "../../wasm/load-render";
 import type { Join } from "./source-position";
 import type { SourceMediaReader } from "./video-source";
+// V6.11 (P578).
+import type { ExportedBrolls } from "../protocol";
+import type { Baked, Owed } from "./baked";
 import { CANCELLED, type JobContext, WorkerFailure } from "../rpc-worker";
 import { runExport } from "./export-loop";
 import { OpfsSink } from "./opfs-sink";
@@ -41,6 +44,8 @@ import type { AssetFeed } from "./asset-feed";
 import { forExport, missingBrolls } from "./with-assets";
 // V6.10 (P542, D-1117, D-1127): the person's logo.
 import { giveLogo, missingLogo } from "./brand-logo";
+// V6.11 (P600c, D-1202): the opening title behind the person.
+import { afterGivenAgain, giveAgain, matteInExport, settleBehind, titleBroke, titleInFront } from "./with-matte";
 
 export type Exported = { opfsPath: string; summary: ChangeSummary; stageTimings: StageTiming[] };
 
@@ -70,6 +75,9 @@ export type Session = {
   joins: Join[];
   /** V6.3 (P230): a short's other part files, open, by path; their handles are closed with the session. */
   parts: Map<string, { demuxer: PartDemuxer; handle: FileSystemSyncAccessHandle }>;
+  /** V6.11 (P578, D-1174): the new background that is open in place of the recording; or why the own room is, although one is on. */
+  baked?: Baked;
+  owed?: Owed;
 };
 
 /** What the scene was last built from, without its profile: the export switches to it and back. */
@@ -105,6 +113,8 @@ export type WorkerState = {
   feed?: AssetFeed;
   /** V6.8 (P391, plan §6.4): how many of the worker's calls have not ended; with `feed`. */
   running?(): number;
+  /** V6.11 (P600c, D-1202): the opening title in front from here on, in the scene that is kept and in the session at once, at `profile`. */
+  dropBehind?(profile: ExportProfile): void;
 };
 
 /** What one export has got to: read when it fails, and when it is tidied up after. */
@@ -114,6 +124,21 @@ type ExportRun = {
   switched: boolean;
   sink: OpfsSink | undefined;
 };
+
+/**
+ * V6.11 (P578b, D-1177, INV-34): the last guard of a new background, by the token that was just verified. A finished
+ * file is never drawn for anyone but a Creator; a Creator whose own room was opened because the plan had ended is not
+ * given that room without a word. Both are refused, and the page opens the short again.
+ */
+function roomOf({ baked, owed }: Session, kind: ExportProfile["kind"]): Pick<ExportedBrolls, "roomMissing"> {
+  if (baked !== undefined && kind !== "creator") {
+    throw new WorkerFailure("E_INTERNAL", "BackgroundOnFree");
+  }
+  if (owed === "plan" && kind === "creator") {
+    throw new WorkerFailure("E_INTERNAL", "BackgroundOwed");
+  }
+  return owed === "gone" ? { roomMissing: true } : {};
+}
 
 /**
  * Steps 1 to 6 and 8 of v2implementation §16.8: the profile from the token,
@@ -134,13 +159,21 @@ async function writeExport(
   }
   // The token is verified before anything is drawn or written (INV-9).
   const profile = w.exportProfile(p.entitlementToken);
+  const room = roomOf(state, profile.kind);
 
   // V6.10 (P542): the kit's logo, tried again when the preview could not read it.
   await giveLogo(session, scene.edit);
+  // V6.11 (P600c): and the title's cutouts.
+  const edit = await giveAgain(scene.edit);
   run.switched = true;
   session.set_scene({ ...scene, profile });
+  if (edit !== scene.edit) {
+    session.set_scene({ ...scene, edit, profile });
+  }
   const canvas = new OffscreenCanvas(profile.width, profile.height);
   await state.source.whileSessionHeld(() => session.attach_canvas(canvas, profile.width, profile.height));
+  const drop = (): void => w.dropBehind?.(profile);
+  settleBehind(session, drop);
 
   const temporary = paths.exportTmp(p.exportId);
   const final = paths.exportFinal(p.exportId);
@@ -151,9 +184,11 @@ async function writeExport(
   let encoded = started;
   // V6.8 (P392, D-838): the session and the source themselves, unless the scene has a B-roll that can be shown.
   const given = await forExport(session, state.source, w.feed, () => ctx.isCancelled());
+  // V6.11 (P600c, D-1202): the same two again, unless the title stands behind the person.
+  const shown = matteInExport(session, given, drop);
   const result = await runExport({
-    session: given.session,
-    source: given.source,
+    session: shown.session,
+    source: shown.source,
     profile,
     prog48: p.prog48,
     ...(p.right !== undefined && { right: p.right }),
@@ -182,6 +217,13 @@ async function writeExport(
   if (!w.closeFrames(state)) {
     throw new WorkerFailure("E_INTERNAL", "FrameLeak", "render_encode");
   }
+  // V6.11 (P603, D-1202): the title fell to the front between two pictures: all of them again, with it in front.
+  if (titleBroke()) {
+    await sink.abort();
+    run.sink = undefined;
+    run.stage = "render_encode";
+    return writeExport(p, ctx, run, w);
+  }
 
   await sink.close();
   await move(temporary, final);
@@ -199,6 +241,10 @@ async function writeExport(
     ...missing,
     // V6.10 (P542, D-1127): the kit's logo could not be drawn; absent otherwise.
     ...missingLogo(session),
+    // V6.11 (P578b, D-1177): the own room is in the file, because the new background could not be opened; absent otherwise.
+    ...room,
+    // V6.11 (P600c, D-1202): the title was to stand behind the person and could not; absent otherwise, and on Free.
+    ...(profile.kind === "free" ? {} : titleInFront()),
     stageTimings: [
       { stage: "render_encode", durationMs: Math.round(encoded - started) as DurMs },
       { stage: "mux", durationMs: Math.round(muxed - encoded) as DurMs },
@@ -212,6 +258,7 @@ async function writeExport(
  * are the preview's again, when a preview canvas was attached.
  */
 async function afterExport(run: ExportRun, w: WorkerState): Promise<void> {
+  afterGivenAgain();
   const state = w.open();
   if (state !== undefined) {
     w.closeFrames(state);

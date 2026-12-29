@@ -576,7 +576,7 @@ const noBrandCastExcept = ({ file, brand: minted, helper, constant }) => {
 
 export default defineConfig(
   // Generated and built files are not linted.
-  globalIgnores(["dist/", "src/gen/", "src/wasm/pkg/", "playwright-report/", "test-results/"]),
+  globalIgnores(["dist/", "src/gen/", "src/wasm/pkg/", "src/workers/bake/longpipe/", "playwright-report/", "test-results/"]),
 
   {
     files: [SRC],

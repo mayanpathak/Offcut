@@ -9,8 +9,7 @@ import * as editsRepo from "../persistence/edits-repo";
 import * as clipStore from "../state/clip-store";
 import * as history from "../state/history";
 import { usePreviewStore } from "../state/preview-store";
-import { addsRulesHook } from "../state/short-hook";
-import { rulesHookId } from "../workers/render/rules-hook-id";
+import { addedTitleId, modelTitleId } from "./toggle-rules-hook";
 
 /** The kinds a plan holds once: matched by the kind alone, wherever they stand. */
 const ONCE: ReadonlySet<EventKind> = new Set<EventKind>(["hook_title", "end_card"]);
@@ -33,17 +32,19 @@ function shared(a: WordRange, b: WordRange): number {
   return Math.max(0, Math.min(a.end, b.end) - Math.max(a.start, b.start));
 }
 
-/** The visuals of `before` that `edit` switches; the title the scene adds to a rules' plan is one, though no plan holds it. */
+/**
+ * The visuals of `before` that `edit` switches. The title the scene adds is one, though no plan
+ * holds it (D-1168); while it is shown, no title item of the plan's own is, so theirs say nothing.
+ */
 function switchedIn(edit: EditState, before: EditPlan, kept: readonly EventId[]): Switched[] {
   const has = (id: EventId): boolean => id in edit.event_overrides;
   const items: Switched[] = before.items.filter((item) => has(item.id)).map(({ id, kind, anchors }) => ({ id, kind, anchors }));
-  if (addsRulesHook(before, kept, true)) {
-    const id = rulesHookId(kept);
-    if (has(id) && !before.items.some((item) => item.id === id)) {
-      items.push({ id, kind: "hook_title", anchors: undefined });
-    }
+  const id = addedTitleId(before, kept, true);
+  if (id === undefined || before.items.some((item) => item.id === id)) {
+    return items;
   }
-  return items;
+  const others = items.filter((item) => item.kind !== "hook_title");
+  return has(id) ? [...others, { id, kind: "hook_title", anchors: undefined }] : others;
 }
 
 /** How well `item` is the visual `old` was: the words they share, any number for a kind that occurs once; 0: another one. */
@@ -57,13 +58,15 @@ function match(old: Switched, item: PlanItem): number {
 /**
  * D-1109's rule: `edit` with the switches of `before`'s visuals moved to
  * `after`'s. The same kind with the most shared words, each new item once; a
- * title or an end card by its kind alone. Every other switch is dropped.
+ * title or an end card by its kind alone, a title also to the one the scene
+ * may add (D-1168). Every other switch is dropped.
  * `kept`: what the scene kept of `before`, which the added title's id is
  * counted from. The same object when nothing changes.
  */
 export function carried(edit: EditState, before: EditPlan, after: EditPlan, kept: readonly EventId[]): EditState {
   const old = edit.event_overrides;
-  const pairs = switchedIn(edit, before, kept)
+  const switched = switchedIn(edit, before, kept);
+  const pairs = switched
     .flatMap((from) => after.items.map((to) => ({ from: from.id, to: to.id, words: match(from, to) })))
     .filter((pair) => pair.words > 0)
     .sort((a, b) => b.words - a.words);
@@ -75,6 +78,14 @@ export function carried(edit: EditState, before: EditPlan, after: EditPlan, kept
       next.set(to, on);
       moved.add(from);
     }
+  }
+  // D-1168: the title `after`'s scene adds when it keeps none of the plan's own. What it will keep is
+  // not known here, so a title's switch goes to this id too, a pair of its own.
+  const added = modelTitleId(after);
+  const title = switched.find((from) => from.kind === "hook_title");
+  const on = title === undefined ? undefined : old[title.id];
+  if (added !== undefined && on !== undefined) {
+    next.set(added, on);
   }
   const ids = Object.keys(old) as EventId[];
   if (ids.length === next.size && ids.every((id) => next.get(id) === old[id])) {

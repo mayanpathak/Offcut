@@ -71,6 +71,8 @@ import { source_bed_verdict, source_bed_window, source_bed_windows } from "./pkg
 // V6.7 (P352, D-761): your own file's body loudness.
 import { own_body_lufs } from "./pkg/core/offcut_core";
 import type { Align } from "../gen/domain";
+// V6.11 (P570, D-1172): a file of pictures only, and whether a recording is full range.
+import { avcc_full_range, PictureWriter } from "./pkg/core/offcut_core";
 import coreWasmUrl from "./pkg/core/offcut_core_bg.wasm?url";
 
 /** One compressed audio frame, with its place on the clip's timeline in microseconds. */
@@ -151,6 +153,19 @@ export type ConvertibleVideo = { kind: VideoCodec; codec: string; description: U
 export type PlannedFrame = { sample: number; pts_us: number; duration_us: number; key: boolean };
 /** V6.6b (QT29): the encoder's output for a plan, a frame at a time, in the plan's order. */
 export type CoreConvertedVideo = { push(data: Uint8Array, key: boolean): void; frames(): number; free(): void };
+
+/** V6.11 (P570): what a file of pictures says of itself. `avcc` is the encoder's `decoderConfig.description`. */
+export type PictureSpec = { width: number; height: number; avcc: Uint8Array; matrix: "bt709" | "bt601"; fullRange: boolean };
+/**
+ * V6.11 (P570, D-1172): a file of pictures being written, through a `PartSink`, in decode order, each
+ * with its own time and length (whole µs). It can be read only after `finish`; the first picture shown
+ * is at 0. `free()` at any time.
+ */
+export type CorePictureWriter = {
+  add(data: Uint8Array, ptsUs: number, dtsUs: number, durationUs: number, key: boolean): void;
+  finish(): { frames: number; duration_us: number; bytes: Bytes };
+  free(): void;
+};
 
 /**
  * What the module offers. A rejection is a value; a failure is thrown as the
@@ -257,6 +272,10 @@ export type CoreApi = {
   newConvertedVideo(avcc: Uint8Array): CoreConvertedVideo;
   /** V6.6b (QT29): `span`, widened by `handle`, written as an H.264 part with `video` as its frames; throws as `remuxRange`. */
   convertRange(reader: ByteReader, span: SourceSpan, handle: DurMs, video: CoreConvertedVideo, sink: PartSink): PartCopy;
+  /** V6.11 (P570): a new file of pictures only; throws `E_MUX` (`BadConfig`, `Write`), as its `add` and `finish` do. */
+  newPictureWriter(sink: PartSink, spec: PictureSpec): CorePictureWriter;
+  /** V6.11 (P570): whether an H.264 recording says it is full range, from its `avcC`; `undefined` when it does not say. */
+  fullRange(avcc: Uint8Array): boolean | undefined;
   /**
    * V6.3 (§11.1, TS §44.4, P229b): a short's transcript on its own timeline,
    * from the source's `master`. Here, not in the render module: TS §7 keeps
@@ -481,6 +500,9 @@ const api: CoreApi = {
   convertPlan: (reader, span, handle) => convert_plan(reader, span, handle) as PlannedFrame[],
   newConvertedVideo: (avcc) => new ConvertedVideo(avcc),
   convertRange: (reader, span, handle, video, sink) => convert_range(reader, span, handle, video as ConvertedVideo, sink) as PartCopy,
+  newPictureWriter: (sink, spec) =>
+    new PictureWriter(sink, spec.width, spec.height, spec.avcc, spec.matrix === "bt601", spec.fullRange),
+  fullRange: (avcc) => avcc_full_range(avcc),
   rebaseTranscript: (master, assembly) => rebase_transcript(master, assembly) as Transcript,
   buildFramePath: (samples, joins, clip, maps) => build_frame_path(samples, joins, clip, maps ?? new Uint8Array(0)) as FrameKey[],
   buildFramePathLook: (samples, joins, clip, maps) => build_frame_path_look(samples, joins, clip, maps ?? new Uint8Array(0)) as FrameKey[],

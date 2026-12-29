@@ -18,6 +18,9 @@ const ControlLeaves = FEATURES.shorts_control ? lazy(() => import("./ControlLega
 // V6.10 (P550): the person's brand, which never leaves.
 const BrandLeaves = FEATURES.brand_kit ? lazy(() => import("./BrandLegal").then((file) => ({ default: file.BrandLeaves }))) : null;
 
+// V6.11 (P593): the background picture and the cut-out, which never leave.
+const BackgroundLeaves = FEATURES.new_background ? lazy(() => import("./BackgroundLegal").then((file) => ({ default: file.BackgroundLeaves }))) : null;
+
 export function WhatLeavesTable() {
   const copy = messages.settings;
   // V6.2 (P194, open item 35): with `ai_plan` on, the plan's row, after the sound's.
@@ -52,6 +55,11 @@ export function WhatLeavesTable() {
           {BrandLeaves === null ? null : (
             <Suspense fallback={null}>
               <BrandLeaves />
+            </Suspense>
+          )}
+          {BackgroundLeaves === null ? null : (
+            <Suspense fallback={null}>
+              <BackgroundLeaves />
             </Suspense>
           )}
         </tbody>
