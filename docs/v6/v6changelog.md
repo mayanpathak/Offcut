@@ -15998,3 +15998,25 @@ The audit (a fresh agent that only read) found nothing big. A Free export, the o
 **Not run, at the founder's word** (test what changed, once): the look, sound, link and control suites in the browser, whose code this batch does not touch; `offcut-mp4` and `offcut-render` whole, unchanged since they last passed; the build with `words_behind` alone, which never goes live so (its unit tests have it). CI runs all of Rust and the page's unit tests at push 4.
 
 **Batch: B4.** No code of the product changed. Prompts so far: 46 and Setup.
+
+## Entry 585 - 2026-12-29 - V6.11 P605: The landing page, the copy-back, the sheets. Milestone M5
+
+**The landing page (DC-93).** The one item "Text behind you, new backgrounds" is two: "New backgrounds. Put a clean room behind you, made on your computer." and "Your title behind you. The opening title stands behind your head." Each stands under "On the way" with "Coming soon" until its flag is on; then it is under what Offcut does today, in Creator's list, and Free's line says that it is seen as a preview. Nothing says that it looks real. Looked at in 390 and 1440 px, both flags off and both on.
+
+**Added, for the day when nothing is left to come** (both flags and the brand on): the section's name, its heading, the top bar's link and the footnote no longer say that something is coming ("What else Offcut does."). The plan had no words for that.
+
+**The copy-back** (plan §20): TS §51 written new; §5, §12.5, §24.1, §25, §28, §35, §40.5, §40.10, §41.2, §42, §43.4, §44.8, §47, §48, §53.1, §53.2, TDR-25; PS §9.5, §9.7, §12.7, §12.15; BP §0, §8A.0, §8A.11 and both appendices. The notes that the plan binds until now are gone. Plan §21 read against both branches: ten of the 19 files that the Android app changes too need a hand at its merge. The merge into `main` was tried without making it: no conflict.
+
+**M5.**
+
+- CP 2 and CP 3 answered and built; every word of plan §10 and §14 approved.
+- The audit has no open fault above "small" (Entries 583, 584).
+- Plan §15.1's eight lines for both flags: Entry 584. Of the older media suites brand and B-roll are green here; look, sound, link and control were not run, at the founder's word.
+- CI: the run of push 4, read after this entry.
+- The copy-back done; `close.md` written in the kit; `cargo deny check` clean; push 4.
+
+**Tests.** `landing.test.ts` and `coming-soon.test.ts` 14 (6 new); `landing.spec.ts` 32 of 32; the gate names DC-93's lines.
+
+**Not run in this release:** TE-92 (the text for ChatGPT on photos of real rooms: none came); a run on battery; a phone. **Owed before `new_background` goes on:** TE-95, five strangers.
+
+**Batch: B4, and the build is done.** Decided unattended (reversible): the words for the day when nothing is left to come. Prompts: 47 and Setup.

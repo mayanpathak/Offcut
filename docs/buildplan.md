@@ -44,7 +44,7 @@
 | **V6.8** | Layers: B-roll (own and Pixabay stock, placed by the plan or by hand, v1.4), asset box, join transitions, split layout; (v1.5) the quality check. **As built:** full-screen B-roll from the person's own clips and Pixabay stock, placed by hand; the AI's part built and off; no transitions, layouts or quality check (CP 1, Y-3; §8A.8); merged as `c8863ea`, live with `layers` and `stock_broll` on, tagged `v6.8` (V6 CL Entries 413-460) | M1.19 | | Verifier 11/11 with B-roll; simple lists unchanged. **v1.5: E-16, then the founding release and first public demos after this** |
 | **V6.9** | Control (as built; was: Chat editing, cut by the founder on 2026-12-24, AB-31); merged as `29a8993` and `806cd72`, live with `shorts_control` and `AI_METER_ENABLED` on, tagged `v6.9` (V6 CL Entries 461-503) | M1.20 | | Flag off and meter off is V6.8's product plus the two fixes; a wish, "Ask for more" and a hand-picked short work from end to end; the meter's lines hold (`meter_on.rs`) |
 | **V6.10** | Brand kit (**live since 2026-12-27**, tag `v6.10`; V6 CL Entries 504 to 537) *(creator memory: after launch; back-catalogue queue: cut, the founder, 2026-12-26)* | M1.15 | | The brand's own tests and six golden pictures |
-| **V6.11** | Person mask: text behind speaker, background change | M1.22 | | TE-25 per effect. **M1.x gate**: every PS §9.5 V6.x row works, or the founder dropped it. **Feature freeze** |
+| **V6.11** | A new background behind the person; the opening title behind the head (**built 2026-12-29**, flags `new_background` and `words_behind`; V6 CL from Entry 538) | M1.22 | | TE-96 and TE-97, 8 of 10 each. **M1.x gate**: every PS §9.5 V6.x row works, or the founder dropped it. **Feature freeze** |
 | **Quality pass** | (v1.4) Shorts compared with the founder's Submagic benchmark; presets, timing and catalog tuned (§8A.12) | E-15 | After V6.11; length set by the founder | Every difference fixed, tuned or knowingly accepted |
 | **V7** | Survive real life: restore and failure recovery | M2.1 | Week 6: 16-22 Nov | Reload, crash and quota cases recover |
 | **V8** | Prove the privacy claim; security hardening | M2.2 | Week 7: 23-29 Nov | Network-privacy test blocks releases |
@@ -705,7 +705,7 @@ Walk the PS §9.5 P0 rows one by one on your own machine:
 | V6.5 (v1.5) | At least 10 two-person podcast videos (wide two-shots), with the speaker marked per sentence, for TE-27; kept outside git **(V6.5: not collected and TE-27 not run; following the speaker is not planned. The founder supplied two videos instead, a two-person interview and a speaker walking a stage, kept outside git)** | Whether following the speaker ships as the default |
 | V6.6a (v1.5) | TE-29's panel: 20 shots, graded and ungraded side by side, unlabelled | Whether the automatic grade ships |
 | After V6.8 (v1.5; v1.3: after V6.6) | **E-16, the blind test** (PS §19): the same 3 videos through Submagic and Offcut, 20 viewers; then **first public demos,** made with the product; **the founding release (§8A.8): live payments, then the founding-plan offer (E-5)**; waitlist, affiliate talks | Whether the look is good enough to sell |
-| V6.11 | The person-mask panel on 20 shorts (TE-25) | Which effects ship |
+| V6.11 | CP 1, CP 2 (ten recordings), CP 3 (ten titles); five strangers (TE-95) before the background goes live | Which of the two goes live, and when |
 | Any time before the quality pass (v1.4) | **The benchmark:** a few Submagic-made shorts downloaded from YouTube and the caption references (`sh2clips/documents/`), kept outside git, as the repository is public | What "good enough" looks like |
 | After V6.11 | **The quality pass (§8A.12), then feature freeze.** Marketing runs alongside V7-V10 | What to tune; the launch date |
 
@@ -1117,25 +1117,15 @@ V7-V10 keep their five weeks, so public launch is about **February to early Marc
 
 ---
 
-### 8A.11 V6.11 - Person mask (M1.22)
+### 8A.11 V6.11 - A new background, and the title behind the head (M1.22)
 
-**Goal.** Text behind the speaker and background change, each only if it passes the quality gate.
+**As built (branch `v6.11-build` from `7df6a9b`; the page's flags `new_background` and `words_behind`, each needing `finished_look`; `docs/v6.11/`, V6 CL from Entry 538). Four batch runs and a Close: Setup and P565 to P605.** A person puts a clean room behind them, and the opening title stands behind their head (TS §51). Everything runs on their computer: no server change, no AI call, no spend, no new host. Beside it, live without the flags: one line for a very poor recording (DC-91); the row of a title that rules added (DC-92); the landing page (DC-93). **The founder's three checkpoints:** the look (CP 1), ten recordings and the words (CP 2), ten titles, 10 of 10 (CP 3, 2026-12-29).
 
-**Demo.** A hook whose big words sit behind the speaker's head. A plain room replaced by a gradient on a steady shot.
+**Changed against the first plan of this section:** the matte is not read by the renderer; it is baked into part files (TS §51.1). "Text behind the speaker" is the opening title alone; big words behind the head were left out (AC-25). The gate is 8 of 10 for each, by the founder, plus five strangers, in place of 16 of 20 (AC-32).
 
-**Depends on.** V6.8 (slots, second render path), V6.5 (shot kinds).
+**Open until the Close.** The merge with both flags off; TE-95 (five strangers); then `new_background`, later `words_behind`. Tagged `v6.11` at the founder's word.
 
-**Build (TS §51).** `workers/asr/person-runtime.ts`, `config/models/person.json`; `usecases/prepare-matte.ts`; matte encoded to `clips/<id>/matte.mp4` through existing encoders; `VideoSlot::Matte`, `Video.matte`; `TextBehind`, `Background` kinds; gating by shot kind and matte confidence.
-
-**Experiments.** TE-24 (model speed, size, licence), TE-25 (the gate: founder panel, flicker, budget).
-
-**Exit.**
-
-- [ ] `matte_goldens`, `prepare-matte.spec.ts`, INV-12 extended, memory read, verifier 11/11 on each effect.
-- [ ] TE-25 recorded **per effect**. A failed effect stays off, and the founder is asked. Launch does not wait on it.
-- [ ] **M1.x gate: every PS §9.5 V6.x row works on dev machines, or the founder has dropped it.** Tagged `v6.11`.
-
-**Tagged `v6.11`. Feature freeze starts here.**
+**After it: the quality pass (§8A.12), then the feature freeze.**
 
 ---
 
@@ -1445,7 +1435,7 @@ The founding offer has been live since the founding release of §8A.8 (founder's
 | V6.8 | `layers_goldens`, `handles.rs`, `plan_ops.rs` (v1.4), `broll_search_route.rs` (v1.4) | `resolve-stock.test.ts` (v1.4) | `join_transition.spec.ts`, `asset-box.spec.ts`, `stock-broll.spec.ts` (v1.4) |
 | V6.9 | As built (Control): `shorts_asked.rs`, `shorts_pick.rs`, `shorts_wish_snapshot`, `shorts_wish_route.rs`, `meter_on.rs`, `meter_log.rs`, `meter_off.rs` *(was, for chat, not built: `plan_ops.rs`, `chat_prompt_snapshot.rs`, `chat_route.rs`)* | The unit tests of each new file of the page | `control.spec.ts`, `control-off.spec.ts` *(was: `chat-edit.spec.ts`)* |
 | V6.10 | `brand_theme.rs`, `brand_font.rs`, `brand_logo.rs`, `brand_golden.rs`, `picture_store.rs` | none | `brand.spec.ts`, `brand-off.spec.ts` |
-| V6.11 | `matte_goldens` | none | `prepare-matte.spec.ts` |
+| V6.11 | `picture_part.rs`, `title_behind.rs`, `behind_golden.rs`, `behind_api` | The unit tests of each new file of the page | `background.spec.ts`, `behind.spec.ts`, `background-off.spec.ts` *(was: `matte_goldens`, `prepare-matte.spec.ts`)* |
 | V7 | none new | `receipt-outbox.test.ts` | `restore.spec.ts`, `clear-local-data.spec.ts`, `failure-recovery.spec.ts` |
 | V8 | none new | `events.types.test.ts`, `messages.test.ts`, `client.test.ts` | `privacy-network.spec.ts`, `settings-what-leaves.spec.ts`, `capability.spec.ts`, `unsupported.spec.ts` |
 | V9 | none new | none | `api-cold-start.spec.ts`; corpus run; device benchmark |
@@ -1476,7 +1466,7 @@ Weeks 1-10 are the calendar as first written; the v1.3 rows are by release.
 | V6.6b | | | TE-28 (v1.5) |
 | V6.7 | | | none (v1.5: TE-16 closed) |
 | V6.8 | | E-16 (v1.5); first public demos; E-5 opens | TE-14 re-read, TE-26 (v1.4) |
-| V6.11 | | | TE-24, TE-25 |
+| V6.11 | | | TE-85 to TE-97 (they answer TE-24 and TE-25) |
 | After launch | from launch | E-6, E-7, E-8, E-9, E-13, E-14 read at M3 | none |
 
 ## Appendix C. Which version starts sending each analytics event

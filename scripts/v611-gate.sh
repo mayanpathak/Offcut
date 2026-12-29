@@ -87,6 +87,33 @@ ALLOW=(
   'web/src/workers/render/preview-job.ts|^    given\.(session|source),$'  # D-1202
   'web/src/workers/render/preview-job.ts|^  awaitBroll\(w, drawPaused\(state\.session, w\.feed, frame, position\)\);$'  # D-1202
   'web/src/workers/render/preview-job.ts|^      state\.session\.set_scene\(\{ \.\.\.scene, edit: \{ \.\.\.scene\.edit, style, \.\.\.look \}, profile, \.\.\.stillAt\(scene\.edit, t\) \}\);$'  # D-1203
+  # P605, DC-93: the one item on the way becomes two, each after its flag; their tests
+  'web/src/copy/landing.ts|^// brand.s lines follow its flag, so they change with the switch \(V6\.10, D-1146\)\.$'  # DC-93
+  'web/src/copy/landing.ts|^    soon: "Coming soon",$'  # DC-93
+  'web/src/copy/landing.ts|^    soon: eyebrow\(50, "Coming soon"\),$'  # DC-93
+  'web/src/copy/landing.ts|^    heading: "Where Offcut is going\.",$'  # DC-93
+  'web/src/copy/landing.ts|^      items: \[$'  # DC-93
+  'web/src/copy/landing.ts|^        \{$'  # DC-93
+  'web/src/copy/landing.ts|^          title: "Text behind you, new backgrounds",$'  # DC-93
+  'web/src/copy/landing.ts|^          line: "Text behind the speaker and background changes, released only if they meet our quality bar\.",$'  # DC-93
+  'web/src/copy/landing.ts|^        \},$'  # DC-93
+  'web/src/copy/landing.ts|^      \],$'  # DC-93
+  'web/src/copy/landing.ts|^    footnote: "In development\. What ships, and when, may change\.",$'  # DC-93
+  'web/src/copy/landing.ts|^    everything: FEATURES\.brand_kit \? "Every feature above, your brand in the preview" : "Every feature above",$'  # DC-93
+  'web/src/copy/landing.ts|^    features: \["Unlimited exports", "1080p, no watermark", \.\.\.\(FEATURES\.brand_kit \? \["Your logo, colours and font"\] : \[\]\)\],$'  # DC-93
+  'web/src/copy/landing.test.ts|^// brand.s flag off and on\. The numbers in them are the product.s own limits\.$'  # DC-93
+  'web/src/copy/landing.test.ts|^const m = vi\.hoisted\(\(\) => \(\{ brand_kit: false \}\)\);$'  # DC-93
+  'web/src/copy/landing.test.ts|^  return \{ \.\.\.real, FEATURES: \{ \.\.\.real\.FEATURES, get brand_kit\(\) \{ return m\.brand_kit; \} \} \};$'  # DC-93
+  'web/src/copy/landing.test.ts|^const page = async \(brand: boolean\) => \{$'  # DC-93
+  'web/src/copy/landing.test.ts|^  m\.brand_kit = brand;$'  # DC-93
+  'web/src/copy/landing.test.ts|^    expect\(soon\.later\.items\.map\(\(i\) => i\.title\)\)\.toEqual\(\["Text behind you, new backgrounds"\]\);$'  # DC-93
+  'web/src/ui/landing/coming-soon.test.ts|^const m = vi\.hoisted\(\(\) => \(\{ brand_kit: false \}\)\);$'  # DC-93
+  'web/src/ui/landing/coming-soon.test.ts|^  return \{ \.\.\.real, FEATURES: \{ \.\.\.real\.FEATURES, get brand_kit\(\) \{ return m\.brand_kit; \} \} \};$'  # DC-93
+  'web/src/ui/landing/coming-soon.test.ts|^  \[false, \["Also in Offcut today", "Next", "On the way"\], \["Brand kit", "Text behind you, new backgrounds"\]\],$'  # DC-93
+  'web/src/ui/landing/coming-soon.test.ts|^  \[true, \["Also in Offcut today", "On the way"\], \["Text behind you, new backgrounds"\]\],$'  # DC-93
+  'web/src/ui/landing/coming-soon.test.ts|^\]\)\("the brand.s flag %s", async \(brand, groups, coming\) => \{$'  # DC-93
+  'web/src/ui/landing/coming-soon.test.ts|^  m\.brand_kit = brand;$'  # DC-93
+  'web/src/ui/landing/coming-soon.test.ts|^  expect\(\[today\.length, today\.some\(\(card\) => card\.textContent\?\.includes\("Coming soon"\)\)\]\)\.toEqual\(\[7, false\]\);$'  # DC-93
 )
 
 # additive_only <file> <what the failure line calls it>: the file may differ
