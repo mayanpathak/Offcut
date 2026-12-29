@@ -1377,6 +1377,8 @@ offcut/
 │   │   │   ├── open-billing-portal.ts
 │   │   │   ├── one-video.ts                (App, P513, P515 to P517; docs/app D-1016, D-1041) one video: the limits, the choice and what it is bound to, the one row in place of the Director's list
 │   │   │   ├── one-video.test.ts           (App, P513 to P517) the limits, the choice, the row with every ending, the copy made again
+│   │   │   ├── plan-sections.ts            (App, P519; docs/app D-1018, D-1263) a long transcript cut into sections, and their plans made one
+│   │   │   ├── plan-sections.test.ts       (App, P519) every length, the server's rules, every kind of item, the engine's limits
 │   │   │   ├── answer-post-export.ts
 │   │   │   ├── submit-notify-me.ts
 │   │   │   ├── clear-local-data.ts
@@ -1503,6 +1505,7 @@ offcut/
 │   │   │   ├── asset-index.test.ts
 │   │   │   ├── rpc.test.ts
 │   │   │   ├── pool.ts                worker lifecycle; typed clients; (V6.5, DC-25) the vision row, only with `vision` on, ended after 60 s idle
+│   │   │   ├── plan-units.ts               (App, P519) a number as a word's place, a time, a length; for the sections of one video
 │   │   │   ├── pool-vision.test.ts    (V6.5) without `vision` no vision worker is made, nothing is fetched and every call is refused; with it, made on the first call and ended after 60 s idle
 │   │   │   ├── pool-phone.test.ts        (App, P476) how long a call waits for a busy worker: longer on a phone, as before on a computer
 │   │   │   ├── vision.worker.ts       (V6.5, DC-25) the vision worker: warm (the model checked, the session made) and, in development builds, detect

@@ -1257,3 +1257,15 @@ The founder's yes from B4. "Stop" in the first seconds of an export took 6 to 10
 **A computer:** nothing. The same test holds that it draws both sections where they were.
 
 **The gate:** no removed line; two files more in `ADDITIVE` (D-1262). **Tests.** The new one was red without the change ("expected true to be false", the section was drawn on a phone). With it the files that draw these two parts and V6.11's own background tests: 9 files, 107 tests; type checks and linter green. `dist-phone` built again, with the merged engine. **Real calls:** none.
+
+## Entry 82 - 2026-12-30 - P519: sections, as pure functions
+
+**What it is for:** the server plans at most 90 seconds of speech at a time and is not changed. A longer video is therefore cut into sections, and their plans become one. This entry is the arithmetic alone; nothing asks yet.
+
+- **The cut** (`cutSections`): on a sentence's end near the even mark, else in the longest pause there, else between two words, else at the mark itself. No section is longer than 90,000 ms and no word is lost or asked twice.
+- **The section** (`sectionInput`): its words, their voice values and its sentences are cut out together, counted from its own start.
+- **The join** (`joinPlans`): every place of a word in a plan moves by its section's first word. The code names every kind of item, so a new one does not compile until it is placed; the test besides reads the kinds and their fields from the generated type and stops at a field type it does not know.
+- **Between 90 and 112.5 seconds of speech (D-1263)** there are two sections, but the engine counts a clip's limits once and drops what comes last. There the two sections share each limit in turn, so the end of the video is not left bare. Shown on the real engine at 100 seconds with six icons in each: joined, nothing is dropped and the second section keeps three; thrown together, six are dropped.
+- **Differences from the plan:** `joinPlans` takes a fourth number, where the speech ends, for D-1263. The page's rules let a number become a word's place or a time in `gen/` and `workers/` only, so four one-line functions stand in `workers/plan-units.ts`.
+
+**A computer:** nothing; no page loads the file. **The gate:** no old file changed. **Tests.** 21 new: every length from 90,001 to 300,000 ms in steps of a second for three kinds of talk, each section's request against the server's rules, silence in the middle and first, two catalogs, a missing part, the limits against the engine's own tables. Type checks and linter green. **Real calls:** none.

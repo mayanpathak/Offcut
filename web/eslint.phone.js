@@ -36,6 +36,9 @@ export function phonePolicies(to, fromFile) {
       ],
     },
     { from: fromFile("usecases", "run-source-pipeline.ts"), allow: { to: to("usecases", "one-video.ts") } },
+    // P519: the sections' words and times are made anew in a file of `workers/`; the test asks the real engine about a joined plan.
+    { from: fromFile("usecases", "plan-sections.ts", "plan-sections.test.ts"), allow: { to: to("workers", "plan-units.ts") } },
+    { from: fromFile("usecases", "plan-sections.test.ts"), allow: [{ to: to("workers", "worker-test-files.ts") }, { to: to("wasm") }] },
     // P477: a finished export asks first whether the phone keeps it (D-1030).
     { from: fromFile("usecases", "start-export.ts"), allow: { to: to("usecases", "phone-deliver.ts"), dependency: { specifiers: ["phoneTakes"] } } },
     // Filler words out by default, on every device (D-1257).
