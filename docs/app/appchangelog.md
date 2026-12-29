@@ -1188,3 +1188,17 @@ The founder's yes from B4. "Stop" in the first seconds of an export took 6 to 10
 **A computer:** nothing new to see. The engine file has one more entry, which no screen of a computer asks for.
 
 **The gate:** no removed line. **Tests.** 5 new (three for the pick, one for the door, one for the limits); both crates whole, 522 tests, the page's worker and loader tests, 53, clippy, the type check and the linter: green. The engine was built again, and nine test folders with it. **Real calls:** none.
+
+## Entry 77 - 2026-12-29 - P514: the engine proven on computers, and one fault of ours found by it
+
+**A build of the old website and this one were given the same three clips. What they send, the plan, the cuts, the sound, the cues and the frames are equal. The proof also found that "Remove filler words" did nothing on a video with an end card. That was ours, from P510c, and never went live. It is repaired.**
+
+- **New:** `phone-off.spec.ts`. An 89-second clip with more emphases, punch words and icons than are allowed; a short joined from three parts; a clip with a spoken "um". Each goes through a build of the base and this build, on a computer: the bodies of `/plan` and `/transcribe`, the accepted plan, the time map, the cuts, the sound's hash, the cues, and a frame every 0.4 s.
+- **Equal** in all of it, for a new person and with the filler switch off. **The one difference is the wanted one** (D-1257): the "um" leaves with the pause beside it. In the two seconds before it the slow zoom's crop differs by about 1%, because a zoom ends at the next cut.
+- **The fault** (D-1260): a filler stays where something is shown on it. The title and the end card belong to the whole clip, so with either of them every filler counted as "shown", and stayed. Now those two do not count. The new test is red without the fix.
+- **The older suites were cut short** on the founder's word: only what was changed is tested. What ran and what did not is at M7 in the build plan.
+- **How many B-rolls a clip holds** (engine lines 7 and 8) is not in the comparison: P512's equal-answers tests hold it.
+
+**A computer:** as before, but for the fillers of D-1257, which now also leave a video that has an end card.
+
+**The gate:** no removed line. **Tests.** 1 new in the engine, 3 new in the browser; `offcut-plan` 433 and `offcut-wasm-render` 90, and clippy: green. **Real calls:** none.

@@ -126,11 +126,11 @@ A prompt marked "Milestone M<n>" ends by running that list and writing each line
 
 **M7 (P514)**
 
-- [ ] Every "equal answers" test green, with its expected answers recorded on the unchanged line.
-- [ ] The tests and clippy of the six crates; only the two named test lines changed.
-- [ ] The eight older media suites green on their own rebuilt folders.
-- [ ] The base against itself once, then the base against this build on the three named clips: request bodies and engine answers equal.
-- [ ] The diff under `crates/` holds the added lines of table A, the 8 lines and the 2 test lines, and nothing else.
+- [x] Every "equal answers" test green, with its expected answers recorded on the unchanged line.
+- [x] The tests and clippy of the six crates; only the two named test lines changed. *(1,464 green; after D-1260's fix `offcut-plan`, 433, and `offcut-wasm-render`, 90, again.)*
+- [x] The eight older media suites green on their own rebuilt folders. ***As cut by the founder (2026-12-29: "test only what you changed").*** *Run: media 115 of 116 (one skips itself), flags 80 (one skipped), control 8, sound 11, all green; vision 30 green, 4 never reached their server; look 24 green of 43, then stopped because the laptop ran hot. Not run: link, layers. No test was red for a reason of ours. One timing case read 111 ms once (its line is 100), then 59, 0 and 0.*
+- [x] The base against this build on the three named clips: request bodies and engine answers equal. *(The base against itself was not needed: the answers are equal to the byte. The one difference is the wanted one, D-1257: with the filler switch as a new person gets it, a spoken "um" and the pause beside it leave.)*
+- [x] The diff under `crates/` holds the added lines of table A, the 8 lines and the 2 test lines, and nothing else. *(Beside them P510c's filler files, with D-1260's fix.)*
 
 **M8 (P525)**
 

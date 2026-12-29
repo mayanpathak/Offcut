@@ -6,7 +6,9 @@ mod fillers {
 
     use offcut_plan::fillers::{with_fillers, written_fillers};
     use offcut_plan::{CATALOG_VERSION, PlanConfig, ValidCut, validate_clip};
-    use offcut_types::{Cut, CutKey, CutWhy, DurMs, EditPlan, Transcript, WordIdx, WordRange};
+    use offcut_types::{
+        Cut, CutKey, CutWhy, DurMs, EditPlan, PlanSource, Transcript, WordIdx, WordRange,
+    };
     use serde_json::json;
 
     /// Words of 300 ms; a number is the pause before the next word (else 50 ms).
@@ -182,5 +184,45 @@ mod fillers {
             .sum();
         assert!(!cuts.is_empty() && taken <= CLIP.get() / 10, "{taken} ms");
         assert_eq!(keys(&cuts_of(&talk("Um uh"), &[], &[])), [] as [&str; 0]);
+    }
+
+    /// (P514) The title and the end card belong to the whole clip: they cover every word and hold none.
+    #[test]
+    fn an_end_card_does_not_keep_the_fillers_in() {
+        let t = said(&[
+            ("I", 50),
+            ("tried", 400),
+            ("um", 400),
+            ("everything", 50),
+            ("so", 50),
+            ("follow", 50),
+            ("me", 50),
+            ("today", 50),
+        ]);
+        let of = |items: serde_json::Value| {
+            let mut plan = EditPlan {
+                source: PlanSource::Model {
+                    provider: "test".into(),
+                    model: "test".into(),
+                },
+                items: serde_json::from_value(items).unwrap(),
+                ..EditPlan::empty_rules(CATALOG_VERSION)
+            };
+            plan.extras.hook = Some(serde_json::from_value(json!("I tried everything")).unwrap());
+            let config = PlanConfig::for_catalog(4);
+            let (valid, dropped) =
+                validate_clip(plan, &t, &BTreeMap::new(), &config, CLIP).unwrap();
+            assert!(dropped.is_empty(), "{dropped:?}");
+            let cuts = with_fillers(&valid, &[], &t, CLIP, &BTreeSet::new());
+            (valid.items().len(), keys(&cuts).join(" "))
+        };
+        let item = |id: &str, kind: &str, end: u32, params: serde_json::Value| {
+            json!({ "id": id, "kind": kind, "anchors": { "start": 0, "end": end },
+                "params": { "kind": kind, "params": params }, "confidence": null })
+        };
+        let title = item("1", "hook_title", 8, json!({ "accent": 1 }));
+        let card = item("2", "end_card", 8, json!({ "cta": "follow me today" }));
+        assert_eq!(of(json!([])).1, "words:2");
+        assert_eq!(of(json!([title, card])), (2, "words:2".to_owned()));
     }
 }

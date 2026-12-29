@@ -172,10 +172,11 @@ pub fn with_fillers(
         let Some(key) = CutKey::of(&cut) else {
             continue;
         };
-        let shown = plan
-            .items()
-            .iter()
-            .any(|i| i.kind != EventKind::HookTitle && overlap(i.anchors, range));
+        // The title and the end card have the whole clip for their words, and show none of them.
+        let shown = plan.items().iter().any(|i| {
+            !matches!(i.kind, EventKind::HookTitle | EventKind::EndCard)
+                && overlap(i.anchors, range)
+        });
         if range.start >= range.end
             || whole_clip
             || shown
