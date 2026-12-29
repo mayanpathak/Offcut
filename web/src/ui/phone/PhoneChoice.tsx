@@ -10,6 +10,7 @@ import { useSourceStore } from "../../state/source-store";
 import { canBeOneVideo, chooseOneVideo, roomForOneVideo, startOneVideo } from "../../usecases/one-video";
 import { SourceGate } from "../components/SourceGate";
 import styles from "./long-video.module.css";
+import { useStylings } from "./use-stylings";
 
 const words = phoneWords.oneVideo;
 
@@ -17,6 +18,7 @@ function Choice({ durationMs, onShorts }: { durationMs: number; onShorts: () => 
   const replaces = useSourceStore((s) => s.replaces);
   const [room, setRoom] = useState(true);
   const [busy, setBusy] = useState(false);
+  const uses = useStylings(durationMs);
   useEffect(() => {
     let live = true;
     void roomForOneVideo(durationMs).then((is) => { if (live) setRoom(is); });
@@ -37,6 +39,7 @@ function Choice({ durationMs, onShorts }: { durationMs: number; onShorts: () => 
       <button type="button" className={styles.way} disabled={busy} aria-describedby={room ? undefined : "one-video-room"} onClick={() => { void one(); }} data-testid="choose-one">
         <strong>{words.one}</strong>
         <span>{words.oneSays}</span>
+        {uses === undefined ? null : <span data-testid="one-video-uses">{uses}</span>}
       </button>
       {room ? null : <p className={styles.said} id="one-video-room" role="alert">{words.noRoom}</p>}
       <button type="button" className={styles.way} disabled={busy} onClick={() => { chooseOneVideo("shorts"); onShorts(); }} data-testid="choose-shorts">

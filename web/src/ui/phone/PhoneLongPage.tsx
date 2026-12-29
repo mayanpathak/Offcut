@@ -107,8 +107,8 @@ function Waiting() {
   );
 }
 
-/** `announcement()` of `LongPage.tsx`. */
-function announcement(status: SourceStatus, paused: string | undefined, one: boolean): string {
+/** `announcement()` of `LongPage.tsx`. One video is ready when its row is (P525): copied is not ready, and one that failed says so in its own alert. */
+function announcement(status: SourceStatus, paused: string | undefined, one: boolean, row: ListedShort["state"] | undefined): string {
   const { stage, done } = messages.long;
   const { making, ready } = phoneWords.oneVideo;
   const said: Partial<Record<SourceStatus, string | undefined>> = {
@@ -117,7 +117,7 @@ function announcement(status: SourceStatus, paused: string | undefined, one: boo
     transcribed: done.title,
     directing: one ? making : stage.directing,
     copying_parts: one ? making : stage.copying,
-    shorts_ready: one ? ready : shortsCopy.title,
+    shorts_ready: one ? { ready, failed: "" }[String(row)] ?? making : shortsCopy.title,
   };
   return said[status] ?? "";
 }
@@ -246,7 +246,7 @@ export function PhoneLongPage({ appPath }: { appPath: string }) {
     <main className={styles.page} data-theme="dark" data-phone-long="" data-one-video={one ? "" : undefined} data-testid="phone-long" data-status={status} aria-label={one ? phoneWords.home.opened : phoneWords.home.longTitle}>
       {listed || content === null ? null : <Video />}
       {content}
-      <p className={styles.unseen} aria-live="polite">{announcement(status, paused === null ? undefined : messages.long.paused[paused.reason], one)}</p>
+      <p className={styles.unseen} aria-live="polite">{announcement(status, paused === null ? undefined : messages.long.paused[paused.reason], one, rows[0]?.state)}</p>
       <PhoneSays view="empty" />
       <PhoneSignIn open={signingIn && !signedIn} onClose={() => { setSigningIn(false); }} />
     </main>

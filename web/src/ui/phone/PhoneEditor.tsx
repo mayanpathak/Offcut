@@ -12,7 +12,9 @@ import { FEATURES } from "../../config/features";
 import { phoneWords } from "../../copy/phone-words";
 import { useBrollStore } from "../../state/broll-store";
 import { useClipStore } from "../../state/clip-store";
+import { useShortsStore } from "../../state/shorts-store";
 import { type Tab, useUiStore } from "../../state/ui-store";
+import { oneVideoOpen } from "../../usecases/one-video";
 import { CaptionEditor } from "../components/CaptionEditor";
 import { CutsList } from "../components/CutsList";
 import { ErrorPanel, readyContext } from "../components/ErrorPanel";
@@ -23,11 +25,12 @@ import { BottomSheet, type Detent } from "./BottomSheet";
 import styles from "./editor.module.css";
 import { PhoneAppBar } from "./PhoneAppBar";
 import { KeptShort } from "./PhoneExportButton";
+import { ChevronIcon } from "./phone-icons";
 import { PhoneStyle } from "./PhoneStyle";
 import { PhoneTabs, TAB_PANEL_ID } from "./PhoneTabs";
 import { PhoneTransport } from "./PhoneTransport";
 import { PhoneVideo } from "./PhoneVideo";
-import { PhoneVisuals } from "./PhoneVisuals";
+import { PhoneVisuals, useMissingPart } from "./PhoneVisuals";
 import { nearWord, PhoneWordSheet, useWordDetent } from "./PhoneWordSheet";
 import { useStayOpen } from "./stay-open";
 import { useBack } from "./use-back";
@@ -44,21 +47,31 @@ const PANELS: Readonly<Record<Tab, () => ReactNode>> = {
   cuts: () => <><PartsList /><CutsList /></>,
 };
 
-/** What asks for a look: a preview or a change that failed, the finished short, the late AI plan. */
+/** What asks for a look: a preview or a change that failed, the finished short, the late AI plan, a part it did not reach. */
 function Notices() {
   const failure = useClipStore((s) => s.failure);
   const during = useClipStore((s) => s.failureDuring);
+  // In the tab it leads to, it stands over the list.
+  const isMissing = useMissingPart();
+  const inVisuals = useUiStore((s) => s.tab === "visuals");
   return (
     <div className={styles.notices}>
       {failure === undefined ? null : <ErrorPanel failure={failure} context={readyContext(failure, during)} testId="preview-failed" compact />}
       <KeptShort />
       {FEATURES.finished_look ? <LatePlanTrigger /> : null}
+      {isMissing && !inVisuals ? (
+        <button type="button" className={styles.kept} onClick={() => { useUiStore.getState().selectTab("visuals"); }} data-testid="one-video-missing-go">
+          <span><span>{phoneWords.oneVideo.missing}</span></span>
+          <ChevronIcon />
+        </button>
+      ) : null}
     </div>
   );
 }
 
 export function PhoneEditor({ onBack, toList }: { onBack: () => void; /** The clip is a short of a list, which back leads to. */ toList: boolean }) {
   const tab = useUiStore((s) => s.tab);
+  const one = useShortsStore(oneVideoOpen);
   const selectTab = useUiStore((s) => s.selectTab);
   const [detent, setDetent] = useState<Detent>("half");
   const video = useRef<HTMLDivElement>(null);
@@ -87,7 +100,7 @@ export function PhoneEditor({ onBack, toList }: { onBack: () => void; /** The cl
       <BottomSheet
         detent={height}
         onDetent={setDetent}
-        label={phoneWords.editor.sheet}
+        label={one ? phoneWords.oneVideo.sheet : phoneWords.editor.sheet}
         follower={video}
         onMoving={rest}
         above={<div className={styles.under}><PhoneTransport /><PhoneWordSheet /></div>}

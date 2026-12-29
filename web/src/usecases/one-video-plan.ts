@@ -3,7 +3,7 @@
 // that have answered: each cost the person a styling, so one that was stopped, or whose app was closed, is not asked again.
 // No half plan reaches the clip: only the joined one does.
 
-import type { EditPlan, MusicAnswer } from "../gen/domain";
+import { type EditPlan, LIMITS, type MusicAnswer } from "../gen/domain";
 import * as plansRepo from "../persistence/plans-repo";
 import { useClipStore } from "../state/clip-store";
 import { useShortsStore } from "../state/shorts-store";
@@ -11,6 +11,14 @@ import { isPlanResponse, musicOfResponse } from "./request-plan";
 
 /** One entry a source, `offcut.onevideo.<source id>`: the choice (`one-video.ts`). */
 export const ONE_VIDEO_KEY = "offcut.onevideo.";
+
+/** This much speech decides how many sections there are; `LIMITS.MAX_CLIP_DURATION` is what none of them passes (D-1072). */
+export const SECTION_MAX_MS = 85_000;
+
+/** How many stylings the AI's plan of this much speech takes: one a section (D-1020). Before the captions are there, the video's length stands for it. */
+export function stylingsFor(spokenMs: number): number {
+  return spokenMs <= LIMITS.MAX_CLIP_DURATION ? 1 : Math.ceil(spokenMs / SECTION_MAX_MS);
+}
 
 /** Both begin as the choice's key does, so they go when another video takes its place (`bindChoice`). */
 const MISSING_KEY = `${ONE_VIDEO_KEY}missing`;

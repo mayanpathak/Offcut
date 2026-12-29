@@ -1297,3 +1297,21 @@ The founder's yes from B4. "Stop" in the first seconds of an export took 6 to 10
 **A computer:** nothing; only the phone's own files changed. `start-export.ts` has its 700 lines, untouched.
 
 **The gate:** no removed line. **Tests.** 6 new; the export's, the five starts', the copy's and one video's: 142 in all, green; type checks and linter green. **Words for CP B (★):** the question, "This takes about 5 minutes. Keep Offcut open.", "Exporting your video", the too-large sentence. **Real calls:** none.
+
+## Entry 85 - 2026-12-30 - P524: what one video costs, said before it is spent
+
+**One video is one export and one styling a section of about 90 seconds. The phone now says so, with the person's own numbers.**
+
+- **Before the start,** under "One video": "Uses about 3 of your 300 stylings this month." It is counted from the recording's length, because nothing is transcribed yet; the sections themselves are cut from what was said, so the word is "about".
+- **Before a new plan:** "A new plan uses about 3 of your stylings.", in the question that was there already. A short and a clip keep today's question.
+- **No line without the person's own numbers:** none before they are known, none with the AI off, none when the month's stylings are used up (the notices of today say that).
+- **The part the AI did not reach** (D-1266): "The AI did not reach part of this video. Make a new plan to try again." It stands as a card above the tabs, whose button leads to Visuals, and over the list there; after a reload too, until a whole plan came.
+- **The editor's sheet is called "Edit your video"** by a screen reader, where a short's says "short".
+- **A wrong word for a screen reader mended:** it heard "Your video is ready" as soon as the recording was copied, also when the video then could not be prepared. Now it hears that only when it is so.
+- **Not added:** §12.3b's sentence for a plan that is not finished. Today's notice for a late plan, with its "Try again", stands at that place already.
+
+**Checked on the real server** (emulated phone, 2:58 of the kit's own recording): the three sections were each accepted, with visuals from 0:01 to 2:50 and nothing missing; both questions read as above.
+
+**A wrong engine on this computer, found by that walk and mended.** One video would not prepare: "Offcut could not finish this video." The source was right; the built `core` file was the comparison tree's (V6.11 without the app), left in the app's cargo folder, and cargo saw nothing to build. It refuses everything over 90 seconds. Cleaned, built again: 178 and 300 seconds are read. The other engine file came out identical, so it had been right. Nothing was pushed with it, and CI builds its own. The kit's build now asks the engine for 178 and 300 seconds and fails if it refuses.
+
+**A computer:** nothing. **The gate:** no removed line. **Tests.** 428 in the phone's screens, the copy and the sections: green; the numbers for 91, 171, 256 and 300 seconds; the line gone with the AI off. Type checks and linter green. **Words for CP B (★):** the four sentences above. **Real calls:** three plans for the walk; the sum is in P525's entry.

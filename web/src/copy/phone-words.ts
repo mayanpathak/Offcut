@@ -194,6 +194,12 @@ export const phoneWords = {
     ready: "Your video is ready",
     failed: "Offcut could not finish this video.",
     chooseAgain: "Choose the video again",
+    /** P524: under One video. The numbers are the person's own; no line without them, or with the AI off. */
+    uses: (stylings: number, limit: number): string => `Uses about ${String(stylings)} of your ${String(limit)} stylings this month.`,
+    newPlanUses: (stylings: number): string => `A new plan uses about ${String(stylings)} of your stylings.`,
+    missing: "The AI did not reach part of this video. Make a new plan to try again.",
+    /** What a screen reader calls the editor's sheet. */
+    sheet: "Edit your video",
     /** P523: its export, where a short's screens say "short". */
     exporting: "Exporting your video",
     tooLarge: "This video is too large to share from here. Save it, then share it from your gallery.",

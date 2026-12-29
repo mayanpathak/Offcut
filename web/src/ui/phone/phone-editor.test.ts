@@ -13,7 +13,9 @@ import { useClipStore } from "../../state/clip-store";
 import { useExportStore } from "../../state/export-store";
 import { useHistoryStore } from "../../state/history";
 import { usePreviewStore } from "../../state/preview-store";
+import { useShortsStore } from "../../state/shorts-store";
 import { useUiStore } from "../../state/ui-store";
+import { noteMissing } from "../../usecases/one-video-plan";
 
 interface Did { mounts: number; now: { plan: string; freeExportsRemaining: number } | null; blocker: string | null }
 const did = vi.hoisted(() => {
@@ -126,6 +128,22 @@ it("Export starts one; what stops it is said; while one runs the button waits", 
 it.each(["B_PIPELINE_NOT_READY", "B_STORAGE_LOW", "B_NOT_SIGNED_IN", "B_ENTITLEMENT_EXPIRED", "B_NO_FREE_EXPORTS"] as const)("%s has its line under the bar", async (code) => {
   await act(async () => { useExportStore.setState({ blocker: code }); await Promise.resolve(); });
   expect(get("export-status")?.textContent).toBe(messages.blockers[code]);
+});
+
+it("one video whose plan lacks a part says so in every tab, and leads to the one that makes a new plan (P524)", async () => {
+  expect(get("one-video-missing-go")).toBeNull();
+  await act(async () => {
+    useShortsStore.setState({ sourceId: "s", open: 0, rows: [{ sourceId: "s", shortId: 0, spec: { assembly: { parts: [{ src: { start: 0, end: 170_000 } }] } } }] } as never);
+    noteMissing(1);
+    useClipStore.setState({ plan: { source: { kind: "model" }, items: [] } } as never);
+    await Promise.resolve();
+  });
+  expect(get("one-video-missing-go")?.textContent).toBe(phoneWords.oneVideo.missing);
+  await click(get("one-video-missing-go"));
+  expect([tab("visuals")?.getAttribute("aria-selected"), get("one-video-missing-go"), get("one-video-missing")?.textContent]).toEqual(["true", null, phoneWords.oneVideo.missing]);
+  await click(tab("cuts"));
+  expect(get("one-video-missing-go")).not.toBeNull();
+  await act(async () => { noteMissing(0); useShortsStore.setState(useShortsStore.getInitialState(), true); await Promise.resolve(); });
 });
 
 it("undo and redo work while the history has a step, and not under an export", async () => {

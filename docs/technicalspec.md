@@ -1675,6 +1675,7 @@ offcut/
 │   │       │   ├── use-back.test.ts      (App, P469) back, a tap, two at once, two quickly, strict mode, the router
 │   │       │   ├── use-insets.ts         (App, P469) the cut-out, the gesture bar and the keyboard, in px
 │   │       │   ├── use-leave.ts            (App, P475; D-991, D-1034) back from a clip: Home, the question, the list, or not while an export runs
+│   │       │   ├── use-stylings.ts             (App, P524; D-1020, D-1266) how many stylings one video uses, or nothing without the person's own numbers
 │   │       │   ├── use-rest.ts             (App, B3; D-1090) the video rests while the sheet moves, and plays on where it stopped
 │   │       │   ├── use-rest.test.ts        (App, B3; D-1090) rests once, plays on once, never starts what was not playing
 │   │       │   ├── use-leave.test.ts       (App, P475) with the browser's history and the real router, also twice quickly
@@ -1690,6 +1691,7 @@ offcut/
 │   │       │   ├── phone-no-background.test.ts  (App, P518c) V6.11's two sections: neither on a phone, both on a computer
 │   │       │   ├── phone-one-video.test.ts     (App, P518) the choice, no list, opened once, the failed card
 │   │       │   ├── phone-one-export.test.ts    (App, P523) one video's export: the time before it starts, its words, too large to share, started again
+│   │       │   ├── phone-one-count.test.ts     (App, P524) the stylings one video uses, before the start and at a new plan; the missing part
 │   │       │   ├── IntakeSheets.tsx        (App, P471) why a video was not taken
 │   │       │   ├── PhoneSignIn.tsx         (App, P472; §8.2) signing in, over Home with the video's picture
 │   │       │   ├── PhoneWork.tsx           (App, P473; §8.3) a clip on its way: its picture, the true steps, Cancel; cancelled, refused, failed

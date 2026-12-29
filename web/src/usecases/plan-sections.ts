@@ -18,12 +18,9 @@ import {
   type WordRange,
 } from "../gen/domain";
 import { itemId, lengthOf, timeAt, wordPlace } from "../workers/plan-units";
-import { askedAs, dropAnswers, hasPlan, keepAnswers, keptAnswers, noteMissing } from "./one-video-plan";
+import { askedAs, dropAnswers, hasPlan, keepAnswers, keptAnswers, noteMissing, stylingsFor } from "./one-video-plan";
 import { planCatalog } from "./request-plan";
 import type { LookPlanChoice, LookPlanInput, planForLook } from "./request-plan-tries";
-
-/** This much speech decides how many sections there are; `LIMITS.MAX_CLIP_DURATION` is what none of them passes (D-1072). */
-export const SECTION_MAX_MS = 85_000;
 
 /** Half-open; `endMs` is the instant of the cut. */
 export interface Section {
@@ -65,7 +62,7 @@ function cutNear(t: Transcript, ends: ReadonlySet<number>, mark: number, reach: 
 export function cutSections(t: Transcript, durationMs: number): readonly Section[] {
   const spoken = spokenMs(t);
   const most: number = LIMITS.MAX_CLIP_DURATION;
-  const count = spoken <= most ? 1 : Math.ceil(spoken / SECTION_MAX_MS);
+  const count = stylingsFor(spoken);
   // Counted from the rounded-up length, so that two cuts at the far ends of their reach still leave at most 90,000 ms between them.
   const reach = Math.floor((most - Math.ceil(spoken / count)) / 2);
   const ends = new Set(t.sentences.map(({ words }) => words.end as number));

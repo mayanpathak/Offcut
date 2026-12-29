@@ -138,6 +138,12 @@ it("a person who went Home while it opened stays there, with the video behind Co
 it("a video that could not be prepared has its card, and 'Try again' prepares it", async () => {
   await set({ status: "shorts_ready", sourceId: "s1" as never }, [row("failed", "E_INTERNAL")]);
   expect(get("one-video-failed")?.textContent).toContain(words.failed);
+  // A screen reader hears the alert, and never "ready" before it is (P525).
+  const said = () => document.querySelector('[aria-live="polite"]')?.textContent;
+  expect(said()).toBe("");
+  await set({}, [row("preparing")]);
+  expect(said()).toBe(words.making);
+  await set({}, [row("failed", "E_INTERNAL")]);
   await tap("one-video-again");
   expect(did.retry).toHaveBeenCalledWith(0);
   await set({}, [row("ready")]);
