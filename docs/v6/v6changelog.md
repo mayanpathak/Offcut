@@ -16082,3 +16082,13 @@ With both flags off nothing changes: a scene without a title behind gets the sam
 **In the browser, on new builds:** the case "with everything else in the editor" of `background.spec.ts`, `behind.spec.ts` whole, `background-off.spec.ts` whole: all green; each served page was the build's, by hash. The page is 900 rows high with the still picture, in a window of 900.
 
 **Known, not changed:** without the AI the cards have no panel, and the white bar of a comparison is pale on the bright wall. With captions that find no room above a head whose hair begins very high (row 477 in a test; no recording known), the captions stay low, as before, over the face; the cards do not. **Not run:** the older media suites, and the whole Rust and page suites (CI's).
+
+## Entry 590 - 2026-12-30 - V6.11.1 P606b: The window header's own test knows the 1.5 hours
+
+**Why:** the first CI run of pull request 45 was red at `cargo test`: `transcribe::route::tests::the_window_header_is_index_slash_total_within_the_45_minute_count`. P606 (Entry 587) raised `MAX_SOURCE_WINDOWS` from 35 to 69 and changed the route's test in `server/tests/`, but missed this one, which stands beside the code. The product was right: the route reads the constant, and "0/36" is a true window of a video over 45 minutes.
+
+**What:** `server/src/transcribe/route.rs`, its test only: the name says 90 minutes; "67/68" and "68/69" are taken, "69/69" and "0/70" are refused; every other refused word stays. No product code changed. A search for the old limit (45 minutes, 2,700,000, 35 and 36 windows) in the crates, the server, the page and the browser tests found no other test that holds it.
+
+**Tests, run here because CI stopped at the first red file and saw nothing after it:** `offcut-api`, `offcut-types` and `offcut-mp4` whole: 892 passed, 0 failed, 1 ignored. `offcut-scene` whole: 643 passed, 0 failed, 4 ignored. Clippy of `offcut-api`, format, file tree, copy codes: clean. The page's unit tests whole: 3,911 passed, 1 failed.
+
+**The one that failed, not changed:** `broll-ideas.test.ts`, "Find a clip on Pixabay" opens the picker: it gives a lazy tab one second to load. Red 5 times in 9 runs alone while the computer was busy (68 % load read once). Then our page code and `main`'s in turn, six rounds, at 0 to 45 % load: 6 of 6 green each, in the same time (about 1.6 s). So it comes from the load, not from this branch; the same test had a wait added in Entry 444. **Not run:** the golden frames, the wasm build and the browser suites, which are CI's.
