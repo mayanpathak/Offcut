@@ -1218,3 +1218,13 @@ The founder's yes from B4. "Stop" in the first seconds of an export took 6 to 10
 **A computer:** nothing. The new line calls the same function with the same arguments, and a test holds that.
 
 **The gate:** one `ALLOW` row (D-1041, D-1071). **Tests.** 40 new; the 53 test files of the touched folders, 513 tests, the type check and the linter: green. On the phone build: one video walked at 360 and at 412 wide, with the word, size and price checks, and the two long-video walks that touch the same files. Not run: the rest of the phone's spec, whose code did not change. **Real calls:** none.
+
+## Entry 79 - 2026-12-29 - P518b: two old unit tests know the filler switch
+
+**CI of push 7 (run 52552632208) was red: 7 tests of 3,809, in two files, for one reason. P510c reads the person's filler setting when a clip starts; these two files stand in for the settings' storage, and their stand-in did not have that question.**
+
+- **Repaired as in P510e** (D-1258): one added line in each stand-in, which answers "off", as things were when the tests were written. No expectation changed.
+- **Why it was not seen here:** P510c and P510e ran the tests of the files they changed. These two test the clip's pipeline as a whole, and P510e looked for old browser tests only. CI had not run since push 6.
+- **CI stopped at that step,** so what comes after it has not run on this code: the two builds, the plain browser tests and the media tests.
+
+**A computer:** nothing; only tests changed. **The gate:** no removed line; the two files are in `ADDITIVE` with D-1258. **Tests.** The two files and the three others with the same stand-in, 102 tests: green. **Real calls:** none.

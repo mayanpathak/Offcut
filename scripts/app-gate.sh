@@ -177,6 +177,8 @@ ADDITIVE=(
   # Filler words out by default, on every device (the founder, 2026-12-28; D-1257)
   crates/offcut-wasm-render/src/cuts_api.rs web/src/usecases/edit-cuts.ts web/src/usecases/start-short.ts
   web/src/persistence/prefs-repo.ts web/src/persistence/schema.ts
+  # P518b: two old unit tests whose stand-in for the settings gains the filler switch (D-1258)
+  web/src/usecases/pipeline-cuts.test.ts web/src/usecases/pipeline-cuts-level.test.ts
   # The two old tests that expected the filler switch off (D-1258)
   web/tests-e2e/cuts-list.spec.ts web/tests-e2e/cuts_applied.spec.ts
 )

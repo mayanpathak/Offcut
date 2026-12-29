@@ -72,6 +72,7 @@ vi.mock("../persistence/prefs-repo", () => ({
   setEnhanceDefault: () => Promise.resolve(),
   // The remembered Enhance: the levelled voice.
   getEnhanceDefault: () => Promise.resolve({ voice: "level", motion: true }),
+  getFillerDefault: () => Promise.resolve(false), // App (D-1257, D-1258): the filler switch left off, as when this was written.
 }));
 vi.mock("./transcribe-cloud", () => ({ transcribeInCloud: () => Promise.resolve({ fallback: "off" }) }));
 vi.mock("./request-plan", () => ({ planFor: () => Promise.resolve({ source: "rules", why: "off" }), reasonNotToAsk: () => undefined }));
