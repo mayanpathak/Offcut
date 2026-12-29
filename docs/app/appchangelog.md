@@ -1144,3 +1144,19 @@ The founder's yes from B4. "Stop" in the first seconds of an export took 6 to 10
 **A computer:** sees nothing new; only tests changed.
 
 **The gate:** eight `ALLOW` rows and the two files in `ADDITIVE`, all with D-1258. **Tests.** The two repaired tests green, 2 of 2. **Real calls:** none.
+
+## Entry 74 - 2026-12-29 - P511: the engine reads a video of up to 5 minutes
+
+**The first of the engine's 8 lines. A short's list of parts is still made with at most 90 seconds, everywhere. Reading one back now accepts up to 5 minutes, so one video can be stored, opened and exported by the code that does it for shorts.**
+
+- **New:** `ONE_VIDEO_MAX`, 300,000 ms, in a file of its own. `Assembly::with_limit` is `from_parts` with the limit as a value; `from_parts` itself is untouched.
+- **Engine line 1** (D-1017): reading an `Assembly` calls `with_limit` with that limit. A comment there says that the length is the one exception.
+- **Order kept:** the test "a short is read as it was made", at 2, 15,000, 60,000, 89,999 and 90,000 ms in one part and in two, was written first and was green on the unchanged line. Then the line was changed.
+- **The two copies cannot drift apart:** one test runs both over 16 lists of parts, every kind of refusal among them, and wants the same answer.
+- **The edge:** 90,001 and 300,000 ms are read, 300,001 is refused; `from_parts` still refuses 90,001. The text of that refusal still says 90,000; nobody sees it (D-1017).
+- **Changed test line,** the first of the two that are named: the refusal on read is now tried at 300,001.
+- **Differences from the plan:** none.
+
+**A computer:** nothing new. It makes no video longer than 90 seconds, and what it reads at or below that is read as before.
+
+**The gate:** two `ALLOW` rows with D-1017. **Tests.** 3 new; the whole crate, 230 tests, and clippy: green. **Real calls:** none.

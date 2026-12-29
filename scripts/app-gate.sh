@@ -60,6 +60,9 @@ ALLOW=(
   'web/tests-e2e/cuts_applied.spec.ts|^  expect\(\(await appliedOf\(page\)\)\.map\(\(c\) => c\.kind\)\)\.not\.toContain\("words"\);$'  # D-1258
   'web/tests-e2e/cuts_applied.spec.ts|^  await page\.getByRole\("switch", \{ name: messages\.cuts\.fillers \}\)\.click\(\);$'  # D-1258
   'web/tests-e2e/cuts_applied.spec.ts|^  await expect\.poll\(async \(\) => \(await appliedOf\(page\)\)\.map\(\(c\) => c\.kind\), \{ timeout: 30_000 \}\)\.toContain\("words"\);$'  # D-1258
+  # P511: the read door opens to one video of 5 minutes (engine line 1, and its test line)
+  'crates/offcut-types/src/assembly.rs|^        Assembly::from_parts\(parts, source_duration\)\.map_err\(D::Error::custom\)$'  # D-1017
+  'crates/offcut-types/tests/assembly.rs|^            r#"\{"source_duration":600000,"parts":\[\{"src":\{"start":0,"end":90001\},"role":"body"\}\]\}"#,$'  # D-1017
   # P457: the one literal that lists every flag gains the new one (plan 15.2, table B)
   'web/src/config/features.test.ts|^    expect\(DEFAULTS\)\.toEqual\(\{ cloud_transcribe: true, .* stock_broll: false, shorts_control: false, brand_kit: false \}\);$'  # D-986
 )

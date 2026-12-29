@@ -320,6 +320,7 @@ offcut/
 │   │   │   ├── sound.rs               (V6.7) Sound (none, defaults), TrackRef, MusicTrackId and OwnTrackId (checked on read), SoundBed, SpeechSignals, MusicAnswer (1 to 3 different ids), SuggestedBy, MusicSuggestion, CueSound, Align, SoundCue; `Sound::none()` is left out of `EditState`'s JSON (v6.7 D-748, DC-35)
 │   │   │   ├── wish.rs                (V6.9, P430) ShortsWish, WishKind, WishLength (four wire names), the five WISH_ limits, check_wish; ShortsRequest.wish, left out when absent (v6.9implementation D-920, §6.1)
 │   │   │   ├── media.rs               ProbeInfo, ClipInfo, RejectReason, Orientation, Rotation
+│   │   │   ├── one_video.rs                (App, P511; docs/app D-1016, D-1017) ONE_VIDEO_MAX: the longest recording that may stay one video
 │   │   │   ├── transcript.rs          Word, Sentence, Transcript, NormalizedSpan, Quantity, Unit
 │   │   │   ├── events.rs              EventKind, EventParams, DetectedEvent
 │   │   │   ├── plan.rs                EditPlan, the plan's wire format, PLAN_FORMAT = 1 (v4implementation D-119, D-120)
