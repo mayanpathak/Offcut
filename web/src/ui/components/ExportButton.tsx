@@ -28,7 +28,7 @@ import { GateDialog, SignInDialog } from "./SignInDialog";
 const BrandExportNote = FEATURES.brand_kit ? lazy(() => import("./BrandExportNote").then((file) => ({ default: file.BrandExportNote }))) : null;
 
 // V6.11 (P590, D-1207): the quiet lines of a new background.
-const BackgroundExportNote = FEATURES.new_background ? lazy(() => import("./BackgroundExportNote").then((file) => ({ default: file.BackgroundExportNote }))) : null;
+const BackgroundExportNote = FEATURES.new_background || FEATURES.words_behind ? lazy(() => import("./BackgroundExportNote").then((file) => ({ default: file.BackgroundExportNote }))) : null;
 
 /** The words of a blocker. */
 function blockerText(code: BlockerCode): string {

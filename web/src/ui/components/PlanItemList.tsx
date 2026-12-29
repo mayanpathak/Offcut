@@ -43,6 +43,15 @@ const brollRows =
     </Suspense>
   );
 
+// V6.11 (P601, v6.11implementation D-1204): the opening title behind the person; a chunk of its own, asked for only with the flag.
+const TitleBehind = FEATURES.words_behind ? lazy(() => import("./TitleBehind").then((file) => ({ default: file.TitleBehind }))) : null;
+const titleBehind =
+  TitleBehind === null ? null : (
+    <Suspense fallback={null}>
+      <TitleBehind place="visuals" />
+    </Suspense>
+  );
+
 const KIND_ICON: Record<EventKind, ReactNode> = {
   number_reveal: <Hash />,
   list_reveal: <List />,
@@ -203,6 +212,7 @@ export function PlanItemList() {
     return (
       <PanelSection title={messages.panel.visuals}>
         <RulesHookRow />
+        {titleBehind}
         <p className={styles.empty} data-testid="no-events-found">
           {messages.visuals.noEventsFound}
         </p>
@@ -252,6 +262,7 @@ export function PlanItemList() {
           );
         })}
       </ul>
+      {titleBehind}
       {brollRows}
       <RegeneratePlan />
       <CutsSection />

@@ -232,6 +232,13 @@ describe("what goes when something new is whole", () => {
     expect(withTitle({ v: 1 }, "own", titleIn("title-1"))).toEqual({ v: 1, titles: { own: titleIn("title-1") } });
   });
 
+  // P601 (4A-11): "off" is the person's word for this short, not for one wall.
+  it("a title that was switched off is off over the next background too", () => {
+    const room = { ...whole(), titles: { own: titleIn("title-1"), background: { ...titleIn(OLD), on: false } } };
+    expect(withBackground(room, backgroundOf(OLD, "fast")).titles).toEqual(room.titles);
+    expect(withBackground({ ...room, titles: { background: room.titles.background } }, backgroundOf(OLD, "fast")).titles).toEqual({ background: room.titles.background });
+  });
+
   it("the background deleted: its cuts and its title go, the own room's title stays", () => {
     expect(withoutBackground(whole())).toEqual({ v: 1, titles: { own: titleIn("title-1") } });
   });

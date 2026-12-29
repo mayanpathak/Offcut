@@ -135,6 +135,8 @@ export const backgroundExport = {
   /** A batch: how many videos. */
   missingIn: (videos: number): string =>
     `${videos === 1 ? "1 video shows" : `${String(videos)} videos show`} your own room, because the new background could not be opened.`,
+  /** A batch: how many videos have the title in front, because it could not stand behind. */
+  titleIn: (videos: number): string => `The title stays in front in ${videos === 1 ? "1 video" : `${String(videos)} videos`}. Export ${videos === 1 ? "it" : "them"} again to try once more.`,
   framing: "With a new background you move yourself in Background, not here.",
 } as const;
 
@@ -159,6 +161,7 @@ export const titleBehind = {
   once: "Offcut cuts you out for this once.",
   /** Once this computer's speed is known (C3-7). */
   onceIn: (about: number): string => `About ${seconds(about)}, once.`,
+  runningFirst: "Cutting you out for the title…",
   running: (about: number): string => `Cutting you out for the title… about ${seconds(about)} left`,
   tooClose: "Your face is too close to the camera here, so the title stays in front.",
   nothingToHide: "The title does not reach you here, so it stays in front.",
@@ -167,6 +170,8 @@ export const titleBehind = {
   refusedHere: "This computer cannot put the title behind you, so it stays in front.",
   tooLong: "The start of this short is too long for this, so the title stays in front.",
   see: "See it",
+  /** For who cannot see the picture. */
+  stillName: "Your title behind you",
   onFree: "Exporting it is part of Creator.",
   shownDifferently: "The title stays in front here, because your picture is shown differently at the start.",
 } as const;

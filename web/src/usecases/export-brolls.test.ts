@@ -223,6 +223,11 @@ describe("an export and the person's logo (V6.10, P549)", () => {
     expect([toasts(), m.kept]).toEqual([[backgroundFailed.title], []]);
     await exported(undefined, [], []);
     expect(m.kept).toEqual(["key"]);
+    // P601: in a batch it is counted for the line in its bar.
+    useBackgroundStore.setState({ titlesLost: 0 });
+    useShortsStore.setState({ exporting: { phase: "running" } } as never);
+    await without({ titleInFront: true });
+    expect([useBackgroundStore.getState().titlesLost, toasts()]).toEqual([1, []]);
   });
 
   it("and in a batch it is counted, apart from the logos", async () => {

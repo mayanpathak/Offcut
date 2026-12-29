@@ -491,8 +491,8 @@ import { setBake, useBackgroundStore } from "../state/background-store";
 import { useShortsStore } from "../state/shorts-store";
 import type { WallRef } from "../persistence/room-files";
 import { bakedClipInfo, bakedParts, wholePart } from "../workers/render/baked";
-import { type BakeAnswer, type BakeFailure, type BakePart, type BakeProgress, type BakeResult, type CutFiles, type Cutter, type Light, makeBakeWorker, type Place, runBake, type TitleAsk, type TitleMade, type Tool, type WallAsk } from "../workers/bake/bake-protocol";
-import { MARGIN_MS, TITLE_MS, titleSeconds } from "./title-seconds";
+import { type BakeAnswer, type BakeFailure, type BakePart, type BakeProgress, type BakeResult, type CutFiles, type Cutter, type Light, makeBakeWorker, type Place, runBake, type TitleMade, type Tool, type WallAsk } from "../workers/bake/bake-protocol";
+import { titleAskOf } from "./title-behind";
 import type { DevCut, DevCutAnswer } from "../workers/bake/bake.worker";
 
 /** The cutout tool of `cutter`, as `cutout.json` names it; `fake`: its stand-in. */
@@ -623,7 +623,7 @@ async function bakeHeld({ clipId, cutter, place, light, ...o }: BakeRoom, signal
   }
   const cut = (await roomFiles.readRoom(clipId))?.cuts?.[cutter];
   const id = roomFiles.newRoomId();
-  const [parts, ask] = [await bakeParts(clipId), await titleAsk(clipId, "background")];
+  const [parts, ask] = [await bakeParts(clipId), await titleAskOf(clipId, "background")];
   const run = await roomJob(
     {
       job: "apply",
@@ -662,21 +662,13 @@ async function bakeHeld({ clipId, cutter, place, light, ...o }: BakeRoom, signal
   return run;
 }
 
-/** The open short's title, in the seconds of its files. */
-async function titleAsk(clipId: ClipId, over: "own" | "background"): Promise<TitleAsk | null> {
-  const [record, { timeMap }] = [await clipsRepo.get(clipId), useClipStore.getState()];
-  return record === undefined || timeMap === undefined
-    ? null
-    : titleSeconds({ timeMap, shownMs: TITLE_MS, marginMs: MARGIN_MS[over], media: record.short ?? wholePart(record.clipInfo, opfs.paths.clipSource(clipId)) });
-}
-
 /** V6.11 (P600c): where the open short's title stands. `devRefuse`: from the next scene on the device refuses the pass. And the still for Free (P600b). */
 export const titleState = (devRefuse = false): Promise<unknown> => pool.render.titleState({ devRefuse });
-export const titleStill = async (clipId: ClipId, at: number): Promise<unknown> => pool.render.titleStill({ at: at as Parameters<typeof pool.render.titleStill>[0]["at"], behind: (await roomFiles.readRoom(clipId))?.titles?.own ?? { path: "", spans: [], grid: { w: 0, h: 0, at: [] } } });
-/** V6.11 (P597): the title's cutouts on the own room, beside the paused preview, and their record. */
+export const titleStill = async (clipId: ClipId, at: number): Promise<unknown> => pool.render.titleStill({ atMs: at, behind: (await roomFiles.readRoom(clipId))?.titles?.own ?? { path: "", spans: [], grid: { w: 0, h: 0, at: [] } } });
+/** V6.11 (P597): the title's cutouts on the own room, and their record. */
 export async function titleRoom({ clipId, cutter, fake }: { clipId: ClipId; cutter: Cutter; fake?: boolean }): Promise<RoomRun> {
-  const [parts, ask] = [await bakeParts(clipId), await titleAsk(clipId, "own")];
-  const run = await roomJob({ job: "title", tool: toolOf(cutter, fake), from: { room: "own", parts, cuts: parts.map(() => []), cutter }, ask: ask ?? { spans: [], moments: [] }, into: opfs.paths.roomTitle(clipId, roomFiles.newRoomId()) }, { stage: "title", isClosed: true });
+  const [parts, ask] = [await bakeParts(clipId), await titleAskOf(clipId, "own")];
+  const run = await roomJob({ job: "title", tool: toolOf(cutter, fake), from: { room: "own", parts, cuts: parts.map(() => []), cutter }, ask: ask ?? { spans: [], moments: [] }, into: opfs.paths.roomTitle(clipId, roomFiles.newRoomId()) }, { stage: "title" });
   await keepTitle(clipId, "own", "job" in run.result && run.result.job === "title" ? run.result.title : undefined);
   return reloadPreview().then(() => run);
 }

@@ -37,7 +37,7 @@ vi.mock("../../usecases/still-background", async (original) => ({
 }));
 
 const { useAuthStore } = await import("../../state/auth-store");
-const { setPanel, show, useBackgroundStore } = await import("../../state/background-store");
+const { setPanel, setTitle, show, useBackgroundStore } = await import("../../state/background-store");
 const { useClipStore } = await import("../../state/clip-store");
 const { useEntitlementStore } = await import("../../state/entitlement-store");
 const { useShortsStore } = await import("../../state/shorts-store");
@@ -122,6 +122,26 @@ describe("beside Export in the editor", () => {
     expect(note()).toBe(backgroundExport.free);
   });
 
+  // P601 (D-1207): a title that was to stand behind the person.
+  it("Free, a title that is on or was looked at behind: it is in front in this export", async () => {
+    plan("free");
+    show({ clipId: CLIP, background: null, titleOwed: true });
+    await draw(ExportButton);
+    expect(at("background-export-note")?.textContent).toBe("This export shows your title in front. Behind you is part of Creator.");
+    await settle(() => show({ clipId: CLIP, background: null }));
+    expect(at("background-export-note")).toBeNull();
+    await settle(() => setTitle(CLIP, { still: { close: () => undefined } as unknown as ImageBitmap }));
+    expect(at("background-export-note")?.textContent).toBe(backgroundExport.freeTitle);
+    // One line at a time: the room's says more.
+    await settle(() => show({ clipId: CLIP, background: ROOM, owed: "plan", titleOwed: true }));
+    expect(at("background-export-note")?.textContent).toBe(backgroundExport.free);
+    await settle(() => {
+      plan("creator");
+      show({ clipId: CLIP, background: null });
+    });
+    expect(at("background-export-note")).toBeNull();
+  });
+
   it("what was opened for another short says nothing here", async () => {
     plan("creator");
     show({ clipId: "b" as never, background: ROOM });
@@ -141,6 +161,15 @@ describe("in the bar of a batch", () => {
     useBackgroundStore.setState({ roomsLost: lost });
     await draw(ExportShortsBar);
     expect(at("batch-room")?.textContent).toBe(words);
+  });
+
+  it("titles that could not stand behind: their number, after the rooms'", async () => {
+    batch("done");
+    useBackgroundStore.setState({ titlesLost: 1 });
+    await draw(ExportShortsBar);
+    expect(at("batch-room")?.textContent).toBe("The title stays in front in 1 video. Export it again to try once more.");
+    await settle(() => useBackgroundStore.setState({ titlesLost: 2, roomsLost: 1 }));
+    expect(at("batch-room")?.textContent).toBe("1 video shows your own room, because the new background could not be opened. The title stays in front in 2 videos. Export them again to try once more.");
   });
 
   it("nothing when every room was there; a new batch starts at none", async () => {

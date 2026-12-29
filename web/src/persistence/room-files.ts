@@ -188,10 +188,11 @@ export function withCut(room: RoomRecord, cut: CutFiles): RoomRecord {
   return { ...room, cuts: { ...(other === undefined ? {} : { [other.cutter]: other }), [cut.cutter]: cut } };
 }
 
-/** With a finished background, in place of the one before: its cutter's cut stays, the other's goes, and so does the title over the old one. */
+/** With a finished background, in place of the one before: its cutter's cut stays, the other's goes, and so does the title over the old one; but one that was switched off stays, off (4A-11). */
 export function withBackground({ v, cuts, titles }: RoomRecord, background: BackgroundRecord): RoomRecord {
   const cut = cuts?.[background.cutter];
-  return { v, ...(cut === undefined ? {} : { cuts: { [background.cutter]: cut } }), background, ...(titles?.own === undefined ? {} : { titles: { own: titles.own } }) };
+  const off = titles?.background?.on === false ? titles.background : undefined;
+  return { v, ...(cut === undefined ? {} : { cuts: { [background.cutter]: cut } }), background, ...(titles?.own === undefined && off === undefined ? {} : { titles: { ...(titles?.own === undefined ? {} : { own: titles.own }), ...(off === undefined ? {} : { background: off }) } }) };
 }
 
 /** With the title's cutouts of one of the two rooms (D-1203); the other room's stay. */

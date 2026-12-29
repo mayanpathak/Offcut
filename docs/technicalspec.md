@@ -1106,6 +1106,8 @@ offcut/
 │   │   │   ├── apply-background.test.ts  (V6.11, P586) every ending with the record and the files it leaves; the clock
 │   │   │   ├── one-heavy-thing.ts       (V6.11, P585; §6.9, D-1173, D-1178, D-1179) `heldWhile`: the frame a new background is made in: the short closed and locked, everything else waiting, the short open again after it, all of it given back in every ending
 │   │   │   ├── one-heavy-thing.test.ts  (V6.11, P585) the order; what it does not begin beside; every ending; the next short waits; the blockers both ways
+│   │   │   ├── title-behind.ts              (V6.11, P601; D-1199, D-1203 to D-1205, §6.9) the title behind the person by its one switch: when its cutouts are made and for which room, the record, "See it" on Free, whether there is a title at all
+│   │   │   ├── title-behind.test.ts         (V6.11, P601) the own room, a new background, every ending, Free
 │   │   │   ├── title-seconds.ts             (V6.11, P597; D-1199, D-1210) which seconds of the recording the title covers, and its eight moments, from the cut map; pure, the one place where its three clocks meet
 │   │   │   ├── title-seconds.test.ts        (V6.11, P597) an uncut short, cuts before and inside the title, a stitch, an end card, none; the scene's two seconds
 │   │   │   ├── still-background.ts      (V6.11, P584; §6.9, D-1173, D-1189, D-1215) the one job beside the paused preview, the still or the empty room: what it is asked with, the sliders' sums, everything that ends it
@@ -1672,6 +1674,8 @@ offcut/
 │   │       │   ├── BackgroundNotes.tsx    (V6.11, P588; §10.2, D-1190, D-1191) why a short gets no new background; what may look weak, two at once, the rest under More
 │   │       │   ├── BackgroundRun.tsx      (V6.11, P586; §10.1) over the player while a new background is made: the still, how far, how long, "Cancel"
 │   │       │   ├── BackgroundWalls.tsx    (V6.11, P584; D-1192, D-1193) the walls to choose from, and a picture of the person's own
+│   │       │   ├── TitleBehind.tsx              (V6.11, P601; D-1204, §10.5) the switch "Title behind you" under the title's row and in the section "Background"; why the title is in front; Free's still
+│   │       │   ├── title-behind-switch.test.ts  (V6.11, P601) where it stands, every sentence of the table
 │   │       │   ├── EmptyRoom.tsx          (V6.11, P584; D-1194, D-1195, §10.4) the text for ChatGPT and "Save my empty room"
 │   │       │   ├── cutter-choice.test.ts   (V6.11, P589; D-1181 to D-1183) the two cutters, their times, a computer that is too slow, what a choice loads
 │   │       │   ├── background-export-note.test.ts  (V6.11, P590) for whom each line is said; the panel on Free

@@ -7,12 +7,13 @@ import type { ClipId, EditState } from "../gen/domain";
 import type { RoomRecord, WallRef } from "../persistence/room-files";
 import type { BakeFailure, Cutter, Look, Place, TitleRecord } from "../workers/bake/bake-protocol";
 import type { AppFailure } from "../workers/protocol";
+import type { TitleState } from "../workers/render/with-matte";
 
 /** One bake at a time in a tab. `end` stops it. `swap`: nothing is made, the short is only opened with its other room (P587). */
 export type Bake = { clipId: ClipId; stage: "cut" | "compose" | "title" | "swap"; done: number; total: number; leftMs?: number; end: () => void };
 
-/** What a clip was opened with. `background`: the record's, when one is on, drawn or not (D-1176). `owed`: why the own room is drawn in its place. `behind` (P600c): the title's cutouts for what is drawn, for a Creator only (B2-9). */
-export type Shown = { clipId: ClipId; background: { id: string } | null; owed?: "plan" | "gone"; behind?: DrawnBehind };
+/** What a clip was opened with. `background`: the record's, when one is on, drawn or not (D-1176). `owed`: why the own room is drawn in its place. `behind` (P600c): the title's cutouts for what is drawn, for a Creator only (B2-9). `titleOwed`: it is switched on, and in front because there is no Creator plan now. */
+export type Shown = { clipId: ClipId; background: { id: string } | null; owed?: "plan" | "gone"; behind?: DrawnBehind; titleOwed?: true };
 /** What the worker reads of a title's record. `spans`: what was cut out, against which it checks the scene (A3-6). */
 export type DrawnBehind = Omit<TitleRecord, "on">;
 
@@ -56,6 +57,13 @@ export type Panel = {
   unfinished?: true | undefined;
 };
 
+/**
+ * The opening title of one clip (P601). `on`: the switch, for the room that is shown; `hasCutouts`: they were made for it
+ * once. `state`: where the scene has it, or why it is in front. `ended`: why the last cut-out or switch came to nothing.
+ * `still`: Free's one picture.
+ */
+export type Title = { clipId: ClipId; on: boolean; hasCutouts: boolean; state?: TitleState | undefined; ended?: Exclude<ApplyEnd, "done" | "cancelled"> | "too_big" | undefined; still?: ImageBitmap | undefined };
+
 /** What one picture costs here, in milliseconds (P589). `whole`: read off a whole run; else worked out from a still. */
 export type Pace = { ms: number; whole: boolean };
 /** Of this computer, not of a clip: what the tab has seen so far. */
@@ -63,11 +71,22 @@ export type Paces = Partial<Record<Cutter | "compose", Pace>>;
 
 /**
  * `broken`: for as long as the tab lives, the ids that could not be opened or decoded. `roomsLost`: how many videos of
- * the running batch show the own room, because the new one could not be opened.
+ * the running batch show the own room, because the new one could not be opened; `titlesLost`: how many have the title in
+ * front of the person, because it could not stand behind. `titleMs`: how long the last cut-out for a title took here.
  */
-export type BackgroundState = { bake: Bake | null; shown: Shown | null; broken: ReadonlySet<string>; roomsLost: number; panel: Panel | null; paces: Paces };
+export type BackgroundState = {
+  bake: Bake | null;
+  shown: Shown | null;
+  broken: ReadonlySet<string>;
+  roomsLost: number;
+  titlesLost: number;
+  panel: Panel | null;
+  paces: Paces;
+  title: Title | null;
+  titleMs?: number;
+};
 
-export const useBackgroundStore = create<BackgroundState>(() => ({ bake: null, shown: null, broken: new Set(), roomsLost: 0, panel: null, paces: {} }));
+export const useBackgroundStore = create<BackgroundState>(() => ({ bake: null, shown: null, broken: new Set(), roomsLost: 0, titlesLost: 0, panel: null, paces: {}, title: null }));
 
 /** The bake as it goes; `null`: it is over, and the short is open again. */
 export function setBake(bake: Bake | null): void {
@@ -151,6 +170,21 @@ export function setPanel(clipId: ClipId, change: Partial<Omit<Panel, "clipId">>)
   const panel = { ...panelOf(clipId), ...change };
   useBackgroundStore.setState({ panel });
   if (before !== panel.still?.picture) {
+    before?.close();
+  }
+}
+
+/** The title of the clip, as it is or as it begins. */
+export function titleOf(clipId: ClipId, { title }: Pick<BackgroundState, "title"> = useBackgroundStore.getState()): Title {
+  return title?.clipId === clipId ? title : { clipId, on: false, hasCutouts: false };
+}
+
+/** Changes what is known of the clip's title. A still that is not shown any more is let go. */
+export function setTitle(clipId: ClipId, change: Partial<Omit<Title, "clipId">>): void {
+  const before = useBackgroundStore.getState().title?.still;
+  const title = { ...titleOf(clipId), ...change };
+  useBackgroundStore.setState({ title });
+  if (before !== title.still) {
     before?.close();
   }
 }

@@ -41,7 +41,7 @@ vi.mock("../persistence/opfs", () => ({
   size: (path: string) => Promise.resolve(m.sizes[path] ?? null),
   paths: { clipSource: (id: string) => `clips/${id}/source` },
 }));
-const { drawnMedia } = await import("./drawn-media");
+const { drawnMedia, titleAgain } = await import("./drawn-media");
 // The one door of every scene and every export's key (`start-export.ts`): the key is made through it here too.
 const { drawnEdit } = await import("./look-defaults");
 
@@ -99,6 +99,17 @@ describe("the title behind the person", () => {
   });
 
   it("none on Free, none that is switched off, none with its flag off, and no plan is asked for without one", async () => {
+    const owed = async (): Promise<boolean> => {
+      await drawnMedia(CLIP, INFO);
+      return shown()?.titleOwed === true;
+    };
+    m.token = token("free");
+    m.room = { v: 1, titles: titles() };
+    // P601: it is told, so that an export with Creator again opens the short anew.
+    expect(await owed()).toBe(true);
+    m.room = { v: 1, titles: titles(false) };
+    expect(await owed()).toBe(false);
+    m.room = { v: 1, background: background(), titles: titles() };
     const without = async (): Promise<boolean> => {
       await drawnMedia(CLIP, INFO);
       return !("behind" in (shown() ?? {}));
@@ -117,6 +128,20 @@ describe("the title behind the person", () => {
     m.token = token("creator");
     m.room = { v: 1, background: background(), titles: titles() };
     expect(await without()).toBe(true);
+  });
+
+  // P601: the switch, while the short stays open.
+  it("is read again for the room that is on the screen, and nothing else of what is shown changes", async () => {
+    await drawnMedia(CLIP, INFO);
+    m.room = { v: 1, background: background(), titles: titles(true, false) };
+    await titleAgain(CLIP);
+    expect(shown()).toEqual({ clipId: CLIP, background: { id: ID } });
+    m.room = { v: 1, background: background(), titles: titles() };
+    await titleAgain(CLIP);
+    expect(shown()).toEqual({ clipId: CLIP, background: { id: ID }, behind: cut(ID) });
+    useBackgroundStore.setState({ shown: { clipId: CLIP, background: { id: ID }, owed: "gone" } });
+    await titleAgain(CLIP);
+    expect(shown()).toEqual({ clipId: CLIP, background: { id: ID }, owed: "gone", behind: cut("title-1") });
   });
 
   it("is in the edit and in a Creator's key; on Free it is no other key", async () => {

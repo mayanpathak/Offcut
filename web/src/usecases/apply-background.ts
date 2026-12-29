@@ -2,6 +2,7 @@
 // of it happens inside `heldWhile`, which closes the short and opens it again. Nothing here throws: every ending is an
 // answer, and is in the panel's state. The recording is only read; what is made lies in the short's `room/`.
 
+import { FEATURES } from "../config/features";
 import type { ClipId } from "../gen/domain";
 import * as clipsRepo from "../persistence/clips-repo";
 import * as frameStore from "../persistence/frame-store";
@@ -9,15 +10,16 @@ import * as opfs from "../persistence/opfs";
 import * as roomFiles from "../persistence/room-files";
 import type { BackgroundRecord, RoomRecord } from "../persistence/room-files";
 import * as shortsRepo from "../persistence/shorts-repo";
-import { type ApplyEnd, learnPace, type Paces, type Panel, panelOf, setBake, setPanel, useBackgroundStore, type WallRef } from "../state/background-store";
+import { type ApplyEnd, learnPace, type Paces, type Panel, panelOf, setBake, setPanel, setTitle, useBackgroundStore, type WallRef } from "../state/background-store";
 import { useClipStore } from "../state/clip-store";
 import { useShortsStore } from "../state/shorts-store";
-import { type BakeProgress, type CutFiles, type Cutter, type Light, type Place, runBake, type WallAsk } from "../workers/bake/bake-protocol";
+import { type BakeProgress, type CutFiles, type Cutter, type Light, type Place, runBake, type TitleMade, type WallAsk } from "../workers/bake/bake-protocol";
 import { bakedClipInfo, bakedParts, wholePart } from "../workers/render/baked";
 import { pool } from "../workers/pool";
 import type { Opened } from "./control-preview";
 import { heldWhile } from "./one-heavy-thing";
 import { blamesCut, closeStill, dropCut, type Footage, footageOf, keptCut, paceOf, showStill, toolOf } from "./still-background";
+import { hasTitle, titleAskOf } from "./title-behind";
 import { listWalls, wallToDraw } from "./wall-intake";
 
 export type { ApplyEnd };
@@ -219,6 +221,10 @@ async function cameraCuts(clipId: ClipId, footage: Footage): Promise<number[][]>
 
 type Wish = { clipId: ClipId; wall: WallRef; picture: WallAsk; place: Place; cutter: Cutter; light: Light; speed: Speed; footage: Footage };
 
+/** How much of the bar is full while the title's cutouts are made. */
+const NEARLY = 0.99;
+const titled = (room: RoomRecord, title: TitleMade | undefined): RoomRecord => (title === undefined || "none" in title ? room : roomFiles.withTitle(room, "background", { on: true, ...title }));
+
 /** The whole job of the worker, and the record behind it. The short is closed. */
 async function make(wish: Wish, signal: AbortSignal): Promise<ApplyEnd> {
   const { clipId, wall, picture, place, cutter, light, speed, footage } = wish;
@@ -227,6 +233,9 @@ async function make(wish: Wish, signal: AbortSignal): Promise<ApplyEnd> {
     return "record_gone";
   }
   const cut = await keptCut(clipId, cutter);
+  // D-1204: the title goes behind the person by itself, unless it was switched off for this short (4A-11).
+  const isOff = (await roomFiles.readRoom(clipId))?.titles?.background?.on === false;
+  const title = FEATURES.words_behind && hasTitle() && !isOff ? await titleAskOf(clipId, "background") : null;
   const id = roomFiles.newRoomId();
   const into = opfs.paths.roomBake(clipId, id);
   const clock = clockOf(speed);
@@ -246,6 +255,7 @@ async function make(wish: Wish, signal: AbortSignal): Promise<ApplyEnd> {
       intoCut: opfs.paths.roomCut(clipId, cutter),
       into,
       ...(cut === undefined ? {} : { cut }),
+      ...(title === null ? {} : { title }),
     },
     {
       signal,
@@ -259,6 +269,14 @@ async function make(wish: Wish, signal: AbortSignal): Promise<ApplyEnd> {
           isBegun = true;
           // A pass over the faces may have begun while the short was being closed (4C-7).
           void pool.cancel("vision").catch(() => undefined);
+        }
+        if (progress.stage === "title") {
+          // The last seconds: nearly whole, and still to be cancelled.
+          const { bake } = useBackgroundStore.getState();
+          if (bake !== null && bake.total > 0) {
+            setBake({ ...bake, done: bake.total * NEARLY });
+          }
+          return;
         }
         keepPace(progress);
         const { done, total, leftMs } = clock(progress);
@@ -288,13 +306,14 @@ async function make(wish: Wish, signal: AbortSignal): Promise<ApplyEnd> {
   const { partFiles } = bakedParts(record.short ?? wholePart(record.clipInfo, opfs.paths.clipSource(clipId)), paths);
   const background = { id, on: true, wall, place, cutter, sizes, bytes, light: result.light, clipInfo: bakedClipInfo(record.clipInfo, codec), partFiles };
   // The record last (D-1178), and only what is whole.
-  const kept = await roomFiles.changeRoom(clipId, (room) => roomFiles.withBackground(room, background)).catch((error: unknown) => (error instanceof opfs.OpfsError && error.kind === "quota" ? ("no_space" as const) : ("failed" as const)));
+  const kept = await roomFiles.changeRoom(clipId, (room) => titled(roomFiles.withBackground(room, background), result.title)).catch((error: unknown) => (error instanceof opfs.OpfsError && error.kind === "quota" ? ("no_space" as const) : ("failed" as const)));
   if (kept !== true) {
     // With the clip's record gone no sweep ever comes to its room: the cut goes too.
     const isGone = kept === false && (await clipsRepo.get(clipId)) === undefined;
     await opfs.remove(isGone ? opfs.paths.roomDir(clipId) : into).catch(() => undefined);
     return kept === false ? "record_gone" : kept;
   }
+  setTitle(clipId, { ended: result.title !== undefined && "none" in result.title ? result.title.none : undefined });
   await posterIsOld(clipId);
   return "done";
 }

@@ -27,7 +27,7 @@ import { UpgradePrompt } from "./UpgradePrompt";
 const BrandExportNote = FEATURES.brand_kit ? lazy(() => import("./BrandExportNote").then((file) => ({ default: file.BrandExportNote }))) : null;
 
 // V6.11 (P590, §10.3): how many videos show the own room, because the new background could not be opened.
-const BatchRoomLine = FEATURES.new_background ? lazy(() => import("./BackgroundExportNote").then((file) => ({ default: file.BatchRoomLine }))) : null;
+const BatchRoomLine = FEATURES.new_background || FEATURES.words_behind ? lazy(() => import("./BackgroundExportNote").then((file) => ({ default: file.BatchRoomLine }))) : null;
 
 /** The bar's line while a batch runs or after it (pure, for its test); `undefined` before. */
 export function batchLine(b: ExportBatch): string | undefined {

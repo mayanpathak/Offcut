@@ -5,13 +5,19 @@
 import { FEATURES } from "../config/features";
 import { useBackgroundStore } from "../state/background-store";
 
+/** The short that is open may not be the one its plan calls for: a new background, or a title that was to stand behind the person (P601). */
+function callsForMore(): boolean {
+  const { shown } = useBackgroundStore.getState();
+  return (shown?.background ?? null) !== null || shown?.titleOwed === true;
+}
+
 /**
  * `run`, once the brand's last change is drawn, or after two seconds at the most. V6.11 (P590, D-1177): a short with a
  * new background is first opened as its plan calls for it, and nothing runs when that could not be done. `from` "list":
  * a batch's click, which waits for nothing of this: each of its shorts is opened anew.
  */
 export function afterBrand(run: () => void, from?: "list"): void {
-  if (from !== "list" && FEATURES.new_background && (useBackgroundStore.getState().shown?.background ?? null) !== null) {
+  if (from !== "list" && (FEATURES.new_background || FEATURES.words_behind) && callsForMore()) {
     // The file that does not load leaves today's export.
     void import("./before-export")
       .then((before) => before.beforeExport())

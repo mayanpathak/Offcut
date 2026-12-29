@@ -97,10 +97,15 @@ function run(ask: BakeAsk): Promise<BakeResult | Look> {
   });
 }
 
-/** The title's cutouts alone (P597): beside a paused preview, so nothing is held. */
+/** The title's cutouts alone (P597, P601). The short is closed: its recordings are held, so that no other tab opens it meanwhile. */
 async function title({ tool, from, ask, into }: Extract<BakeAsk, { job: "title" }>): Promise<BakeResult> {
   const cutter = (): Promise<OpenCutter> => cutterFor(tool, from.room === "own" ? from.cutter : from.cut.cutter, stop.signal);
-  return { job: "title", title: await titleCut({ from, ask, into }, { signal: stop.signal, core: loadCore, cutter, onProgress: (done, total) => scope.postMessage({ type: "progress", stage: "title", done, total }) }) };
+  const letGo = await holdOriginals(from.parts);
+  try {
+    return { job: "title", title: await titleCut({ from, ask, into }, { signal: stop.signal, core: loadCore, cutter, onProgress: (done, total) => scope.postMessage({ type: "progress", stage: "title", done, total }) }) };
+  } finally {
+    letGo();
+  }
 }
 
 async function devCut({ tool, cutter, picture, times, loseAt }: DevCut): Promise<void> {

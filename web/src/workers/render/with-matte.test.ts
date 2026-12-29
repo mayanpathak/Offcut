@@ -309,7 +309,7 @@ describe("the still with the title behind", () => {
     return { did, w };
   }
   const BACK = ["scene as it was 540", "canvas the player's", "drawn"];
-  const still = (w: WorkerState, behind = BEHIND) => titleStill({ at: 1_000 as OutMs, behind }, w);
+  const still = (w: WorkerState, behind = BEHIND) => titleStill({ atMs: 1_000, behind }, w);
   beforeEach(() => {
     vi.stubGlobal("OffscreenCanvas", class {
       constructor(readonly width: number) {}

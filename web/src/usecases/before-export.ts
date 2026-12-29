@@ -14,13 +14,13 @@ import { usePreviewStore } from "../state/preview-store";
 /** The short is opened again and its player has its canvas, or nothing is exported (4H-2). */
 const OPEN_WAIT_MS = 20_000;
 
-/** The background of the short that is open, drawn or owed; none when it is known that its file is gone (4A-2). */
-function roomOf(clipId: ClipId | undefined): (Shown & { background: { id: string } }) | undefined {
+/** What the short that is open has or owes: its background, but none when it is known that its file is gone (4A-2), or a title behind the person that waits for the plan (P601). */
+function roomOf(clipId: ClipId | undefined): Shown | undefined {
   const { shown } = useBackgroundStore.getState();
-  if (shown === null || shown.background === null || shown.clipId !== clipId || shown.owed === "gone") {
+  if (shown === null || shown.clipId !== clipId || (shown.titleOwed !== true && (shown.background === null || shown.owed === "gone"))) {
     return undefined;
   }
-  return { ...shown, background: shown.background };
+  return shown;
 }
 
 /** The player has the new canvas; `false`: the clip has failed, or the page has gone on to another one. */
@@ -81,7 +81,11 @@ async function look(): Promise<"go" | "no"> {
     return "go";
   }
   // One whose picture could not be decoded in the last export is among the broken ones already (`drawn-media.ts`).
-  const wantsNew = isCreatorNow(claims) && !useBackgroundStore.getState().broken.has(room.background.id);
+  const wantsNew = isCreatorNow(claims) && !useBackgroundStore.getState().broken.has(room.background?.id ?? "");
+  // A title alone: on Free it is in front in the file, whatever the preview shows, and the line beside Export says so.
+  if (room.background === null || room.owed === "gone") {
+    return wantsNew && room.titleOwed === true ? openedAgain(clipId) : "go";
+  }
   return wantsNew === (room.owed === undefined) ? "go" : openedAgain(clipId);
 }
 

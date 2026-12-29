@@ -362,11 +362,11 @@ export async function styleThumbnails(
 const TITLE_STILL = { width: 360 as Px, height: 640 as Px };
 
 /**
- * V6.11 (P600b, D-1203, §6.8): the frame of `at` with the title behind the person of `behind`, for somebody whose export
+ * V6.11 (P600b, D-1203, §6.8): the frame of `atMs` with the title behind the person of `behind`, for somebody whose export
  * has it in front; or why it cannot stand there. On a canvas of its own, as `styleThumbnails`: the scene, its cutouts,
  * the canvas and the frame on it are the ones of before when this answers, also after a throw. Paused only.
  */
-export async function titleStill(p: { at: OutMs; behind: DrawnBehind }, w: WorkerState): Promise<ImageBitmap | Exclude<TitleState, "behind">> {
+export async function titleStill(p: { atMs: number; behind: DrawnBehind }, w: WorkerState): Promise<ImageBitmap | Exclude<TitleState, "behind">> {
   const state = w.opened();
   const scene = w.scene();
   const previewCanvas = w.previewCanvas();
@@ -374,7 +374,7 @@ export async function titleStill(p: { at: OutMs; behind: DrawnBehind }, w: Worke
     throw new WorkerFailure("E_INTERNAL", scene === undefined ? "NoScene" : "NoCanvas");
   }
   const { session, source } = state;
-  const t = frameTime(state, p.at);
+  const t = frameTime(state, p.atMs as OutMs);
   const pos = session.source_at(t);
   if (pos === null) {
     throw new WorkerFailure("E_INTERNAL", "NoScene");

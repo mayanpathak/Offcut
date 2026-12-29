@@ -15886,3 +15886,24 @@ One still picture with the title behind the person, for somebody whose export ha
 **Tests.** `with-matte` 20 (4 new). Not edited and green: `render.worker`, `thumbnail-look`, `pool-vision`.
 
 **Batch: B4.** Prompts so far: 42 and Setup.
+
+## Entry 581 - 2026-12-29 - V6.11 P601: The page: by itself, by hand, Free, the key
+
+With a new background the title goes behind the person by itself. On the own room one switch does it. When it stays in front, the page says why.
+
+**What changed.**
+
+- `usecases/title-behind.ts` (new): `setTitleBehind`, `seeTitle`, `lookAtTitle`. Its cutouts are made when there are none, when they are another background's, when the start now shows other seconds, or on "Put it behind again"; else the switch writes the record and has the scene made again, without a step of the undo history.
+- `TitleBehind.tsx` (new): under the title's row in "Visuals" and, for a new room on the screen, in "Background"; one state in both. Words of §10.5 with four small additions for CP 3: the run's first words without a time, a name for the still for who cannot see it, "Cancel", and the batch's line.
+- `apply-background.ts`: "Apply" asks for the title's cutouts as its last step when the short has a title and it was not switched off for this short. **Off stays off over the next wall** (4A-11): `room-files.ts` keeps the record.
+- A plan that ended: the store says `titleOwed`, and a click on Export with Creator again opens the short anew (`after-brand.ts`, `before-export.ts`, the two places B3 left). On Free: "This export shows your title in front. Behind you is part of Creator."
+- A batch counts the titles that a fault put in front (`titlesLost`, in the bar's line).
+- `bake.worker.ts`: the job "title" holds the recordings now, since the short is closed.
+
+**Walked in the product, Best edges, a recording of the founder (27 s), 4.8 minutes without a page error.** Switch on (18 s with the tool's loading, "about 8 seconds left" in the row), export, off (0.7 s), on (at once), the first cut put back ("You changed the start of this short. Put it behind again"), put behind again; a new background made whole (100 s), off and on over it, own room, new room, own room, the background deleted (**the own room's title is still there and still on**); then Free: "See it", the still, and **the Free export has the title in front, on its panel, with the watermark**.
+
+**Read there:** over the new background this short's title stays in front, "too close": the person stands so large (D-1223) that the hair begins at row 170. That is the rule. How often it happens on the ten recordings: P603.
+
+**Tests.** `title-behind` 21, `title-behind-switch` 17; cases added: `apply-background` 3, `before-export` 3, `drawn-media` 1 and more in one, `room-files` 1, `background-export-note` 2, `export-brolls` in one. Green and not edited: `after-brand`, `one-heavy-thing`, `background-panel`.
+
+**Batch: B4.** Decided unattended (reversible): the cut-out in the frame of the other bakes (as-read note under D-1204). Prompts so far: 43 and Setup.

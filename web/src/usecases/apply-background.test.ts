@@ -23,8 +23,17 @@ type Stood = {
   asked: string[];
   walls: string[];
   blames: boolean;
+  words: boolean;
 };
-const m = vi.hoisted<Stood>(() => ({ rows: new Map(), files: new Set(), writeFails: undefined, bakes: [], held: undefined, opened: "open", free: null, noWall: false, keys: [], asked: [], walls: [], blames: false }));
+const m = vi.hoisted<Stood>(() => ({ rows: new Map(), files: new Set(), writeFails: undefined, bakes: [], held: undefined, opened: "open", free: null, noWall: false, keys: [], asked: [], walls: [], blames: false, words: false }));
+
+vi.mock("../config/features", async (original) => {
+  const real = await original<typeof import("../config/features")>();
+  return {
+    ...real,
+    FEATURES: Object.defineProperty({ ...real.FEATURES }, "words_behind", { get: () => m.words }),
+  };
+});
 
 vi.mock("../persistence/db", () => ({
   openDb: () =>
@@ -81,7 +90,7 @@ vi.mock("./one-heavy-thing", () => ({
 }));
 vi.stubGlobal("navigator", { locks: { request: (_: string, __: object, work: (lock: object) => Promise<unknown>) => work({}) } });
 
-const { panelOf, setPanel, stopBake, useBackgroundStore } = await import("../state/background-store");
+const { panelOf, setPanel, stopBake, titleOf, useBackgroundStore } = await import("../state/background-store");
 const { useClipStore } = await import("../state/clip-store");
 const { useShortsStore } = await import("../state/shorts-store");
 const { applyBackground, changeIt, clockOf, deleteBackground, deleteCut, lookAtRoom, minutesOf, newRoomAgain, ownRoom, roomBytes, shownMinutes, spareCut } = await import("./apply-background");
@@ -134,7 +143,7 @@ function made({ ask, end }: Bake): string[] {
 }
 
 beforeEach(() => {
-  Object.assign(m, { rows: new Map(), files: new Set(), writeFails: undefined, bakes: [], held: undefined, opened: "open", free: null, noWall: false, keys: [], asked: [], walls: [], blames: false });
+  Object.assign(m, { rows: new Map(), files: new Set(), writeFails: undefined, bakes: [], held: undefined, opened: "open", free: null, noWall: false, keys: [], asked: [], walls: [], blames: false, words: false });
   useBackgroundStore.setState({ bake: null, panel: null, paces: { best: { ms: 100, whole: false }, compose: { ms: 40, whole: false } } });
   useClipStore.setState({ clipId: CLIP, clipInfo: INFO });
   useShortsStore.setState({ rows: [{ clipId: CLIP, sourceId: "s1", shortId: 3 }] as never });
@@ -151,6 +160,54 @@ describe("a background that is made", () => {
     expect(m.asked).toEqual(["still closed"]);
     stopBake();
     await end;
+  });
+
+  // P601 (D-1204, 4A-11): the title goes behind the person by itself.
+  describe("with an opening title", () => {
+    const OVER = { path: "x/title.bin", spans: [{ part: 0, fromUs: 0, toUs: 9 }], grid: { w: 1, h: 1, at: [] } };
+    beforeEach(() => {
+      m.words = true;
+      const item = { id: "7", kind: "hook_title", anchors: { start: 0, end: 3 }, params: { kind: "hook_title", params: { accent: 0 } }, confidence: null };
+      const parts = { source_duration: 60_000, parts: PARTS.map(({ covers }) => ({ src: covers, role: "body" })) };
+      m.rows.set(CLIP, { schemaVersion: 1, value: { clipId: CLIP, clipInfo: INFO, short: { sourceKey: "s", assembly: parts, partFiles: PARTS } } });
+      useClipStore.setState({ plan: { source: { kind: "model" }, items: [item] }, planKept: ["7"], timeMap: { segments: [{ kind: "source", src: { start: 0, end: 60_000 } }] } } as never);
+    });
+    const withTitle = ({ ask, end }: Bake, title: unknown): void => end({ job: "apply", cut: ask.cut ?? cutOf(ask.cutter), paths: [0, 1].map((n) => `${ask.into}/${String(n)}.mp4`), sizes: [7, 8], codec: "avc1.640032", bytes: 15, light: [0.2, 0.2, 0.2], title } as never);
+
+    it("its cutouts are asked for, for 1.5 s more than it shows, and its switch is on", async () => {
+      const { end, bake } = await press();
+      expect(bake.ask.title?.spans).toEqual([{ part: 0, fromUs: 0, toUs: 3_500_000 }]);
+      bake.progress({ stage: "compose", done: 1800, total: 1800 });
+      bake.progress({ stage: "title", done: 3, total: 105 });
+      // Not whole yet: it can still be cancelled.
+      const { bake: runs } = useBackgroundStore.getState();
+      expect((runs?.done ?? 0) / (runs?.total ?? 1)).toBeCloseTo(0.99);
+      withTitle(bake, OVER);
+      await expect(end).resolves.toBe("done");
+      expect(stored()?.titles).toEqual({ background: { on: true, ...OVER } });
+    });
+
+    it("that come to nothing leave the background whole, and it is said why", async () => {
+      const { end, bake } = await press();
+      withTitle(bake, { none: "too_big" });
+      await expect(end).resolves.toBe("done");
+      expect([stored()?.titles, stored()?.background?.on, titleOf(CLIP).ended]).toEqual([undefined, true, "too_big"]);
+    });
+
+    it("switched off before, or no title there: not asked for", async () => {
+      const row = m.rows.get(CLIP) as { value: { room?: RoomRecord } };
+      row.value.room = { v: 1, titles: { background: { on: false, ...OVER, path: `${ROOM}/${OLD}/title.bin` } } };
+      const off = await press();
+      expect(off.bake.ask).not.toHaveProperty("title");
+      stopBake();
+      await off.end;
+      delete row.value.room;
+      useClipStore.setState({ plan: { source: { kind: "model" }, items: [] } } as never);
+      const none = await press();
+      expect(none.bake.ask).not.toHaveProperty("title");
+      stopBake();
+      await none.end;
+    });
   });
 
   it("the cut is in the record at once, the background at the end; what it replaced goes, the other cutter's cut too", async () => {

@@ -78,7 +78,24 @@ export function backgroundPolicies(to, fromFile) {
     },
     // P597 (D-1210): which seconds the title needs: the worker's and the session's types only; the development hook asks.
     { from: fromFile("usecases", "title-seconds.ts"), allow: { to: to("workers", "bake/bake-protocol.ts"), dependency: { kind: "type" } } },
-    { from: fromFile("usecases", "dev-faults.ts"), allow: { to: to("usecases", "title-seconds.ts") } },
+    // P601 (§6.9): the title's switch: what "Apply" is made of, the seconds, whether there is a title; the worker's words for where it stands.
+    { from: fromFile("usecases", "dev-faults.ts", "apply-background.ts"), allow: { to: to("usecases", "title-behind.ts"), dependency: { specifiers: ["hasTitle", "titleAskOf"] } } },
+    {
+      from: fromFile("usecases", "title-behind.ts", "title-behind.test.ts"),
+      allow: [
+        { to: to("usecases", "title-seconds.ts") },
+        { to: to("usecases", "one-heavy-thing.ts") },
+        { to: to("usecases", "drawn-media.ts"), dependency: { specifiers: ["titleAgain"] } },
+        { to: to("usecases", "look-defaults.ts") },
+        { to: to("usecases", "toggle-rules-hook.ts") },
+        { to: to("usecases", "review-update.ts"), dependency: { specifiers: ["undoFailedChange"] } },
+        { to: to("usecases", "still-background.ts"), dependency: { specifiers: ["footageOf", "keptCut", "toolOf"] } },
+        { to: to("workers", "bake/bake-protocol.ts") },
+        { to: to("workers", "render/baked.ts") },
+        { to: to("workers", "render/with-matte.ts"), dependency: { kind: "type" } },
+      ],
+    },
+    { from: fromFile("state", "background-store.ts"), allow: { to: to("workers", "render/with-matte.ts"), dependency: { kind: "type" } } },
     // P583 (D-1195): the empty room is one job of the bake worker.
     { from: fromFile("usecases", "save-empty-room.ts"), allow: { to: to("workers", "bake/bake-protocol.ts") } },
     // P578 (§6.5): what a session opens: the two doors, the file that is loaded when it is needed, the finished files' facts.

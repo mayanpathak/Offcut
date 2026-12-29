@@ -201,6 +201,35 @@ describe("the short is opened again", () => {
   });
 });
 
+// P601 (D-1204): a title that is switched on for the own room, and was in front because the plan had ended.
+describe("a title behind the person that waits for the plan", () => {
+  it("with Creator again the short is opened anew; on Free the title is in front in the file, and nothing is opened", async () => {
+    show({ clipId: CLIP, background: null, titleOwed: true });
+    expect([await beforeExport(), m.swaps]).toEqual(["go", 1]);
+    show({ clipId: CLIP, background: null, titleOwed: true });
+    plan("free");
+    expect([await beforeExport(), m.swaps]).toEqual(["go", 1]);
+  });
+
+  it("beside a background whose file is gone it is opened for the title alone, not for the file again", async () => {
+    show({ clipId: CLIP, background: ROOM, owed: "gone", titleOwed: true });
+    expect([await beforeExport(), m.swaps]).toEqual(["go", 1]);
+    show({ clipId: CLIP, background: ROOM, owed: "gone" });
+    expect([await beforeExport(), m.swaps]).toEqual(["go", 1]);
+  });
+
+  it("the click asks for it; one that stands behind already is exported at once", async () => {
+    show({ clipId: CLIP, background: null, titleOwed: true });
+    const run = vi.fn();
+    afterBrand(run);
+    await vi.waitFor(() => expect(run).toHaveBeenCalledOnce());
+    expect(m.swaps).toBe(1);
+    show({ clipId: CLIP, background: null, behind: { path: "x", spans: [], grid: { w: 1, h: 1, at: [] } } });
+    afterBrand(run);
+    expect(run).toHaveBeenCalledTimes(2);
+  });
+});
+
 describe("a finished file that is damaged inside (D-1212)", () => {
   it("its export has failed: 'Try again' opens the original; a newer background is not blamed", async () => {
     show({ clipId: CLIP, background: ROOM });

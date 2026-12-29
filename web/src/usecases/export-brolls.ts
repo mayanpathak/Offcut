@@ -62,8 +62,13 @@ async function sayNoRoom(): Promise<void> {
   }
 }
 
-/** V6.11 (P600c, D-1202): the title was to stand behind the person and stands in front. A batch counts nothing for it: the short is whole. */
+/** V6.11 (P600c, D-1202): the title was to stand behind the person and stands in front. */
 async function sayTitleInFront(): Promise<void> {
+  const batch = useShortsStore.getState().exporting?.phase;
+  if (batch === "running" || batch === "waiting") {
+    useBackgroundStore.setState(({ titlesLost }) => ({ titlesLost: titlesLost + 1 }));
+    return;
+  }
   if (FEATURES.words_behind) {
     const { backgroundFailed } = await import("../copy/background");
     useUiStore.getState().pushToast({ id: "export-title", message: backgroundFailed.title });

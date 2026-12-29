@@ -369,3 +369,21 @@
     right: calc(var(--panel-w-sm) + var(--sp-3));
   }
 }
+
+/* --- The title behind the person ------------------------------------------ */
+
+/* The switch brings its own width; the rest stands at its left, under its words. */
+.titleBehind {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  min-width: 0;
+}
+
+.titleBehind > button:not([role="switch"]) {
+  align-self: flex-start;
+}
+
+.titleBehind > .textButton {
+  padding-inline: 0;
+}

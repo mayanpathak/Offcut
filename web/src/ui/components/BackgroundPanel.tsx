@@ -5,6 +5,7 @@
 import { useEffect, useId, useRef } from "react";
 
 import { backgroundFailed, backgroundNotes, backgroundPanel as copy, backgroundRun } from "../../copy/background";
+import { FEATURES } from "../../config/features";
 import { messages } from "../../copy/messages";
 import type { ClipInfo } from "../../gen/domain";
 import { type ApplyEnd, type Cutter, type Panel, panelOf, type Place, type StillStep, useBackgroundStore } from "../../state/background-store";
@@ -26,6 +27,7 @@ import { BackgroundDone } from "./BackgroundDone";
 import { BackgroundNotes, refusalWords } from "./BackgroundNotes";
 import { BackgroundWalls } from "./BackgroundWalls";
 import { EmptyRoom } from "./EmptyRoom";
+import { TitleBehind } from "./TitleBehind";
 
 function stepWords(step: StillStep): string {
   if (step === "reading") {
@@ -372,6 +374,7 @@ export function BackgroundPanel() {
       ) : null}
       {isFree ? <OnFree /> : <Apply reason={why} disabled={still === undefined || place === undefined || runs || problem !== undefined || isTooSlow} />}
       <BackgroundDone disabled={locked || runs} />
+      {FEATURES.words_behind ? <TitleBehind place="background" /> : null}
       <div role="status">
         {unfinished === true ? <p className={styles.hint}>{backgroundRun.notFinished}</p> : null}
         {ended === null || locked || applied === "done" ? null : <p className={applied === "busy" ? styles.hint : styles.problem}>{ended}</p>}
