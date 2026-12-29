@@ -3,6 +3,7 @@
 //! draws what it is given. It does not know what a scene means, it detects
 //! nothing, and it closes no `VideoFrame`: the caller does (TS §19.6).
 
+mod behind;
 mod blur;
 pub mod check;
 mod composite;
@@ -17,6 +18,7 @@ mod video_pass;
 /// renderer its display lists, and depends on this crate only (D-61).
 pub use offcut_scene as scene;
 
+pub use crate::behind::Hide;
 pub use crate::blur::{BACKDROP_DIM, BLUR_FIRST, BLUR_LEVELS};
 pub use crate::layered::{DrawPath, MAX_VIDEOS, path_of};
 
@@ -100,6 +102,8 @@ pub struct Renderer {
     mask: Option<MaskPass>,
     /// V6.6b (D-683): whether the mask's pass was asked for (`ready_mask`).
     mask_asked: bool,
+    /// V6.11 (D-1196): what is hidden of the overlay behind the person.
+    hide: behind::Behind,
 }
 
 impl Renderer {
@@ -185,6 +189,7 @@ impl Renderer {
             frost: None,
             mask: None,
             mask_asked: false,
+            hide: behind::Behind::default(),
         })
     }
 
@@ -416,6 +421,8 @@ impl Renderer {
         if with_overlay {
             self.overlay
                 .render(&self.gpu.device, &self.gpu.queue, over, fonts)?;
+            self.hide
+                .apply(&self.gpu, list, &mut self.compositor, &self.overlay)?;
         }
         let frame = self.gpu.frame()?;
         self.compositor.draw_frosted(
@@ -511,6 +518,8 @@ impl Renderer {
         if with_overlay {
             self.overlay
                 .render(&self.gpu.device, &self.gpu.queue, over, fonts)?;
+            self.hide
+                .apply(&self.gpu, list, &mut self.compositor, &self.overlay)?;
         }
         let frame = self.gpu.frame()?;
         self.compositor

@@ -15775,3 +15775,26 @@ G-17's lines (15 s and 25 s) are "after the tool is loaded": read again in P603.
 **Tests.** `title-seconds` 7, `title-cut` 11, `compose-short` 20 (3 new: the times of the finished file, a failure, a cancel), `room-files`, `bake-protocol`, `opfs` 53. Types, linter.
 
 **Batch: B4.** Pre-answers used: the captions of P596b are fine; the founder looks at CP 3 on the day. Decided unattended (reversible): the margin on the clip's clock. Prompts so far: 37 and Setup.
+
+## Entry 576 - 2026-12-29 - V6.11 P598: The renderer: letters hidden by a cutout
+
+Before the frame is put together, one extra pass takes the person out of the text layer, inside the title's box. Nothing asks for it yet.
+
+**What changed.**
+
+- `offcut-render/src/behind.rs` and `shaders/behind.wgsl` (new): `Hide`, `Renderer::hide_next`, `ready_behind`, `behind_pending`, `has_behind`, `without_behind`. The overlay is copied into a texture of its own size with its alpha less where the cutout is, and the compositor reads the copy; `hide_next(None)` gives it its own overlay back. The cutout goes through the placement of the list's first video, always as an upright picture.
+- `lib.rs`: 9 added lines (688 of 700): the module, the member, one line in `draw` and one in `draw_frosted`.
+
+**The plan was wrong in one point.** It says that the overlay's colours are already multiplied by their alpha, so all four channels must be multiplied. They are not (read in Vello's `fine.wgsl` and in our own `video.wgsl`): that would have drawn a dark fringe along the hair. Only the alpha is multiplied. As-read note under D-1196; a test holds it.
+
+**Nothing to hide: as before.** All tests of the crate, 162 passed, none edited; every older golden picture is unchanged. A plain, a bare, a frosted, a split and a masked frame are what they were with the pass made and after a hidden frame.
+
+**The three new pictures** (`behind_title`, `behind_frosted`, `behind_turned`), from a drawn figure, were looked at: the head covers its part of the letters, the edge is clean, the blur of the opening changes only the picture.
+
+**Found, not ours.** The software graphics adapter does not always draw one list to the same bytes when other tests draw beside it: 3 bytes of 2 million differed by 1, in a renderer without this pass. The new tests take that much, and no more, as the same frame.
+
+**Tests.** `behind_golden` 11 (2 of them of the shared `ssim.rs`). Clippy of the crate, all targets.
+
+**Not run here.** What a frame costs: on a real graphics chip, in the browser, with P600.
+
+**Batch: B4.** Prompts so far: 38 and Setup.
