@@ -134,11 +134,11 @@ A prompt marked "Milestone M<n>" ends by running that list and writing each line
 
 **M8 (P525)**
 
-- [ ] The spec: a 4-minute recording from the choice to "ready", its sections answered from cut-up recorded plans; a reload at each stage; a failed preparation's card.
+- [x] The spec: a 4-minute recording from the choice to "ready", its sections answered from cut-up recorded plans; a reload at each stage; a failed preparation's card. *(With made-up plans for three sections; the recorded ones, which hold real words, answered the same path outside the repository. Loaded again: at the failure, in the editor and at Home; not while the captions are made.)*
 - [x] TE-79b: three runs, one through the real chooser; the limit set from them. *(All through the real chooser. **3 minutes did not hold:** no room for the sound; the music left out; stopped by the phone's heat guard. 1:54 held, once. So one video is not offered on a 32-bit phone, D-1267. 5 minutes on a 64-bit phone: never measured.)*
-- [ ] (phone) The founder's 5-minute recording → one video with the AI's plan through all of it → exported and saved.
-- [ ] The price walk and the word scan over its screens.
-- [ ] `gate: ok`; push 8. **Not green at the end of day 6: one video is hidden (AP-20).**
+- [ ] (phone) The founder's 5-minute recording → one video with the AI's plan through all of it → exported and saved. *(Owed, and not possible on their phone today: One video is not offered there, D-1267. The kit's 2:58 recording did it with the real server on the emulated phone; the 1:54 one on the real phone, with recorded answers.)*
+- [x] The price walk and the word scan over its screens. *(Eight screens, in the four-minute walk.)*
+- [ ] `gate: ok`; push 8. **Not green at the end of day 6: one video is hidden (AP-20).** *(The gate: ok. The push and its CI run: in the pull request.)*
 
 **M8b (P525c)**
 

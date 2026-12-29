@@ -202,6 +202,9 @@ export const phoneWords = {
     sheet: "Edit your video",
     /** P523: its export, where a short's screens say "short". */
     exporting: "Exporting your video",
+    /** P525: what an export could not add, where the website says "the short" (`soundCopy.export`). */
+    voiceAlone: "The music could not be added; the video was exported with the voice alone.",
+    musicAlone: "The sound effects could not be added; the video was exported with its music.",
     tooLarge: "This video is too large to share from here. Save it, then share it from your gallery.",
     takes: (minutes: number): string => `This takes about ${String(minutes)} ${minutes === 1 ? "minute" : "minutes"}. Keep Offcut open.`,
   },

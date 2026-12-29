@@ -113,7 +113,9 @@ it("its screens speak of a video, with its length as on the video; too large for
   await now({ status: "rendering", exportId: "e" as never, done: 1, total: 100 });
   expect(get("phone-export")?.textContent).toContain(words.exporting);
   did.canShare = false;
+  await now({ summary: { sound_fallback: "music" } as never });
   await finished(88_000_000);
+  expect(document.querySelector("[data-missed]")?.textContent).toBe(words.voiceAlone);
   expect([get("export-ready")?.textContent, get("export-too-large")?.textContent, get("export-share")]).toEqual([words.ready, words.tooLarge, null]);
   expect(get("phone-export")?.textContent).toContain("2:50 · 88 MB");
   expect(document.body.textContent).not.toMatch(/\bshorts?\b/iu);

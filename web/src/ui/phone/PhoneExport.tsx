@@ -174,6 +174,9 @@ const stoppable = (status: ExportStatus): boolean => exportRunning(status) && st
 /** What could not be done stands in the website's list too; here it gets no tick. */
 const MISSED: readonly string[] = [soundCopy.export.voiceAlone, soundCopy.export.musicAlone, soundCopy.states.ownGone];
 
+/** The same of one video, which is not called a short. */
+const ofOne = (row: string): string => row === soundCopy.export.voiceAlone ? phoneWords.oneVideo.voiceAlone : row === soundCopy.export.musicAlone ? phoneWords.oneVideo.musicAlone : row;
+
 /** "Saved", before the button can save another copy. */
 const SAVED_MS = 5000;
 
@@ -228,7 +231,7 @@ function Ready({ short }: { short: ReadyShort }) {
         {rows.length === 0 ? null : (
           <>
             <h2 className={styles.head}>{messages.export.summary.title}</h2>
-            <ul className={styles.rows}>{rows.map((row) => MISSED.includes(row) ? <li key={row} data-missed="">{row}</li> : <li key={row}><CheckIcon size={20} />{row}</li>)}</ul>
+            <ul className={styles.rows}>{rows.map((row) => MISSED.includes(row) ? <li key={row} data-missed="">{one ? ofOne(row) : row}</li> : <li key={row}><CheckIcon size={20} />{row}</li>)}</ul>
           </>
         )}
         <PhoneLimitNote />

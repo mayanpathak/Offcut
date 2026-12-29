@@ -1337,3 +1337,22 @@ The founder's yes from B4. "Stop" in the first seconds of an export took 6 to 10
 **Owed:** P522, the editor's feel at that length (the phone was locked before it). 90 seconds after a larger sound engine: not needed, it was not enlarged.
 
 **A computer:** nothing. **The gate:** no removed line. **Tests.** 95 around one video, its screens and the copy: green; the limits at 90, 120 and 180 seconds on both kinds of phone; the minutes for seven lengths. Type checks and linter green. **Real calls:** in P525's entry.
+
+## Entry 87 - 2026-12-30 - P525: one video, tested. Milestone M8 on the emulated phone
+
+**A recording of four minutes goes from the choice to a saved file in the browser test, with what can go wrong on the way.** On the founder's own phone it is not offered (Entry 86).
+
+- **The new walk** (`walkFourMinutes`, in `helpers/phone-one-video.ts`): the choice with its count; a preparation that fails for real (the engine is handed a list of parts it must refuse), said, still said in a page loaded again, and mended by "Try again"; three requests for the plan, of which the middle one gets no plan; the missing part said on the first tab, in a page loaded again, and over Visuals, where the list has nothing between 1:40 and 2:20; a new plan that says what it uses and fills that gap; the export that says its time first; "Your video is ready"; the saved file.
+- **The saved file:** picture and sound within 0.1 s of each other, about 174 of the 240 seconds. That is right: the test's recording holds two silences of 21 seconds and a silent end.
+- **It counts as one export (AP-19):** one receipt is sent, seen in the walk.
+- **The scan** for prices, for words of a computer, for width and for the size of what is tapped ran over eight screens of one video.
+- **One word mended:** when the music could not be added, one video said "the short was exported with the voice alone". It says "the video" now (★).
+- **On the real server** (an emulated phone, the kit's 2:58 recording): with the captions from their recorded answers the editor stood 32 seconds after the choice, with 42 visuals; the export took 113 seconds on this computer, and the film is 2:40 with one title, captions to the end, no black and no frozen picture. These are times of a computer; the phone's are in Entry 86.
+
+**Seen, not changed:** the engine keeps 1.5 seconds between two cuts, as for every short; so of two pauses close together the second one stays, however long it is (2.5 seconds in that film). A repair would be in the engine, which is closed.
+
+**The website, compared again.** The comparison after the merge ran with the stale engine file of Entry 85. The build was made again and compared again: the three clips are equal again, 3 passed.
+
+**A computer:** nothing. **The gate:** no removed line. **Tests.** `phone.spec.ts` whole, once: 20 green (in three parts, because the first run was cut off after 15), and the four-minute walk once more after P521; the export's and the copy's unit tests, 70; type checks and linter green. **Real calls tonight:** $0.039 of the $0.10 allowed, for the kit's own clips: captions and sections for the walks here and on the phone, and one request for shorts. The release stands at $0.145 of its $0.50.
+
+**Owed:** P522 (the editor's feel at that length, on a phone), and one video made by the founder's hands: their phone offers it only if they say yes to two minutes (sheet `b10.html`).
