@@ -15967,3 +15967,34 @@ The audit (a fresh agent that only read) found nothing big. A Free export, the o
 **Not run,** at the founder's word (test what changed, no more): the 13 recordings a third time after the audit's cures (they change what happens when a file breaks); a person reading the titles before the founder does.
 
 **Batch: B4.** Decided unattended (reversible): D-1227, the new sentence, the file's name. Prompts so far: 45 and Setup.
+
+## Entry 584 - 2026-12-29 - V6.11 P604: The audit before the merge; both flags off are today's product
+
+**CP 3 first.** The founder: ten of ten titles, and yes to the edge, the limits, the first half second, every sentence, the wait and to going live after the background. Nothing had to change.
+
+**The audit** was read during P603, by a fresh reader, over the title's half and its joints with the rest; its findings and their endings are in Entry 583. After it only its own cures changed code; the builder read those once more (can a second writing start a third? no: it begins from a scene that no longer has the title behind). None is open above "small".
+
+**Plan §15.1, both flags off (`dist-brand` of this code), against the base's own build.**
+
+| # | Line | Result |
+|---|---|---|
+| 1 | No sentence of V6.11 in what a page loads | holds: the title's sentences sit in the background's file, which `background-off.spec.ts` proves is not asked for |
+| 2 | The drawing lists | 14 films, 2,111 lists: **all equal** |
+| 3 | Two exports, five new files against nine of the base | the sound identical in all. The clip: 0 and 13 frames that stand in no file of the base, none under 61.6 dB, the base's own lowest. The short: 1 to 31, none under 89.6 dB (the base's own: 52.4) |
+| 4 | The export key | the same but for the renderer's version |
+| 5 | The bodies of `/shorts` and `/plan` | the same, 13 of 13 |
+| 6 | IndexedDB, folders | no `room/`, no `walls/`, no new key |
+| 7 | Requests for `cutout-v1`, `walls/` | none |
+| 8 | Golden pictures; `background-off.spec.ts` | the older ones not run here (CI runs them), `behind_golden` 11 green in P603; the spec green |
+
+**`new_background` alone** (how it goes live first): a build of its own, a wall applied: no switch of the title, no file of it kept.
+
+**G-17's first line** on the final code: -1.4%, the middle of six pairs (line: at most 1% slower).
+
+**Suites,** once each: `background.spec.ts` 5 of 5, `behind.spec.ts` 3 of 3 (P603, the same code), `brand.spec.ts` 5 of 5, `broll.spec.ts` 4, 1 skipped as ever; `offcut-wasm-render` whole; the production build with `check-hosts`.
+
+**Stopped at first, and why.** Two clips' lists and one export of the **base** waited longer than the kit's spec allows for a face pass beside other pages; each alone: equal.
+
+**Not run, at the founder's word** (test what changed, once): the look, sound, link and control suites in the browser, whose code this batch does not touch; `offcut-mp4` and `offcut-render` whole, unchanged since they last passed; the build with `words_behind` alone, which never goes live so (its unit tests have it). CI runs all of Rust and the page's unit tests at push 4.
+
+**Batch: B4.** No code of the product changed. Prompts so far: 46 and Setup.

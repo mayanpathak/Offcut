@@ -330,6 +330,7 @@ In brackets: what the bake added to the page's memory. **Not run:** the wide one
 | The same, 60 frames a second | at most 25 s | **28.1 s (two readings: 28.11, 28.12): missed**; asked at CP 3 |
 | A frame with the title behind | at most 2 ms more | +1.38 ms to draw; +0.63 ms from the click to the file |
 | The render module | at most 20 kB larger, compressed | +17.6 kB (6,009,783 to 6,027,414) |
+The first line again on the final code (P604), both flags off, a stitched short, the order turned each time: the middle of six pairs is 13.57 s against 13.76 s of the base's own build (-1.4%): **holds**. (Eight pairs before it, on a computer that changed its own speed by 30% on the way, say nothing at 1%: 13.4 to 18.6 s against 13.8 to 18.9 s.)
 
 ## TE-94 — The title's place by rule (P599, P603)
 
@@ -432,19 +433,19 @@ The founder's 13 recordings, one title each:
 
 **If it fails.** The flag `words_behind` stays off; the background goes live alone (D-1160).
 
-Before CP 3 (P603); "Postable" is the founder's.
+**CP 3, 2026-12-29: 10 of 10 (the line is 8).** "Postable" is the founder's answer. Also yes: the dark edge, the limits of D-1227, the first half second, every sentence, the wait (28 s at 60 frames a second included), and that the title may go live after the background.
 
 | # | Room | Behind or in front | Postable | What the builder saw |
 |---|---|---|---|---|
-| T1 | New | Behind | open | Nothing |
-| T2 | New | Behind | open | Two letters mostly hidden; hazy hair (a very bright wall) |
-| T3 | New | Behind | open | The middle of one word hidden |
-| T4 | New | Behind | open | Nothing |
-| T5 | New | Behind | open | Little is hidden: a small effect |
-| T6 | Own | Behind | open | White letters on a white wall: only the edge carries them |
-| T7 | Own | Behind | open | The same wall |
-| T8 | Own | Behind | open | The end of one word and the start of the next hidden |
-| T9 | Own | Behind | open | Nothing |
-| T10 | Own | Behind | open | The middle of one word hidden; the number is whole |
+| T1 | New | Behind | yes | Nothing |
+| T2 | New | Behind | yes | Two letters mostly hidden; hazy hair (a very bright wall) |
+| T3 | New | Behind | yes | The middle of one word hidden |
+| T4 | New | Behind | yes | Nothing |
+| T5 | New | Behind | yes | Little is hidden: a small effect |
+| T6 | Own | Behind | yes | White letters on a white wall: only the edge carries them |
+| T7 | Own | Behind | yes | The same wall |
+| T8 | Own | Behind | yes | The end of one word and the start of the next hidden |
+| T9 | Own | Behind | yes | Nothing |
+| T10 | Own | Behind | yes | The middle of one word hidden; the number is whole |
 
 Beside them on the page: five that the rule left in front (two with a new background, three on the own room).
