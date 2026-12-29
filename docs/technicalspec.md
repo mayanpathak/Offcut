@@ -1100,6 +1100,8 @@ offcut/
 │   │   │   ├── apply-background.test.ts  (V6.11, P586) every ending with the record and the files it leaves; the clock
 │   │   │   ├── one-heavy-thing.ts       (V6.11, P585; §6.9, D-1173, D-1178, D-1179) `heldWhile`: the frame a new background is made in: the short closed and locked, everything else waiting, the short open again after it, all of it given back in every ending
 │   │   │   ├── one-heavy-thing.test.ts  (V6.11, P585) the order; what it does not begin beside; every ending; the next short waits; the blockers both ways
+│   │   │   ├── title-seconds.ts             (V6.11, P597; D-1199, D-1210) which seconds of the recording the title covers, and its eight moments, from the cut map; pure, the one place where its three clocks meet
+│   │   │   ├── title-seconds.test.ts        (V6.11, P597) an uncut short, cuts before and inside the title, a stitch, an end card, none; the scene's two seconds
 │   │   │   ├── still-background.ts      (V6.11, P584; §6.9, D-1173, D-1189, D-1215) the one job beside the paused preview, the still or the empty room: what it is asked with, the sliders' sums, everything that ends it
 │   │   │   ├── still-background.test.ts  (V6.11, P584) ten moves draw once more; every event that ends it; the keys of two parts
 │   │   │   ├── save-empty-room.ts       (V6.11, P583; D-1195, §10.4) "Save my empty room": one job of the bake worker, then a download
@@ -1415,6 +1417,8 @@ offcut/
 │   │   │   ├── bake/repair.test.ts         (V6.11, P572) no trail, a cutter that lags, the laptop, gaps, blocks, the picture's edge, black and white planes
 │   │   │   ├── bake/shift.ts               (V6.11, P572; D-1187) how far the camera has moved since the part's first picture, from the wall's detail; the jump
 │   │   │   ├── bake/shift.test.ts          (V6.11, P572) fractions, light, a bare wall, a person in the way, jumps
+│   │   │   ├── bake/title-cut.ts            (V6.11, P597; D-1197 to D-1199, D-1211) the title's cutouts: on the own room the cutter over every picture of its seconds with the clean-up, for a new background the kept cutouts through the place; 16 levels, packed, over 24 MB none; the grid of eight moments
+│   │   │   ├── bake/title-cut.test.ts       (V6.11, P597) one cutout, the grid, the own room at 60 pictures a second, a fault, a cancel, too large
 │   │   │   ├── bake/runs.ts                (V6.11, P572; §6.3) grey and three-valued planes packed as runs; a damaged file is `null`
 │   │   │   ├── bake/runs.test.ts           (V6.11, P572) there and back, every damage
 │   │   │   ├── protocol.ts            [ONLY] message types for all the workers (four; with `vision` on, five: DC-25)

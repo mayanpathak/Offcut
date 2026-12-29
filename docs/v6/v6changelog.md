@@ -15747,3 +15747,31 @@ The founder answered CP 2: 7 of 10 yes, three not answered, the captions first (
 **Not run.** TE-92: five free photos of rooms are in `rooms/`; the founder allowed ChatGPT, but this session may not upload from that folder yet.
 
 **Batch:** after B3, before B4. Prompts so far: 36 and Setup.
+
+## Entry 575 - 2026-12-29 - V6.11 P597: The title's cutouts
+
+For the seconds in which a short shows its title: `title.bin`, one small grey cutout for every picture, and a coarse grid of eight moments from which the scene will find the title's place. Nothing uses them yet; no button makes them.
+
+**What changed.**
+
+- `title-seconds.ts` (new, pure): the three clocks meet here and nowhere else. The title's two seconds on the short's time go through the cut map to the clip's clock, and through the parts to each file's microseconds. The margin (0.5 s, or 1.5 s without a model) is taken on the clip's clock, so it goes on over a stitch.
+- `bake/title-cut.ts` (new): the own room by the cutter, every picture, with the clean-up of a whole cut; a new background from the stored matte and its repair planes, through the place, with the finished file's times (D-1211). Upright, 1,280 long, 16 levels, packed. The worker copies `atMs` and never computes with it.
+- The job "title", `title` of "apply" as its last step, the stage "title" (`bake-protocol.ts`, `bake.worker.ts`, `apply-job.ts`). A failure there leaves the background whole and answers `{ none: "failed" }`; a cancel ends the bake as anywhere.
+- `opfs.ts` `roomTitle`; `room-files.ts` `withTitle`; `cut-short.ts` hands out `inPairs`; the hooks `bakeRoom({ titled })` and `titleRoom`.
+
+**As read.** A reader's first picture says that it stands at 0, wherever it was opened; the cutouts take the picture's own time. The title's job alone does not hold the recordings (the paused preview beside it does), as the still's does not.
+
+**Measured, in the product, Best edges (`d1`, nothing else running; loading the tool is in the time).**
+
+| Recording | Pictures | File | Own room |
+|---|---|---|---|
+| clip 2, upright, 24 a second | 62 | 5.3 MB | 15.0 s |
+| clip 2, new background | 86 | 7.3 MB | in the bake |
+| clip 6 in a 60-frame file | 150 | 4.8 MB | 27.5 s |
+| the same, new background | 105 | 4.9 MB | in the bake |
+
+G-17's lines (15 s and 25 s) are "after the tool is loaded": read again in P603. The third case the plan names (clip 9) was not run; a 60-frame file took its place, since it is the longest. Looked at: head and shoulders are clean in both ways; on clip 2 a piece of the plant above the head counts as the person, as in its background.
+
+**Tests.** `title-seconds` 7, `title-cut` 11, `compose-short` 20 (3 new: the times of the finished file, a failure, a cancel), `room-files`, `bake-protocol`, `opfs` 53. Types, linter.
+
+**Batch: B4.** Pre-answers used: the captions of P596b are fine; the founder looks at CP 3 on the day. Decided unattended (reversible): the margin on the clip's clock. Prompts so far: 37 and Setup.

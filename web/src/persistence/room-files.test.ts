@@ -23,6 +23,7 @@ import {
   withBackground,
   withCut,
   withoutBackground,
+  withTitle,
 } from "./room-files";
 import type { ClipRecord } from "./schema";
 
@@ -223,6 +224,12 @@ describe("what goes when something new is whole", () => {
   it("a new background: the other cutter's cut and the title over the old room go, the own room's title stays", () => {
     const both = withCut(whole(), cutOf("fast"));
     expect(withBackground(both, backgroundOf(OLD, "fast"))).toEqual({ v: 1, cuts: { fast: cutOf("fast") }, background: backgroundOf(OLD, "fast"), titles: { own: titleIn("title-1") } });
+  });
+
+  it("a title of one room leaves the other room's", () => {
+    const { own } = whole().titles ?? {};
+    expect(withTitle({ v: 1, titles: { ...(own === undefined ? {} : { own }) } }, "background", titleIn("title-2")).titles).toEqual({ own, background: titleIn("title-2") });
+    expect(withTitle({ v: 1 }, "own", titleIn("title-1"))).toEqual({ v: 1, titles: { own: titleIn("title-1") } });
   });
 
   it("the background deleted: its cuts and its title go, the own room's title stays", () => {

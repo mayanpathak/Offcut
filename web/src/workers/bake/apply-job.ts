@@ -6,20 +6,22 @@
 
 import { getFile, remove } from "../../persistence/opfs";
 import type { CoreApi } from "../../wasm/load-core";
-import type { BakeAsk, BakeProgress, BakeResult, CutFiles } from "./bake-protocol";
+import type { BakeAsk, BakeProgress, BakeResult, CutFiles, TitleMade } from "./bake-protocol";
 import { composeShort } from "./compose-short";
 import { cutShort, holdOriginals } from "./cut-short";
 import { type OpenCutter, Trouble } from "./cutter";
+import { titleCut } from "./title-cut";
 
 /** Replaced in the test. */
 export type From = {
   hold: typeof holdOriginals;
   cutShort: typeof cutShort;
   composeShort: typeof composeShort;
+  titleCut: typeof titleCut;
   getFile: (path: string) => Promise<Blob>;
   remove: (path: string) => Promise<void>;
 };
-const own = (): From => ({ hold: holdOriginals, cutShort, composeShort, getFile, remove });
+const own = (): From => ({ hold: holdOriginals, cutShort, composeShort, titleCut, getFile, remove });
 
 export async function applyJob(
   ask: Extract<BakeAsk, { job: "apply" }>,
@@ -58,13 +60,22 @@ export async function applyJob(
     }
     const made = await from.composeShort(core, { parts, cut, wall, place, into, ...(light === undefined ? {} : { light }) }, { signal, onProgress: (done, total) => onProgress({ stage: "compose", done, total }) });
     let sizes: number[];
+    let title: TitleMade | undefined;
     try {
+      // The last step (D-1204). Its failure leaves the background whole and the title in front; a cancel ends the job, as anywhere.
+      if (ask.title !== undefined) {
+        const room = { room: "baked" as const, parts, cut, place, paths: made.paths };
+        title = await from.titleCut({ from: room, ask: ask.title, into }, { signal, core: load, cutter, onProgress: (done, total) => onProgress({ stage: "title", done, total }) }).catch((): TitleMade => ({ none: "failed" }));
+        if (signal.aborted) {
+          throw new Trouble("cancelled");
+        }
+      }
       sizes = (await Promise.all(made.paths.map((path) => from.getFile(path)))).map(({ size }) => size);
     } catch (thrown) {
       await from.remove(into).catch(() => undefined);
       throw thrown;
     }
-    return { job: "apply", cut, paths: made.paths, sizes, codec: made.codec, bytes: sizes.reduce((sum, size) => sum + size, 0), light: made.light };
+    return { job: "apply", cut, paths: made.paths, sizes, codec: made.codec, bytes: sizes.reduce((sum, size) => sum + size, 0), light: made.light, ...(title === undefined ? {} : { title }) };
   } finally {
     if (isLoose) {
       await from.remove(intoCut).catch(() => undefined);

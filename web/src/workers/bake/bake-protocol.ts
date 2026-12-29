@@ -42,6 +42,17 @@ export type CutFiles = {
  */
 export type Grid = { w: number; h: number; at: { atMs: number; cells: string }[] };
 export type TitleRecord = { on: boolean; path: string; spans: PartSpan[]; grid: Grid };
+/**
+ * Eight moments of the title's time on screen (D-1210). `atMs`: the same moment on the clip's own clock (what the cut map
+ * takes, not the long video's time), a plain number that the worker copies into the grid.
+ */
+export type TitleAsk = { spans: PartSpan[]; moments: { part: number; timeUs: number; atMs: number }[] };
+/** `none`: the title stays in front; never a failure of the bake. */
+export type TitleMade = Omit<TitleRecord, "on"> | { none: "too_big" | "failed" };
+/** `parts`: always the recordings; `paths`: the finished files, in their order. */
+export type TitleFrom =
+  | { room: "own"; parts: BakePart[]; cuts: number[][]; cutter: Cutter }
+  | { room: "baked"; parts: BakePart[]; cut: CutFiles; place: Place; paths: string[] };
 
 /** `area`: where its own light is measured (§7.3); shares of the picture. */
 export type WallAsk = { picture: Blob; area: { x: number; y: number; w: number; h: number }[] };
@@ -63,20 +74,22 @@ export type LookAsk = {
 /** `cuts`: for each part, the camera's cuts, in microseconds of its file. The job "cut" is step 1 alone: test builds only. */
 export type BakeAsk =
   | ({ job: "look" } & LookAsk)
-  | { job: "apply"; tool: Tool; parts: BakePart[]; cuts: number[][]; cutter: Cutter; cut?: CutFiles; wall: WallAsk; place: Place; light?: Light; intoCut: string; into: string }
+  | { job: "apply"; tool: Tool; parts: BakePart[]; cuts: number[][]; cutter: Cutter; cut?: CutFiles; wall: WallAsk; place: Place; light?: Light; title?: TitleAsk; intoCut: string; into: string }
   | { job: "cut"; tool: Tool; parts: BakePart[]; cuts: number[][]; cutter: Cutter; intoCut: string }
-  | { job: "emptyRoom"; tool: Tool; parts: BakePart[]; spans: PartSpan[]; cutter: Cutter; cut?: CutFiles };
+  | { job: "emptyRoom"; tool: Tool; parts: BakePart[]; spans: PartSpan[]; cutter: Cutter; cut?: CutFiles }
+  | { job: "title"; tool: Tool; from: TitleFrom; ask: TitleAsk; into: string };
 
 export type Fact = "two_people" | "head_cut" | "nobody" | "far" | "desk" | "camera_moves" | "camera_changes" | "blurry";
 /** `cutMs`: 0 with a stored cut. Both are a frame's. */
 export type Look = { still: ImageBitmap; place: Place; light: Light; facts: Fact[]; cutMs: number; composeMs: number; frames: number };
 /** The worker never sees `covers` or `starts_at`: the page makes `partFiles` and `clipInfo` (§6.5). */
 export type BakeResult =
-  | { job: "apply"; cut: CutFiles; paths: string[]; sizes: number[]; codec: string; bytes: number; light: Light }
+  | { job: "apply"; cut: CutFiles; paths: string[]; sizes: number[]; codec: string; bytes: number; light: Light; title?: TitleMade }
   | { job: "cut"; cut: CutFiles }
-  | { job: "emptyRoom"; png: Blob };
+  | { job: "emptyRoom"; png: Blob }
+  | { job: "title"; title: TitleMade };
 export type BakeFailure = "no_gpu" | "weights" | "gpu_lost" | "too_slow" | "decode" | "encode" | "no_room" | "cancelled" | "failed";
-export type BakeProgress = { stage: "download" | "cut" | "compose"; done: number; total: number };
+export type BakeProgress = { stage: "download" | "cut" | "compose" | "title"; done: number; total: number };
 export type BakeAnswer =
   | ({ type: "progress" } & BakeProgress)
   /** The cut of every part is whole; the drawing starts (D-1209). */

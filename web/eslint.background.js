@@ -76,6 +76,9 @@ export function backgroundPolicies(to, fromFile) {
         { to: to("usecases", "control-preview.ts"), dependency: { specifiers: ["Opened", "swapSession"] } },
       ],
     },
+    // P597 (D-1210): which seconds the title needs: the worker's and the session's types only; the development hook asks.
+    { from: fromFile("usecases", "title-seconds.ts"), allow: { to: to("workers", "bake/bake-protocol.ts"), dependency: { kind: "type" } } },
+    { from: fromFile("usecases", "dev-faults.ts"), allow: { to: to("usecases", "title-seconds.ts") } },
     // P583 (D-1195): the empty room is one job of the bake worker.
     { from: fromFile("usecases", "save-empty-room.ts"), allow: { to: to("workers", "bake/bake-protocol.ts") } },
     // P578 (§6.5): what a session opens: the two doors, the file that is loaded when it is needed, the finished files' facts.

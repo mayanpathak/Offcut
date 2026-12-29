@@ -84,6 +84,8 @@ export const paths = {
   roomDir: (id: ClipId): string => `clips/${id}/room`,
   roomCut: (id: ClipId, cutter: "best" | "fast"): string => `clips/${id}/room/cut-${cutter}`,
   roomBake: (id: ClipId, bake: string): string => `clips/${id}/room/${assetId(bake)}`,
+  /** V6.11 (P597): the title's cutouts of the own room; each cut a new folder. */
+  roomTitle: (id: ClipId, cut: string): string => `clips/${id}/room/title-${assetId(cut)}`,
   /** V6.11 (P577, D-1178): there while a background is being made; found later, it was not finished. */
   roomRunning: (id: ClipId): string => `clips/${id}/room/running`,
   /** V6.11 (P582, D-1192): a person's own pictures for the wall, each by the first 16 hex digits of its file's SHA-256. */

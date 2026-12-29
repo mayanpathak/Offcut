@@ -11,6 +11,7 @@ import { cutShort, holdOriginals } from "./cut-short";
 import { noneComing, type OpenCutter, openCutter, Trouble } from "./cutter";
 import { emptyRoomJob } from "./empty-room";
 import { type OpenedLook, openLookJob } from "./look-job";
+import { titleCut } from "./title-cut";
 
 // Set by vite.config.ts from the build's mode, as in `rpc-worker.ts`. It is asked here by name and not taken from
 // there: only so does a production build drop the import of the stand-in, its file with it (measured, P569).
@@ -85,12 +86,21 @@ function run(ask: BakeAsk): Promise<BakeResult | Look> {
         }),
     });
   }
+  if (ask.job === "title") {
+    return title(ask);
+  }
   return emptyRoomJob(ask, {
     signal: stop.signal,
     core: loadCore,
     cutter: () => cutterFor(ask.tool, ask.cutter, stop.signal),
     onProgress: (done, total) => scope.postMessage({ type: "progress", stage: "cut", done, total }),
   });
+}
+
+/** The title's cutouts alone (P597): beside a paused preview, so nothing is held. */
+async function title({ tool, from, ask, into }: Extract<BakeAsk, { job: "title" }>): Promise<BakeResult> {
+  const cutter = (): Promise<OpenCutter> => cutterFor(tool, from.room === "own" ? from.cutter : from.cut.cutter, stop.signal);
+  return { job: "title", title: await titleCut({ from, ask, into }, { signal: stop.signal, core: loadCore, cutter, onProgress: (done, total) => scope.postMessage({ type: "progress", stage: "title", done, total }) }) };
 }
 
 async function devCut({ tool, cutter, picture, times, loseAt }: DevCut): Promise<void> {

@@ -194,6 +194,11 @@ export function withBackground({ v, cuts, titles }: RoomRecord, background: Back
   return { v, ...(cut === undefined ? {} : { cuts: { [background.cutter]: cut } }), background, ...(titles?.own === undefined ? {} : { titles: { own: titles.own } }) };
 }
 
+/** With the title's cutouts of one of the two rooms (D-1203); the other room's stay. */
+export function withTitle(room: RoomRecord, over: "own" | "background", title: TitleRecord): RoomRecord {
+  return { ...room, titles: { ...room.titles, [over]: title } };
+}
+
 /** Without the background, its cuts and its title; the own room's title stays (4H-4). */
 export function withoutBackground({ v, titles }: RoomRecord): RoomRecord {
   return { v, ...(titles?.own === undefined ? {} : { titles: { own: titles.own } }) };

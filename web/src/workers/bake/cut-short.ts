@@ -270,7 +270,7 @@ export function framerateOf(taken: readonly Taken[]): number {
 }
 
 /** A part's pictures, taken and read small two at a time. `small`: the one that `next` gave last. */
-function inPairs(part: PartReader, { put, read }: Sheet): PartReader & { small: () => Uint8Array } {
+export function inPairs(part: PartReader, { put, read }: Sheet): PartReader & { small: () => Uint8Array } {
   const waiting: PartFrame[] = [];
   let smalls: Uint8Array[] = [];
   let small: Uint8Array = new Uint8Array(0);

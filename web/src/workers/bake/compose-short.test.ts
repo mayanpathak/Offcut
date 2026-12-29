@@ -16,6 +16,8 @@ import type { Standing } from "./compositor";
 import { cutShort, type From as CutFrom } from "./cut-short";
 import { type OpenCutter, Trouble } from "./cutter";
 import { everyPicture, framesTaken, openPart, type From as ReadFrom } from "./read-part";
+import { unpackPlanes } from "./runs";
+import { type From as TitleFrom, titleCut } from "./title-cut";
 
 type HeldSlice = { held: Uint8Array };
 type Frame = { timestamp: number; duration: number; close: () => void; colorSpace: object };
@@ -170,6 +172,13 @@ const composeFrom: From = {
   },
   bitmap: () => Promise.resolve({ close: () => undefined } as ImageBitmap),
 };
+let failTitle = false;
+/** The kept cutouts of the title: grey 255 wherever the box says that the recording is. */
+const titleFrom: TitleFrom = {
+  ...shared,
+  openPart: (c, file, part, waiting, pick) => openPart(c, file, part, readFrom, waiting, pick),
+  greyIn: ({ w, h }) => () => (failTitle ? Promise.reject(new Error("no picture")) : Promise.resolve(new Uint8Array(w * h).fill(255))),
+};
 const model = (): Promise<OpenCutter> => {
   opened.cutters += 1;
   return Promise.resolve({
@@ -242,6 +251,7 @@ beforeEach(() => {
   drawn = [];
   opened = { cutters: 0, closed: 0 };
   failDrawAt = Infinity;
+  failTitle = false;
 });
 
 const from: ApplyFrom = {
@@ -251,6 +261,7 @@ const from: ApplyFrom = {
   },
   cutShort: (c, cutter, a, o) => cutShort(c, cutter, a, { ...o, from: cutFrom }),
   composeShort: (c, a, o) => composeShort(c, a, { ...o, from: composeFrom }),
+  titleCut: (a, o) => titleCut(a, { ...o, from: titleFrom }),
   getFile,
   remove: (path) => Promise.resolve([...disk.keys()].filter((name) => name.startsWith(path)).forEach((name) => disk.delete(name))),
 };
@@ -413,5 +424,65 @@ describe("what is left behind", () => {
     expect(await apply()).toBe("failed");
     expect(drawn.every(({ picture, matte: with_ }) => picture === with_)).toBe(true);
     expect([drawn.length, files("b2")]).toEqual([10, []]);
+  });
+});
+
+describe("the title's cutouts, the last step (P597)", () => {
+  /** The first second of the first part and half of one of the second, one moment in each. */
+  const withTitle = (): void => {
+    ask = {
+      ...ask,
+      title: {
+        spans: [
+          { part: 0, fromUs: 0, toUs: 1_000_000 },
+          { part: 1, fromUs: 0, toUs: 500_000 },
+        ],
+        moments: [
+          { part: 0, timeUs: 500_000, atMs: 77_500 },
+          { part: 1, timeUs: 250_000, atMs: 78_250 },
+        ],
+      },
+    };
+  };
+  const inFile = (bytes: Uint8Array | undefined) => unpackPlanes(bytes ?? new Uint8Array(0));
+
+  it("no model runs for them; each has the finished file's own time, and its moments are handed on as they came", async () => {
+    short("50", "25");
+    withTitle();
+    const progress: BakeProgress[] = [];
+    const { title, paths: made } = await whole({ onProgress: (p) => progress.push(p) });
+    expect(opened).toEqual({ cutters: 1, closed: 1 });
+    if (title === undefined || "none" in title) {
+      throw new Error("no title");
+    }
+    expect(title.path).toBe("clips/x/room/b1/title.bin");
+    expect(title.spans).toBe(ask.title?.spans);
+    expect(title.grid.at.map(({ atMs }) => atMs)).toEqual([77_500, 78_250]);
+    const file = inFile(disk.get(title.path));
+    expect(file?.files).toEqual(made);
+    // Not the recording's 20 ms steps: what `frameAt` gives of the finished file (D-1211).
+    [1_000_000, 500_000].forEach((until, part) => {
+      const inBaked = everyPicture(tableOf(disk.get(made[part] ?? "") ?? new Uint8Array(0))).filter(({ atUs }) => atUs < until);
+      expect(file?.frames.filter((frame) => frame.part === part).map(({ timeUs }) => timeUs)).toEqual(inBaked.map(({ atUs }) => atUs));
+    });
+    expect(progress.at(-1)).toEqual({ stage: "title", done: 43, total: 43 });
+    expect(alive).toBe(0);
+  });
+
+  it("that cannot be made leave the background whole and the title in front", async () => {
+    short("50", "25");
+    withTitle();
+    failTitle = true;
+    const result = await whole();
+    expect(result.title).toEqual({ none: "failed" });
+    expect(files("b1")).toEqual(result.paths);
+  });
+
+  it("a cancel in them leaves the room it had", async () => {
+    short("50", "25");
+    withTitle();
+    const stop = new AbortController();
+    expect(await apply({ signal: stop.signal, onProgress: ({ stage, done }) => void (stage === "title" && done === 5 && stop.abort()) })).toBe("cancelled");
+    expect([files("b1"), files("cut-best").length, alive]).toEqual([[], 4, 0]);
   });
 });

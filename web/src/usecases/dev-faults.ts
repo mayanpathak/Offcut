@@ -491,7 +491,8 @@ import { setBake, useBackgroundStore } from "../state/background-store";
 import { useShortsStore } from "../state/shorts-store";
 import type { WallRef } from "../persistence/room-files";
 import { bakedClipInfo, bakedParts, wholePart } from "../workers/render/baked";
-import { type BakeAnswer, type BakeFailure, type BakePart, type BakeProgress, type BakeResult, type CutFiles, type Cutter, type Light, makeBakeWorker, type Place, runBake, type Tool, type WallAsk } from "../workers/bake/bake-protocol";
+import { type BakeAnswer, type BakeFailure, type BakePart, type BakeProgress, type BakeResult, type CutFiles, type Cutter, type Light, makeBakeWorker, type Place, runBake, type TitleAsk, type TitleMade, type Tool, type WallAsk } from "../workers/bake/bake-protocol";
+import { MARGIN_MS, TITLE_MS, titleSeconds } from "./title-seconds";
 import type { DevCut, DevCutAnswer } from "../workers/bake/bake.worker";
 
 /** The cutout tool of `cutter`, as `cutout.json` names it; `fake`: its stand-in. */
@@ -582,7 +583,7 @@ export async function cutRoom(o: { clipId: ClipId; cutter: Cutter; fake?: boolea
   return roomJob({ job: "cut", tool: toolOf(cutter, o.fake), parts, cuts: parts.map(() => []), cutter, intoCut: opfs.paths.roomCut(clipId, cutter) }, { stage: "cut", ...o }).finally(reloadPreview);
 }
 
-type BakeRoom = { clipId: ClipId; wall: Blob; area: WallAsk["area"]; place: Place; cutter: Cutter; ref?: WallRef; light?: Light; fake?: boolean; cancelAt?: number };
+type BakeRoom = { clipId: ClipId; wall: Blob; area: WallAsk["area"]; place: Place; cutter: Cutter; ref?: WallRef; light?: Light; fake?: boolean; cancelAt?: number; titled?: boolean };
 
 /**
  * V6.11 (P576, P577): a new background for a clip or a short, whole: the cut that the record holds or a new one, the
@@ -622,7 +623,7 @@ async function bakeHeld({ clipId, cutter, place, light, ...o }: BakeRoom, signal
   }
   const cut = (await roomFiles.readRoom(clipId))?.cuts?.[cutter];
   const id = roomFiles.newRoomId();
-  const parts = await bakeParts(clipId);
+  const [parts, ask] = [await bakeParts(clipId), await titleAsk(clipId, "background")];
   const run = await roomJob(
     {
       job: "apply",
@@ -636,6 +637,7 @@ async function bakeHeld({ clipId, cutter, place, light, ...o }: BakeRoom, signal
       into: opfs.paths.roomBake(clipId, id),
       ...(cut === undefined ? {} : { cut }),
       ...(light === undefined ? {} : { light }),
+      ...(o.titled === true && ask !== null ? { title: ask } : {}),
     },
     { stage: "compose", signal, isClosed: true, onCut: (made) => roomFiles.changeRoom(clipId, (room) => roomFiles.withCut(room, made)), ...o },
   );
@@ -648,6 +650,7 @@ async function bakeHeld({ clipId, cutter, place, light, ...o }: BakeRoom, signal
     const isKept = await roomFiles.changeRoom(clipId, (room) =>
       roomFiles.withBackground(room, { ...background, clipInfo: bakedClipInfo(record.clipInfo, codec), partFiles: bakedParts(media, made.paths).partFiles }),
     );
+    await keepTitle(clipId, "background", isKept ? made.title : undefined);
     if (!isKept) {
       await opfs.remove(opfs.paths.roomBake(clipId, id));
     }
@@ -657,6 +660,30 @@ async function bakeHeld({ clipId, cutter, place, light, ...o }: BakeRoom, signal
     }
   }
   return run;
+}
+
+/** The open short's title, in the seconds of its files. */
+async function titleAsk(clipId: ClipId, over: "own" | "background"): Promise<TitleAsk | null> {
+  const [record, { timeMap }] = [await clipsRepo.get(clipId), useClipStore.getState()];
+  return record === undefined || timeMap === undefined
+    ? null
+    : titleSeconds({ timeMap, shownMs: TITLE_MS, marginMs: MARGIN_MS[over], media: record.short ?? wholePart(record.clipInfo, opfs.paths.clipSource(clipId)) });
+}
+
+/** V6.11 (P597): the title's cutouts on the own room, beside the paused preview, and their record. */
+export async function titleRoom({ clipId, cutter, fake }: { clipId: ClipId; cutter: Cutter; fake?: boolean }): Promise<RoomRun> {
+  const [parts, ask] = [await bakeParts(clipId), await titleAsk(clipId, "own")];
+  if (ask === null) {
+    throw new Error("no title");
+  }
+  const run = await roomJob({ job: "title", tool: toolOf(cutter, fake), from: { room: "own", parts, cuts: parts.map(() => []), cutter }, ask, into: opfs.paths.roomTitle(clipId, roomFiles.newRoomId()) }, { stage: "title", isClosed: true });
+  await keepTitle(clipId, "own", "job" in run.result && run.result.job === "title" ? run.result.title : undefined);
+  return run;
+}
+async function keepTitle(clipId: ClipId, over: "own" | "background", made?: TitleMade): Promise<void> {
+  if (made !== undefined && !("none" in made)) {
+    await roomFiles.changeRoom(clipId, (room) => roomFiles.withTitle(room, over, { on: true, ...made }));
+  }
 }
 
 /** V6.11 (P578b): this device's plan from the next opening on, by a token made for the test: Creator, Free, run out, or of a month that is over. */
