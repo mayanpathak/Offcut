@@ -79,7 +79,9 @@ export function backgroundPolicies(to, fromFile) {
     // P597 (D-1210): which seconds the title needs: the worker's and the session's types only; the development hook asks.
     { from: fromFile("usecases", "title-seconds.ts"), allow: { to: to("workers", "bake/bake-protocol.ts"), dependency: { kind: "type" } } },
     // P601 (§6.9): the title's switch: what "Apply" is made of, the seconds, whether there is a title; the worker's words for where it stands.
-    { from: fromFile("usecases", "dev-faults.ts", "apply-background.ts"), allow: { to: to("usecases", "title-behind.ts"), dependency: { specifiers: ["hasTitle", "titleAskOf"] } } },
+    { from: fromFile("usecases", "apply-background.ts"), allow: { to: to("usecases", "title-behind.ts"), dependency: { specifiers: ["hasTitle", "titleAskOf"] } } },
+    // P605b: the development hook only when it is used, never at the top: older tests load that file, and know nothing of a room's pictures.
+    { from: fromFile("usecases", "dev-faults.ts"), allow: { to: to("usecases", "title-behind.ts"), dependency: { nodeKind: "dynamic-import" } } },
     {
       from: fromFile("usecases", "title-behind.ts", "title-behind.test.ts"),
       allow: [

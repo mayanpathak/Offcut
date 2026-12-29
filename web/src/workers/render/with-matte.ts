@@ -15,6 +15,7 @@ import type { TitleRecord } from "../bake/bake-protocol";
 import { type PlaneFrame, unpackPlane, unpackPlanes } from "../bake/runs";
 import type { ExportedBrolls } from "../protocol";
 import { recorded } from "./preview-loop";
+import { sourcePosition } from "./source-position";
 import type { ExportSource, LoopSession, PreviewSource } from "./with-assets";
 
 /** The title's cutouts as the edit names them. Workers may not import `state`, so the type is here. */
@@ -162,7 +163,7 @@ function covered(session: BehindSession): boolean {
       return true;
     }
     const pos = session.source_at(t);
-    const at = pos === null ? null : session.source_position(recorded(pos));
+    const at = pos === null ? null : sourcePosition(session, recorded(pos));
     const part = at === null ? -1 : (held?.files.indexOf(at.path) ?? -1);
     const us = Number(at?.at ?? 0) * 1000;
     if (part < 0 || !spans.some((span) => span.part === part && us >= span.fromUs - EDGE_US && us <= span.toUs + EDGE_US)) {
@@ -208,7 +209,7 @@ function cutoutOf(file: string, timeUs: number): Held | null {
 /** The file that `t` is read from. */
 function fileAt(session: BehindSession, t: OutMs): string {
   const pos = session.source_at(t);
-  return (pos === null ? null : session.source_position(recorded(pos)))?.path ?? "";
+  return pos === null ? "" : sourcePosition(session, recorded(pos)).path;
 }
 
 /**
@@ -241,9 +242,8 @@ export function drewBehind(session: BehindSession, frame: VideoFrame, t: OutMs, 
 type From = WeakMap<VideoFrame, string>;
 
 function noted<F extends VideoFrame | null>(session: BehindSession, from: From, at: TimeMs, frame: F): F {
-  const path = frame === null ? undefined : session.source_position(at)?.path;
-  if (frame !== null && path !== undefined) {
-    from.set(frame, path);
+  if (frame !== null) {
+    from.set(frame, sourcePosition(session, at).path);
   }
   return frame;
 }

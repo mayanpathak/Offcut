@@ -16020,3 +16020,19 @@ The audit (a fresh agent that only read) found nothing big. A Free export, the o
 **Not run in this release:** TE-92 (the text for ChatGPT on photos of real rooms: none came); a run on battery; a phone. **Owed before `new_background` goes on:** TE-95, five strangers.
 
 **Batch: B4, and the build is done.** Decided unattended (reversible): the words for the day when nothing is left to come. Prompts: 47 and Setup.
+
+## Entry 586 - 2026-12-29 - V6.11 P605b: Two faults that the broad run found
+
+**1. Found by CI** (push 4, run 52563844999, red at `cargo test`): `assembly_readers.rs`, "the page asks the position in one place" (INV-27). `with-matte.ts` (P600c) asked the drawing session itself, in three places, where in the recording a picture lies; only `source-position.ts` may. The answers were the same, so no picture was wrong. The three now go through `sourcePosition`.
+
+**2. Found here, in what CI had not reached:** `edit-cuts.test.ts` and `pipeline-cuts.test.ts` could not load. `dev-faults.ts`, the development hooks, took `titleAskOf` from `title-behind.ts` at its top (P597, P601), and with it the walls' and the logo's files, which those tests' stand-ins do not have. It is loaded when a hook uses it. The linter's row for this edge (`eslint.background.js`) allows only that form now: an import at the top is refused (tried).
+
+No test is changed.
+
+**Why neither was seen before the push.** The first rule stands in a test of `offcut-types`, a crate this batch does not touch; the second in two tests of files this batch does not change. The lean plan of P604 left both to CI (Entry 584 says so).
+
+**Run here now, all that CI had not reached:** `offcut-types`, `offcut-vision` and `offcut-wasm-core` whole; ESLint, both type checks, the format, the file tree and the copy codes; every unit test of the page: 3,900 of 3,900 in 279 files. On two new builds: `behind.spec.ts` whole, 3 of 3, and `background-off.spec.ts`, green. With all twelve of this computer's threads in use `broll-ideas.test.ts` is red in the whole run (one of 3,900: a tab that loads late, one second of patience, P411's note in the test); alone, and in the whole run with four workers, it is green. What that tab loads is the same as at the base (compared). Not run: `server/` (needs its database; not touched) and the browser's sign-in and checkout suites (not touched): CI.
+
+With both flags off nothing changes: a scene without a title behind gets the same session and source as before, so plan §15.1's lines of Entry 584 stand (read, not measured again).
+
+**Batch: B4.** Prompts: 48 and Setup.

@@ -491,9 +491,14 @@ import { setBake, useBackgroundStore } from "../state/background-store";
 import { useShortsStore } from "../state/shorts-store";
 import type { WallRef } from "../persistence/room-files";
 import { bakedClipInfo, bakedParts, wholePart } from "../workers/render/baked";
-import { type BakeAnswer, type BakeFailure, type BakePart, type BakeProgress, type BakeResult, type CutFiles, type Cutter, type Light, makeBakeWorker, type Place, runBake, type TitleMade, type Tool, type WallAsk } from "../workers/bake/bake-protocol";
-import { titleAskOf } from "./title-behind";
+import { type BakeAnswer, type BakeFailure, type BakePart, type BakeProgress, type BakeResult, type CutFiles, type Cutter, type Light, makeBakeWorker, type Place, runBake, type TitleAsk, type TitleMade, type Tool, type WallAsk } from "../workers/bake/bake-protocol";
 import type { DevCut, DevCutAnswer } from "../workers/bake/bake.worker";
+
+/** Loaded when it is used: this file is read by older tests, which know nothing of a room's pictures. */
+const titleAskOf = async (clipId: ClipId, over: "own" | "background"): Promise<TitleAsk | null> => {
+  const { titleAskOf: ask } = await import("./title-behind");
+  return ask(clipId, over);
+};
 
 /** The cutout tool of `cutter`, as `cutout.json` names it; `fake`: its stand-in. */
 export function toolOf(cutter: Cutter, fake = false): Tool {
