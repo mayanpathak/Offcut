@@ -7,7 +7,7 @@
 import type { CoreApi } from "../../wasm/load-core";
 import type { BakeAsk, BakeResult } from "./bake-protocol";
 import { matteOf, own as ownCompose, taking } from "./compose-short";
-import { watch } from "./cut-frames";
+import { loadCutter, type LoadCutter, watch } from "./cut-frames";
 import { matteSize, SMALL, takenOf } from "./cut-short";
 import { type OpenCutter, Trouble } from "./cutter";
 import { type From as LookFrom, type Read, readParts, spreadOver, storedPair } from "./look-job";
@@ -162,7 +162,7 @@ export function fillHoles(rgba: Uint8ClampedArray, w: number, h: number): boolea
 
 export async function emptyRoomJob(
   { parts, spans, cut }: Extract<BakeAsk, { job: "emptyRoom" }>,
-  o: { signal: AbortSignal; core: () => Promise<CoreApi>; /** Asked for only without a stored cut. */ cutter: () => Promise<OpenCutter>; onProgress: (done: number, total: number) => void; from?: From },
+  o: { signal: AbortSignal; core: () => Promise<CoreApi>; /** Asked for only without a stored cut. */ cutter: LoadCutter; onProgress: (done: number, total: number) => void; from?: From },
 ): Promise<Extract<BakeResult, { job: "emptyRoom" }>> {
   const { signal, core: load, onProgress, from = own() } = o;
   const { within, moved, end } = watch(signal);
@@ -183,7 +183,7 @@ export async function emptyRoomJob(
     for (const { part: n, last } of moments) {
       const one = all[n] as Read;
       if (cut === undefined) {
-        cutter ??= await within(o.cutter());
+        cutter ??= await loadCutter({ within, moved }, o.cutter);
         const reader = from.openPart(core, one.file, one.part, () => [last]);
         try {
           const found = await taking(within, reader.next());

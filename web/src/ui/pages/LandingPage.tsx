@@ -13,6 +13,7 @@ import { useNavigate } from "react-router";
 import { FEATURES } from "../../config/features";
 import type { LegalDoc } from "../../copy/messages";
 import { useClipStore } from "../../state/clip-store";
+import { useShortsStore } from "../../state/shorts-store";
 import { BeforeAfter } from "../landing/BeforeAfter";
 import { ComingSoon } from "../landing/ComingSoon";
 import { Features } from "../landing/Features";
@@ -50,11 +51,14 @@ export function LandingPage({
 
   // The move to the editor follows a clip that arrives while this page is
   // shown. A clip that was there already does not send a visitor away who
-  // came back to this page.
+  // came back to this page. Nor does a short of the list, which this page
+  // never opens: it is the queue's own work after a visit's start, a short
+  // made ready or its picture drawn again (P607).
   useEffect(() => {
     const arrived = lastClipStatus.current === "idle" && clipStatus !== "idle";
     lastClipStatus.current = clipStatus;
-    if (arrived) {
+    const { clipId } = useClipStore.getState();
+    if (arrived && !useShortsStore.getState().rows.some((row) => row.clipId === clipId)) {
       void navigate(appPath);
     }
   }, [clipStatus, appPath, navigate]);

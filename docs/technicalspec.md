@@ -1540,6 +1540,7 @@ offcut/
 │   │       │   ├── AccountPage.tsx
 │   │       │   ├── SettingsPage.tsx
 │   │       │   ├── ShortsPage.tsx     (V6.4) the list of shorts (§45.8)
+│   │       │   ├── landing-page-arrival.test.ts  (V6.11.1, P607) the queue's own work on a listed short does not move a visitor from the landing page
 │   │       │   ├── shorts-page-opening.test.ts  (V6.9, P454; D-957) from the press on Open until the opening has ended the list's store says `opening`, which the gate of a later batch reads as open; with `shorts_control` off the store is not written
 │   │       │   └── LegalPage.tsx
 │   │       ├── landing/               the landing page's sections (designimplementation D-322); the only files that may import GSAP and Motion (D-319)
