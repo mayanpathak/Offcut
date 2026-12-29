@@ -54,6 +54,8 @@ function whyOf({ state, ended }: Title): { words: string; again?: true } | null 
       return { words: copy.nothingToHide };
     case "other_shot":
       return { words: copy.shownDifferently };
+    case "in_the_way":
+      return { words: copy.inTheWay };
     case "other_seconds":
       return { words: copy.otherSeconds, again: true };
     case "refused":

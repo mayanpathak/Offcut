@@ -32,6 +32,7 @@ vi.mock("../persistence/opfs", async (original) => ({
 }));
 vi.mock("../persistence/frame-store", () => ({ read: () => Promise.resolve({ keys: [{ at: 1_500, cut: true }] }) }));
 vi.mock("../workers/pool", () => ({
+  whenFree: <T>(ask: () => Promise<T>) => ask(),
   pool: { render: { titleState: () => Promise.resolve(m.state), titleStill: (p: unknown) => Promise.resolve((m.did.push(`still ${JSON.stringify(p).slice(0, 60)}`), m.still)) } },
 }));
 vi.mock("./still-background", () => ({

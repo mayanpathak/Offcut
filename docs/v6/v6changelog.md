@@ -15907,3 +15907,32 @@ With a new background the title goes behind the person by itself. On the own roo
 **Tests.** `title-behind` 21, `title-behind-switch` 17; cases added: `apply-background` 3, `before-export` 3, `drawn-media` 1 and more in one, `room-files` 1, `background-export-note` 2, `export-brolls` in one. Green and not edited: `after-brand`, `one-heavy-thing`, `background-panel`.
 
 **Batch: B4.** Decided unattended (reversible): the cut-out in the frame of the other bakes (as-read note under D-1204). Prompts so far: 43 and Setup.
+
+## Entry 582 - 2026-12-29 - V6.11 P602: The title with everything else; its failures
+
+The title's column of plan §15.5 and its rows of §15.4, each made to happen, with the real cutter on recordings of the founder and of strangers.
+
+| Thing | What was seen |
+|---|---|
+| The 11 styles | Behind in each, in its colours |
+| Offcut's four other fonts, a brand colour | Behind; the place is found again for each font |
+| Titles of two, four, seven and eight words, three lines, capitals with accents (É, Á) | Behind; the accents are whole |
+| The blur-zoom opening | Under the letters; the cutout sharp |
+| The progress bar | **It runs where the title would stand: in front.** The page said "too close", which was not true. **Changed:** a reason of its own |
+| "Regenerate" with the switch on; undo, redo | The switch stays; the place is found again |
+| "Faster: 720p" | 720 x 1280, 801 pictures |
+| A long video's short; a stitch inside the title | Each picture has its own cutout, looked at picture by picture over the stitch |
+| A batch of two, one with the switch on | That one behind, the other in front, on its panel |
+| The list's picture, the style cards | In front |
+| Opened again from the list | Behind |
+| Free's watermark | Never with it (P601) |
+| A face too close; a close recording on a new background | In front, "too close" |
+| The start changed; a file that is gone or damaged; a refused pass; a cancel | P600b, P601, and `behind.spec.ts` in P603 |
+
+**What changed.** `WhyInFront::InTheWay` and its words ("The progress bar or another visual is in that place, so the title stays in front."), new for CP 3. `title-behind.ts` waits while the worker is busy, so that no answer is missed.
+
+**Not seen in the browser:** a split or a picture "shown whole" while the title shows: the recording chosen for it was shown filling the picture. The real scene has it (`title_behind.rs`: `OtherShot`), the sentence its test. And a number card under the title: a plan keeps them 2.5 s apart; the real scene has it, brought there by a cut.
+
+**Tests.** `offcut-scene` `title_behind` 9 (1 new: the bar), `offcut-wasm-render` `behind_api` 4, `title-behind` 21, `title-behind-switch` 18. Clippy of both crates.
+
+**Batch: B4.** Decided unattended (reversible): the new reason and its sentence. Prompts so far: 44 and Setup.

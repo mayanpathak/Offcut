@@ -252,7 +252,7 @@ export type RenderSession = Omit<
 };
 
 /** V6.11 (P600): `not_asked`: the edit has no cutouts, or the scene has no title. */
-export type TitlePlace = "behind" | "too_close" | "no_reach" | "other_shot" | "other_seconds" | "not_asked";
+export type TitlePlace = "behind" | "too_close" | "no_reach" | "other_shot" | "other_seconds" | "in_the_way" | "not_asked";
 
 /** V6.8 (P390): a B-roll at one instant; `at` is its file's own time, 0 for a picture. */
 export type ShownBroll = { id: string; asset: AssetRef; at: DurMs; span: OutSpan };

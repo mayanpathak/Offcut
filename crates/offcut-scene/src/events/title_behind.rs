@@ -62,6 +62,8 @@ pub enum WhyInFront {
     OtherShot,
     /// Every moment that was looked at has been trimmed away.
     OtherSeconds,
+    /// Where it could stand, something else is shown: the progress bar, a card.
+    InTheWay,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Error)]
@@ -408,13 +410,14 @@ impl Scene {
         }
         let around = lockup_box(hook).unwrap_or(block.edges);
         let mut good: Vec<(f32, Place)> = Vec::new();
-        let mut is_too_much = false;
+        let (mut is_too_much, mut is_in_the_way) = (false, false);
         for place in places(block.edges) {
             let whole = padded(place.rect(around));
+            let hidden = hidden(grid, &views, &block.letters, place);
             if taken.iter().any(|other| touches(whole, *other)) {
+                is_in_the_way |= hidden.is_good();
                 continue;
             }
-            let hidden = hidden(grid, &views, &block.letters, place);
             is_too_much |= hidden.middle >= HIDDEN_LEAST;
             if hidden.is_good() {
                 good.push(((hidden.middle - HIDDEN_AIM).abs(), place));
@@ -424,7 +427,9 @@ impl Scene {
         let least = good.iter().map(|(off, _)| *off).fold(f32::MAX, f32::min);
         let best = good.iter().find(|(off, _)| *off <= least + ALIKE);
         let Some((_, place)) = best else {
-            return Err(if is_too_much {
+            return Err(if is_in_the_way {
+                WhyInFront::InTheWay
+            } else if is_too_much {
                 WhyInFront::TooClose
             } else {
                 WhyInFront::NoReach

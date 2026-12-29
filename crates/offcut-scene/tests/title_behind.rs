@@ -395,8 +395,26 @@ fn it_takes_no_place_where_the_layer_shows_something_else() {
                 assert!(clear, "{t}");
             }
         }
-        Err(why) => assert!(matches!(why, WhyInFront::NoReach | WhyInFront::TooClose)),
+        Err(why) => assert_eq!(why, WhyInFront::InTheWay),
     }
+}
+
+/// The progress bar runs along the safe area's top: somebody who fills the
+/// picture up to there has the only good place under it.
+#[test]
+fn a_progress_bar_in_the_only_good_place_is_the_reason_and_not_the_face() {
+    let case = titled(Vec::new());
+    let scene = whole(&case);
+    let near = grid_at(&MOMENTS, &person(330.0, 760.0));
+    let free = behind(&scene, case.length, &near).unwrap();
+    assert!(free.behind_at(OutMs::new(1_000)).unwrap().y < 250.0);
+    let bar = Look {
+        progress_bar: true,
+        ..Look::none()
+    };
+    let barred = scene.with_look(bar);
+    let why = behind(&barred, case.length, &near).map(|_| ());
+    assert_eq!(why, Err(WhyInFront::InTheWay));
 }
 
 #[test]

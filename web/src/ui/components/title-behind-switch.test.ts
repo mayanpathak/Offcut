@@ -102,6 +102,7 @@ describe("the switch, on Creator", () => {
     ["too_close", "Your face is too close to the camera here, so the title stays in front.", false],
     ["no_reach", "The title does not reach you here, so it stays in front.", false],
     ["other_shot", "The title stays in front here, because your picture is shown differently at the start.", false],
+    ["in_the_way", "The progress bar or another visual is in that place, so the title stays in front.", false],
     ["other_seconds", "You changed the start of this short.", true],
     ["refused", "This computer cannot put the title behind you, so it stays in front.", false],
     ["unreadable", "The title stays in front. Try again.", true],

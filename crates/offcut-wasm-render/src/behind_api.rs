@@ -147,6 +147,7 @@ impl HeldBehind {
             Place::Front(WhyInFront::NoReach) => "no_reach",
             Place::Front(WhyInFront::OtherShot) => "other_shot",
             Place::Front(WhyInFront::OtherSeconds) => "other_seconds",
+            Place::Front(WhyInFront::InTheWay) => "in_the_way",
         }
     }
 
@@ -181,7 +182,7 @@ pub(crate) fn titled(
 #[wasm_bindgen]
 impl RenderSession {
     /// Where the title of the scene set stands: "behind", or "too_close",
-    /// "no_reach", "other_shot", "other_seconds" for one that was to stand
+    /// "no_reach", "other_shot", "other_seconds", "in_the_way" for one that was to stand
     /// there and does not; "not_asked" without a grid or without a title.
     pub fn title_behind(&self) -> JsValue {
         JsValue::from_str(self.behind.name())

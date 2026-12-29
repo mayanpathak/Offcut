@@ -14,7 +14,7 @@ import { type ApplyEnd, panelOf, setBake, setTitle, showsNewRoom, useBackgroundS
 import { effectiveNow, forBake } from "../state/blockers";
 import { listedItems, useClipStore } from "../state/clip-store";
 import { type BakeProgress, runBake, type TitleAsk, type TitleFrom, type TitleMade, type TitleRecord } from "../workers/bake/bake-protocol";
-import { pool } from "../workers/pool";
+import { pool, whenFree } from "../workers/pool";
 import type { TitleState } from "../workers/render/with-matte";
 import { wholePart } from "../workers/render/baked";
 import { titleAgain } from "./drawn-media";
@@ -180,7 +180,7 @@ export async function lookAtTitle(): Promise<void> {
     return;
   }
   const over = overNow();
-  const [room, state] = await Promise.all([roomFiles.readRoom(clipId).catch(() => undefined), pool.render.titleState({}).catch(() => undefined)]);
+  const [room, state] = await Promise.all([roomFiles.readRoom(clipId).catch(() => undefined), whenFree(() => pool.render.titleState({})).catch(() => undefined)]);
   if (useClipStore.getState().clipId === clipId && over === overNow()) {
     const title = room?.titles?.[over];
     setTitle(clipId, { on: title?.on === true, hasCutouts: title !== undefined, ...(typeof state === "string" && isCreator() ? { state } : {}) });
@@ -215,7 +215,7 @@ export async function seeTitle(): Promise<void> {
       return "failed";
     }
     const { path, spans, grid } = title;
-    const seen = await pool.render.titleStill({ atMs: SEEN_AT_MS, behind: { path, spans, grid } });
+    const seen = await whenFree(() => pool.render.titleStill({ atMs: SEEN_AT_MS, behind: { path, spans, grid } }));
     if (typeof seen === "string") {
       setTitle(clipId, { state: seen satisfies TitleState });
     } else if (seen instanceof ImageBitmap) {
