@@ -16,6 +16,7 @@ export function phonePolicies(to, fromFile) {
         { to: to("usecases", "import-source.ts"), dependency: { specifiers: ["dropSource", "SOURCE_WAKE_WAIT_MS", "takeHandOff"] } },
         { to: to("usecases", "import-clip.ts"), dependency: { specifiers: ["importClip", "importSampleClip"] } },
         { to: to("usecases", "continue-source.ts"), dependency: { specifiers: ["restoreSource"] } },
+        { to: to("usecases", "open-short.ts"), dependency: { specifiers: ["backToShorts"] } },
         { to: to("usecases", "phone-picture.ts"), dependency: { specifiers: ["firstPicture"] } },
         { to: to("usecases", "phone-marks.ts"), dependency: { specifiers: ["marked", "setMark", "unmark"] } },
         // P472: the copy that lives through the sign-in, and "Try again" when the captions failed.
@@ -23,6 +24,18 @@ export function phonePolicies(to, fromFile) {
         { to: to("usecases", "run-pipeline.ts"), dependency: { specifiers: ["runPipeline"] } },
       ],
     },
+    // P515 to P517: one video is started, made and copied again by today's steps (D-1041).
+    {
+      from: fromFile("usecases", "one-video.ts", "one-video.test.ts"),
+      allow: [
+        { to: to("usecases", "import-source.ts"), dependency: { specifiers: ["pendingBytes", "startSource"] } },
+        { to: to("usecases", "import-clip.ts"), dependency: { specifiers: ["newClipId"] } },
+        { to: to("usecases", "continue-source.ts"), dependency: { specifiers: ["dropSameFile"] } },
+        { to: to("usecases", "direct-source.ts") },
+        { to: to("workers", "media/phone-hevc.ts"), dependency: { specifiers: ["narrowBrowser"] } },
+      ],
+    },
+    { from: fromFile("usecases", "run-source-pipeline.ts"), allow: { to: to("usecases", "one-video.ts") } },
     // P477: a finished export asks first whether the phone keeps it (D-1030).
     { from: fromFile("usecases", "start-export.ts"), allow: { to: to("usecases", "phone-deliver.ts"), dependency: { specifiers: ["phoneTakes"] } } },
     // Filler words out by default, on every device (D-1257).

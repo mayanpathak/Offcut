@@ -14,8 +14,9 @@ import { usePreviewStore } from "../../state/preview-store";
 import { useShortsStore } from "../../state/shorts-store";
 import { useUiStore } from "../../state/ui-store";
 
-const did = vi.hoisted(() => ({ pause: vi.fn(), backToShorts: vi.fn() }));
+const did = vi.hoisted(() => ({ one: false, pause: vi.fn(), backToShorts: vi.fn() }));
 vi.mock("../../usecases/control-preview", () => ({ pause: did.pause }));
+vi.mock("../../usecases/one-video", () => ({ oneVideoOpen: () => did.one }));
 vi.mock("../../usecases/open-short", () => ({ backToShorts: did.backToShorts }));
 
 import { useLeave } from "./use-leave";
@@ -36,6 +37,7 @@ const home = () => useIntakeStore.getState().away === "c";
 beforeEach(async () => {
   (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   vi.clearAllMocks();
+  did.one = false;
   vi.stubGlobal("matchMedia", () => ({ matches: true }));
   useClipStore.setState({ ...useClipStore.getInitialState(), status: "ready", clipId: "c" as never }, true);
   useExportStore.setState(useExportStore.getInitialState(), true);
@@ -89,4 +91,14 @@ it.each([["the arrow", arrow], ["Android's back", back]])("a short of a list: %s
   expect(window.location.pathname).toBe(LONG);
   expect(document.getElementById("list")).not.toBeNull();
   expect(did.backToShorts).toHaveBeenCalledOnce();
+});
+
+it.each([["the arrow", arrow], ["Android's back", back]])("one video has no list: %s leads Home, and it stays open behind it (P518)", async (_, go) => {
+  did.one = true;
+  await act(async () => { useShortsStore.setState({ open: 0 }); await Promise.resolve(); });
+  await wait();
+  await go();
+  expect(home()).toBe(true);
+  expect(window.location.pathname).toBe("/app");
+  expect(did.backToShorts).not.toHaveBeenCalled();
 });

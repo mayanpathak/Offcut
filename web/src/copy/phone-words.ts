@@ -182,6 +182,19 @@ export const phoneWords = {
     comeBack: (day: string): string => `They come back on ${day}.`,
     close: "Done",
   },
+  /** §12.3b, §12.3c ★: a recording that stays whole. */
+  oneVideo: {
+    question: "What should this become?",
+    one: "One video",
+    oneSays: "The whole recording, edited as one.",
+    shorts: "Shorts",
+    shortsSay: "The best moments as separate shorts.",
+    noRoom: "This phone does not have enough free space for one video. Free some space, or choose Shorts.",
+    making: "Making your video",
+    ready: "Your video is ready",
+    failed: "Offcut could not finish this video.",
+    chooseAgain: "Choose the video again",
+  },
   /** §12.3c. */
   ask: {
     startOver: {

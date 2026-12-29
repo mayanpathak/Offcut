@@ -17,6 +17,7 @@ import { useSourceStore } from "../state/source-store";
 import { restoreSource } from "./continue-source";
 import { importClip, importSampleClip } from "./import-clip";
 import { dropSource, SOURCE_WAKE_WAIT_MS, takeHandOff } from "./import-source";
+import { backToShorts } from "./open-short";
 import { marked, setMark, unmark } from "./phone-marks";
 import { firstPicture } from "./phone-picture";
 import { dropWaiting, dropWhenRead, findWaiting, keepWaiting, takenWaiting } from "./phone-waiting";
@@ -163,6 +164,8 @@ async function sample(): Promise<"clip"> {
 
 async function hand(file: File): Promise<"clip" | "long" | "busy" | "refused"> {
   await takenWaiting();
+  // One video may stand behind Home (D-1041): it is let go of first, its edits kept, as a short is when its list comes back.
+  if (useShortsStore.getState().open !== null) await backToShorts();
   // A list the start of the page has not read yet is hidden as well.
   hidden = hidden || listStands() || (useSourceStore.getState().status === "idle" && (await workIsKept()));
   // A phone almost out of room would else be free to clear a person's shorts (D-1002). Nothing waits for the answer.

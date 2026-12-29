@@ -18,6 +18,7 @@ import { track } from "../analytics/client";
 import { DEV_HOOKS } from "../config/env";
 import { FEATURES } from "../config/features";
 import type { ShortId, SourceInfo } from "../gen/domain";
+import type { Transcript } from "../gen/domain"; // App (D-1071)
 import { holdAwake, showProgressInTitle, type WakeHold } from "../platform/wake-lock";
 import type { SourceId, SourceRecord } from "../persistence/schema";
 import { removeShortsOf } from "../persistence/source-shorts";
@@ -35,6 +36,7 @@ import { copySourceShorts } from "./copy-short-parts";
 import { allowShorts, prepareShorts, retryShort, shortsRunning } from "./prepare-shorts";
 import { drawShortPoster } from "./short-poster";
 import { directSource } from "./direct-source";
+import type { DirectOutcome } from "./direct-source"; // App (D-1071)
 // V6.7 (P354a, CP 1 Q9): the source's bed, read once while the Director answers.
 import { sourceBedRead, startSourceBed } from "./source-bed";
 import { transcribeSourceWindows, windowCount } from "./transcribe-source";
@@ -184,6 +186,12 @@ async function transcribe(record: SourceRecord, signal: AbortSignal): Promise<vo
   store().send("transcribed");
 }
 
+/** App (D-1041): `directOneVideo`, fetched only on a phone; where it cannot load the source becomes shorts. */
+async function oneVideoOutcome(record: SourceRecord, master: Transcript, signal: AbortSignal): Promise<DirectOutcome | "not_one"> {
+  const file = await import("./one-video").catch(() => undefined);
+  return file === undefined ? "not_one" : file.directOneVideo(record, master, signal);
+}
+
 /**
  * V6.4 (D-582): the directing stage, without the file: the master from the
  * store (or, after a reload, from the source stores), the list chosen and
@@ -199,7 +207,9 @@ async function direct(record: SourceRecord, signal: AbortSignal, resumed: boolea
   store().patch({ transcript: master, progress: null });
   // V6.7 (P354a, CP 1 Q9, D-763): with `music` on, the source's bed is read now, while the Director answers.
   startSourceBed(record, master, signal);
-  const outcome = await directSource(record, master, signal);
+  // App (D-1041, D-1071): one video has its own row and asks for no shorts; on a computer nothing is asked here.
+  const one = phoneState().phone ? await oneVideoOutcome(record, master, signal) : "not_one";
+  const outcome = one === "not_one" ? await directSource(record, master, signal) : one;
   if (signal.aborted || outcome.kind === "stopped" || store().status !== "directing") {
     return;
   }

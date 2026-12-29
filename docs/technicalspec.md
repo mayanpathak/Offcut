@@ -1338,8 +1338,8 @@ offcut/
 │   │   │   ├── start-checkout.ts
 │   │   │   ├── confirm-checkout.ts
 │   │   │   ├── open-billing-portal.ts
-│   │   │   ├── one-video.ts                (App, P513; docs/app D-1016) one video: how long a recording may be, on a phone of 64 and of 32 bits
-│   │   │   ├── one-video.test.ts           (App, P513) the page's limits never above the engine's
+│   │   │   ├── one-video.ts                (App, P513, P515 to P517; docs/app D-1016, D-1041) one video: the limits, the choice and what it is bound to, the one row in place of the Director's list
+│   │   │   ├── one-video.test.ts           (App, P513 to P517) the limits, the choice, the row with every ending, the copy made again
 │   │   │   ├── answer-post-export.ts
 │   │   │   ├── submit-notify-me.ts
 │   │   │   ├── clear-local-data.ts
@@ -1571,6 +1571,7 @@ offcut/
 │   │       │   ├── PhoneAsk.tsx          (App, P469; D-1034) the four questions only a phone asks
 │   │       │   ├── PhoneAccount.tsx            (App, P491; docs/app §8.7, D-1230) the account: the plan as a word, the month's numbers, the person's data; no price
 │   │       │   ├── PhoneChrome.tsx             (App, P491; D-1052, D-1231) the bar over the plain pages, and where back leads
+│   │       │   ├── PhoneChoice.tsx             (App, P515; docs/app §8.5a) "One video" or "Shorts", at the gate's place
 │   │       │   ├── account.module.css          (App, P491) the bar and the account
 │   │       │   ├── phone.module.css      (App, P469) the phone's own screens
 │   │       │   ├── press.ts              (App, P470; D-1088) how a press is answered: a tint from the finger, on the reused controls too
@@ -1593,11 +1594,13 @@ offcut/
 │   │       │   ├── PhoneEditorPage.tsx     (App, P471; §6.3) `/app` on a phone: Home, and the clip's screen over it
 │   │       │   ├── PhoneHome.tsx           (App, P471; §8.1) Record, Choose, the large card, the month's counter
 │   │       │   ├── PhoneLongPage.tsx           (App, P503; §8.6) a long video from its gate to its list: the website's screens in the phone's frame
+│   │       │   ├── PhoneOneVideo.tsx           (App, P517, P518; docs/app D-1041, D-1074) one video at work, opened by itself, or its card when it failed
 │   │       │   ├── long-video.module.css       (App, P503) that page's frame
 │   │       │   ├── PhoneExportShorts.tsx       (App, P507; D-1056) the kept shorts, one after the other: Save, Share or skip
 │   │       │   ├── phone-export-shorts.test.ts  (App, P507) a tap each, a share, a skip, a stop, Free's question and limit, one tried again
 │   │       │   ├── use-poster-file.ts          (App, P471, P507) a short's own picture, by its file
 │   │       │   ├── phone-long.test.ts          (App, P503) each screen by its state, the way Home, the phone kept awake
+│   │       │   ├── phone-one-video.test.ts     (App, P518) the choice, no list, opened once, the failed card
 │   │       │   ├── IntakeSheets.tsx        (App, P471) why a video was not taken
 │   │       │   ├── PhoneSignIn.tsx         (App, P472; §8.2) signing in, over Home with the video's picture
 │   │       │   ├── PhoneWork.tsx           (App, P473; §8.3) a clip on its way: its picture, the true steps, Cancel; cancelled, refused, failed
@@ -1831,6 +1834,7 @@ offcut/
 │       ├── helpers/phone-controls.ts   (App, P494; docs/app §9, M4) every control of the phone's editor by its row in §9, reached by a finger, each with the answer to its first tap
 │       ├── helpers/phone-broll.ts      (App, P502; docs/app §9.4, M5) the B-roll path by the finger at 360 px: added at the watched moment, timed, refused, changed, removed, seen in the finished file; Pixabay is a stand-in
 │       ├── helpers/phone-long.ts       (App, P508, P509; docs/app §9.6, M6) a long video by the finger: its gate, the list, a short opened and brought back, a join
+│       ├── helpers/phone-one-video.ts  (App, P518; docs/app §8.5a) one video by the finger, from the choice to a page loaded again
 │       ├── helpers/phone-states.ts     (App, P492; docs/app §14.1) every state a phone's pages can be in, for the walks of `phone.spec.ts`
 │       ├── helpers/cuts.ts            (V6.3) the cut and stitched specs' helpers: the map and cuts through the dev hooks, an export saved, frames counted, white frames found, the ffmpeg reference for check 8 (P238)
 │       ├── helpers/shorts.ts          (V6.4) the fake Director's six shorts of long_12min.mp4 (two stitched across loops), the stored rows, a short's source spans, the prepared and opened snapshots, the picker stub, the posters (P268)

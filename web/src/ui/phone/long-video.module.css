@@ -121,3 +121,38 @@
   flex: 1;
   min-height: 0;
 }
+
+/* --- What should this become? (P515) ----------------------------------------- */
+
+.question {
+  margin: 0;
+  font-size: var(--ph-fs-title);
+  font-weight: var(--ph-fw-title);
+  line-height: var(--ph-lh-title);
+}
+
+.way {
+  display: grid;
+  gap: 4px;
+  width: 100%;
+  min-height: 72px;
+  padding: var(--ph-side);
+  border: 0;
+  border-radius: var(--ph-r-card);
+  background: var(--ph-card);
+  color: var(--ph-text);
+  font: inherit;
+  text-align: start;
+}
+
+.way strong {
+  font-weight: var(--ph-fw-button);
+}
+
+.way span,
+.said {
+  margin: 0;
+  color: var(--ph-text-2);
+  font-size: var(--ph-fs-second);
+  line-height: var(--ph-lh-second);
+}

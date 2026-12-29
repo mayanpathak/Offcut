@@ -72,6 +72,8 @@ ALLOW=(
   'crates/offcut-plan/src/validate.rs|^        let kept = punch_rule\(items, &mut dropped\);$'  # D-1017
   'crates/offcut-scene/src/layers/place.rs|^        let full = placed\.len\(\) >= config::MOST_IN_ALL$'  # D-1017
   'crates/offcut-scene/src/layers/place.rs|^    if standing\.len\(\) >= config::MOST_IN_ALL \{$'  # D-1017
+  # P516: one video has its own step in place of the Director's; a computer calls the same function with the same arguments
+  'web/src/usecases/run-source-pipeline.ts|^  const outcome = await directSource\(record, master, signal\);$'  # D-1041, D-1071
   # P457: the one literal that lists every flag gains the new one (plan 15.2, table B)
   'web/src/config/features.test.ts|^    expect\(DEFAULTS\)\.toEqual\(\{ cloud_transcribe: true, .* stock_broll: false, shorts_control: false, brand_kit: false \}\);$'  # D-986
 )

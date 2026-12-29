@@ -57,6 +57,9 @@ let pending: { file: File; info: SourceInfo; hash: string } | undefined;
 /** V6.9 (D-937): whether the file in hand came from a pasted link. Only then does its source take the link's waiting draft. */
 let fromLink = false;
 
+/** App (D-1042): the size of the file at the gate, for the room one video needs. */
+export const pendingBytes = (): number | undefined => pending?.file.size;
+
 /** The one place of this file that makes a source's id. */
 export function newSourceId(): SourceId {
   return crypto.randomUUID() as SourceId;

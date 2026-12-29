@@ -1202,3 +1202,19 @@ The founder's yes from B4. "Stop" in the first seconds of an export took 6 to 10
 **A computer:** as before, but for the fillers of D-1257, which now also leave a video that has an end card.
 
 **The gate:** no removed line. **Tests.** 1 new in the engine, 3 new in the browser; `offcut-plan` 433 and `offcut-wasm-render` 90, and clippy: green. **Real calls:** none.
+
+## Entry 78 - 2026-12-29 - P515 to P518: one video, from the choice to the editor
+
+**A phone's recording of more than 90 seconds now asks: "What should this become?" One video, or Shorts. One video is read and captioned as any long video, is never cut into a list, and opens in the editor by itself. The AI's plan for it comes with B10; until then it has the rules' look.**
+
+- **The choice (P515)** stands at the gate's place, only once the gate has nothing left to say. It names the shorts that would go, and says what is sent. Offered from 90,001 ms to 5 minutes, or to 3 minutes where Chrome is a 32-bit program (the founder's phone); not where Chrome reports under 4 GB. Without room, One video says so and does not start; Shorts still can be chosen.
+- **Kept safely:** the choice is bound to the video before the job's first step, and kept on the phone. If it is lost, one row longer than any short is still known as one video. The card "What do you want?" is never shown for one video.
+- **The row (P516):** one changed line in `run-source-pipeline.ts`. One video writes its one row and asks the server for no shorts. Stopped, it writes nothing more; a failed write is today's failure card, and trying again repeats the row. A recording the engine refuses, such as one with almost no words, becomes shorts by itself.
+- **It opens by itself (P517),** once, when it is ready. A person who went Home meanwhile is left there, with the video behind "Continue". A page loaded again finds it.
+- **Its own screens (P518):** "Making your video", back to Home as from a single clip, and a card when it failed: "Try again", or after a failed copy "Choose the video again", which keeps the captions.
+- **Found while writing it:** one video can stay open behind Home, which a short of a list never does. Another video chosen there would have been taken for a short of that list. The open one is now let go of first, its edits kept.
+- **Differences from the plan** (D-1261): the four prompts are one commit, because they change the same files; the line "Uses about 3 of your 40 stylings" waits for P524, because no styling is used before B10.
+
+**A computer:** nothing. The new line calls the same function with the same arguments, and a test holds that.
+
+**The gate:** one `ALLOW` row (D-1041, D-1071). **Tests.** 40 new; the 53 test files of the touched folders, 513 tests, the type check and the linter: green. On the phone build: one video walked at 360 and at 412 wide, with the word, size and price checks, and the two long-video walks that touch the same files. Not run: the rest of the phone's spec, whose code did not change. **Real calls:** none.

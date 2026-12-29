@@ -10,6 +10,7 @@ import { useClipStore } from "../../state/clip-store";
 import { holdAwake } from "../../platform/wake-lock";
 import { useIntakeStore } from "../../state/phone-intake-store";
 import { useShortsStore } from "../../state/shorts-store";
+import { oneVideoOpen } from "../../usecases/one-video";
 import { goOn, letGo, waitedFor, watchClip, wentOn } from "../../usecases/phone-intake";
 import { useStageView } from "../layout/Stage";
 import styles from "./home.module.css";
@@ -30,7 +31,7 @@ export function PhoneEditorPage({ accountPath, longPath }: { accountPath: string
   const away = useIntakeStore((s) => s.away);
   const step = useIntakeStore((s) => s.step);
   const signedIn = useAuthStore((s) => s.status === "signed_in");
-  const fromList = useShortsStore((s) => s.open !== null);
+  const fromList = useShortsStore((s) => s.open !== null && !oneVideoOpen(s));
   const atHome = view === "empty" || (away !== null && away === clipId);
 
   const leave = useLeave({ atHome, longPath });

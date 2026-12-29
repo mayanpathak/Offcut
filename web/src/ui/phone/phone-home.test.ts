@@ -181,6 +181,15 @@ it("the card shows what is there and promises nothing that is gone", () => {
   expect(homeCard({ ...facts, source: "shorts_ready" })).toMatchObject({ title: words.longTitle });
 });
 
+it("one video is never called shorts (P518)", () => {
+  const facts: HomeFacts = { clip: "idle", clipMs: undefined, source: "transcribing", resumable: false, rows: [], one: true };
+  const { making } = phoneWords.oneVideo;
+  expect(homeCard(facts)).toEqual({ title: words.opened, line: making, working: true, to: "long" });
+  expect(homeCard({ ...facts, source: "shorts_ready", rows: [row({ posterPath: "p.jpg" })] })).toEqual({ title: words.opened, line: words.ready, working: false, to: "long", posterPath: "p.jpg" });
+  expect(homeCard({ ...facts, source: "shorts_ready", rows: [row({ state: "failed" })] })).toMatchObject({ line: words.stopped, to: "long" });
+  expect(homeCard({ ...facts, clip: "processing" })).toMatchObject({ line: making, to: "clip" });
+});
+
 it("a refused video says why in a sheet, once each line; no captions offers the same video again", async () => {
   expect(refusalWords("REJECT_RESOLUTION")).toBe(messages.rejections.REJECT_RESOLUTION);
   expect(refusalWords("NO_SUCH")).toBe(messages.errors.E_INTERNAL);

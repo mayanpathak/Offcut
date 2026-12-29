@@ -19,6 +19,7 @@ import { faultsOf, SMALL_FOR_NOW } from "./helpers/phone";
 import { addOwnFromWord, addStockWhileWatching, changeAndRemove, makeClips, onTheEndCard, standInForStock, standsWhere, timeIt } from "./helpers/phone-broll";
 import { CONTROLS, tab, walkControls } from "./helpers/phone-controls";
 import { brollAtTheJoin, busyAtHome, exportsAndReturns, hookTitleRow, keptOnesOut, listReady, openFirst, openForLong, partsAndBack, pickOne, tellsWhatItWants, thenAShortClip, toTheGate } from "./helpers/phone-long";
+import { walkOneVideo } from "./helpers/phone-one-video";
 import { type Visit, walkClip, walkPages } from "./helpers/phone-states";
 import { LOOK_PLAN_ANSWER, PLAN_ANSWER } from "./helpers/plan-fixtures";
 
@@ -277,6 +278,24 @@ test("a short of a list: its parts, its title, a join, back without a question, 
   } finally {
     rmSync(folder, { recursive: true, force: true });
   }
+});
+
+/** P518: a recording that stays one video; `PHONE_LOOKS` names a folder for the pictures a person looks at. */
+SIZES.forEach(([width, height]) => {
+  test(`one video at ${String(width)}: the choice, its work, the editor by itself, Home, and a page loaded again`, async ({ page }) => {
+    test.setTimeout(patient(600_000));
+    const folder = mkdtempSync(path.join(tmpdir(), "offcut-phone-one-"));
+    const looks = process.env.PHONE_LOOKS;
+    try {
+      await page.setViewportSize({ width, height });
+      page.setDefaultTimeout(20_000);
+      await walkOneVideo(page, folder, (screen) => holds(page, screen, new Set()), async (name) => {
+        if (looks !== undefined) await page.screenshot({ path: path.join(looks, `one-${name}-${String(width)}.png`) });
+      });
+    } finally {
+      rmSync(folder, { recursive: true, force: true });
+    }
+  });
 });
 
 /** §9.4: what stands in the Visuals tab when the AI's plan did not come. The opening title's own row is walked in a short of a list, above. */

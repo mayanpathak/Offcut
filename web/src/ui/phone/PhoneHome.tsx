@@ -12,6 +12,7 @@ import { useIntakeStore } from "../../state/phone-intake-store";
 import { useShortsStore } from "../../state/shorts-store";
 import { useSourceStore } from "../../state/source-store";
 import { canTake, closedOver, homeShown, recordingBack, recordingLost, recordingOpened, takeSample, takeVideo, workIsKept } from "../../usecases/phone-intake";
+import { isOneVideo } from "../../usecases/one-video";
 import { MeterLine } from "../components/MeterLine";
 import { useBlobUrl } from "../hooks/use-blob-url";
 import { Button } from "../primitives/Button";
@@ -135,13 +136,16 @@ function Opening({ picture }: { picture: string | undefined }) {
 /** The large card: the clip or the long video that is here, or for a new person one finished sample. */
 function TheCard({ onContinue }: { onContinue: (to: "clip" | "long") => void }) {
   const clip = useClipStore((s) => s.status);
+  const short = useClipStore((s) => s.short === true);
   const clipMs = useClipStore((s) => (s.cuts === undefined || s.timeMap === undefined ? s.clipInfo?.duration : programLength(s.timeMap)));
   const source = useSourceStore((s) => s.status);
   const resumable = useSourceStore((s) => s.resumable !== null);
   const rows = useShortsStore((s) => s.rows);
   const step = useIntakeStore((s) => s.step);
   const picture = useBlobUrl(useIntakeStore((s) => s.picture) ?? undefined);
-  const card = homeCard({ clip, clipMs, source, resumable, rows });
+  // A clip that is no short of a list is not the long video, whatever that is.
+  const one = useSourceStore((s) => isOneVideo(s.sourceId ?? s.resumable?.sourceId ?? null, rows)) && (clip === "idle" || short);
+  const card = homeCard({ clip, clipMs, source, resumable, rows, one });
   const poster = usePosterFile(card?.posterPath);
   // Kept work is read a moment after the start: until then its place stays free, and no sample jumps in and out.
   const [kept, setKept] = useState(true);

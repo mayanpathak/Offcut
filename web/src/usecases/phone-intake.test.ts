@@ -16,9 +16,10 @@ import { type ExportBatch, useShortsStore } from "../state/shorts-store";
 import { useSourceStore } from "../state/source-store";
 
 const old = vi.hoisted(() => ({
-  dropSource: vi.fn(), takeHandOff: vi.fn(), importClip: vi.fn(), importSampleClip: vi.fn(), restoreSource: vi.fn(), refresh: vi.fn(), checkHealth: vi.fn(), newest: vi.fn(),
+  backToShorts: vi.fn(), dropSource: vi.fn(), takeHandOff: vi.fn(), importClip: vi.fn(), importSampleClip: vi.fn(), restoreSource: vi.fn(), refresh: vi.fn(), checkHealth: vi.fn(), newest: vi.fn(),
 }));
 vi.mock("./import-source", () => ({ dropSource: old.dropSource, takeHandOff: old.takeHandOff, SOURCE_WAKE_WAIT_MS: 50 }));
+vi.mock("./open-short", () => ({ backToShorts: old.backToShorts }));
 vi.mock("./import-clip", () => ({ importClip: old.importClip, importSampleClip: old.importSampleClip }));
 vi.mock("./continue-source", () => ({ restoreSource: old.restoreSource }));
 vi.mock("../net/api-client", () => ({ refresh: old.refresh, checkHealth: old.checkHealth }));
@@ -53,7 +54,7 @@ beforeEach(() => {
   useCloudStore.setState({ availability: "available" });
   useClipStore.setState({ status: "idle" });
   useExportStore.setState({ status: "idle" });
-  useShortsStore.setState({ later: false, exporting: null });
+  useShortsStore.setState({ later: false, exporting: null, open: null });
   useSourceStore.setState({ status: "idle", resumable: null, rejected: null, failure: null });
   old.dropSource.mockImplementation(old90.short);
   old.takeHandOff.mockReturnValueOnce(film).mockReturnValue(undefined);
@@ -349,4 +350,14 @@ it("a clip the page was closed over is told once, a short of a list never, a new
   third.clip.setState({ status: "ready", short: true });
   const fourth = await page();
   expect(fourth.way.closedOver()).toBeUndefined();
+});
+
+it("one video open behind Home is let go of before another is read, and only then (P518)", async () => {
+  await takeVideo(film);
+  expect(old.backToShorts).not.toHaveBeenCalled();
+  useShortsStore.setState({ open: 0 });
+  old.backToShorts.mockImplementationOnce(() => { expect(old.dropSource).toHaveBeenCalledOnce(); useShortsStore.setState({ open: null }); return Promise.resolve(); });
+  await takeVideo(film);
+  expect(old.backToShorts).toHaveBeenCalledOnce();
+  expect(old.dropSource).toHaveBeenCalledTimes(2);
 });

@@ -1,5 +1,5 @@
 // App (docs/app §9.1, D-991, AP-26): back from a clip, by the bar's arrow and by Android's back alike. To Home at once, with
-// the clip and its edits kept behind "Continue"; a short of a list goes back to its list. An
+// the clip and its edits kept behind "Continue"; a short of a list goes back to its list, and one video has none. An
 // export that runs has a screen of its own over this one, and back is that screen's. `backToShorts()` is what `TopBar.tsx`
 // calls for the same (plan §21).
 
@@ -12,6 +12,7 @@ import { useIntakeStore } from "../../state/phone-intake-store";
 import { usePreviewStore } from "../../state/preview-store";
 import { useShortsStore } from "../../state/shorts-store";
 import { pause } from "../../usecases/control-preview";
+import { oneVideoOpen } from "../../usecases/one-video";
 import { backToShorts } from "../../usecases/open-short";
 import { exportRunning } from "../components/ExportProgress";
 import { useBack } from "./use-back";
@@ -25,13 +26,14 @@ function goHome(): void {
 
 export function useLeave({ atHome, longPath }: { atHome: boolean; longPath: string | undefined }): () => void {
   const navigate = useNavigate();
-  const fromList = useShortsStore((s) => s.open !== null);
+  const fromList = useShortsStore((s) => s.open !== null && !oneVideoOpen(s));
 
   const leave = useCallback((): void => {
     if (exportRunning(useExportStore.getState().status)) {
       return;
     }
-    if (useShortsStore.getState().open !== null) {
+    const shorts = useShortsStore.getState();
+    if (shorts.open !== null && !oneVideoOpen(shorts)) {
       // The list is the entry before this one: it opened the short.
       void navigate(-1);
     } else {

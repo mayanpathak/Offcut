@@ -6,8 +6,8 @@ import { beforeEach, expect, it, vi } from "vitest";
 
 import type { SourceId, SourceRecord } from "../persistence/schema";
 
-type World = { held: number; most: number; taken: number; seen: Record<string, number>; heard: unknown; chosen: unknown; copied: unknown; queue: unknown; waits: boolean };
-const f = vi.hoisted((): World => ({ held: 0, most: 0, taken: 0, seen: {}, heard: {}, chosen: {}, copied: {}, queue: "done", waits: false }));
+type World = { held: number; most: number; taken: number; seen: Record<string, number>; heard: unknown; chosen: unknown; copied: unknown; queue: unknown; waits: boolean; one: unknown; asked: unknown[][] };
+const f = vi.hoisted((): World => ({ held: 0, most: 0, taken: 0, seen: {}, heard: {}, chosen: {}, copied: {}, queue: "done", waits: false, one: "not_one", asked: [] }));
 vi.mock("../config/features", async (real) => {
   const was = await real<typeof import("../config/features")>();
   return { ...was, FEATURES: { ...was.FEATURES, director: true, shorts_control: true, music: false, link_source: false } };
@@ -34,7 +34,8 @@ vi.mock("./cancel-job", () => ({ cancelJob: () => Promise.resolve(), releaseClip
 vi.mock("./source-bed", () => ({ startSourceBed: () => undefined, sourceBedRead: () => Promise.resolve() }));
 const saw = (stage: string) => { f.seen[stage] = f.held; };
 vi.mock("./transcribe-source", () => ({ windowCount: () => 1, transcribeSourceWindows: () => { saw("transcribing"); return Promise.resolve(f.heard); } }));
-vi.mock("./direct-source", () => ({ directSource: () => { saw("directing"); return Promise.resolve(f.chosen); } }));
+vi.mock("./direct-source", () => ({ directSource: (...asked: unknown[]) => { saw("directing"); f.asked.push(asked); return Promise.resolve(f.chosen); } }));
+vi.mock("./one-video", () => ({ directOneVideo: (...asked: unknown[]) => { f.asked.push(["one", ...asked]); return Promise.resolve(f.one); } }));
 vi.mock("./copy-short-parts", () => ({ copySourceShorts: () => { saw("copying_parts"); return Promise.resolve(f.copied); } }));
 vi.mock("./prepare-shorts", () => ({ prepareShorts: () => { saw("preparing_shorts"); return Promise.resolve(f.queue); }, allowShorts: () => undefined, retryShort: () => Promise.resolve(true), shortsRunning: () => false }));
 
@@ -48,7 +49,7 @@ const run = () => runSourcePipeline(RECORD, FILE);
 const status = () => useSourceStore.getState().status;
 
 beforeEach(() => {
-  Object.assign(f, { held: 0, most: 0, taken: 0, seen: {}, heard: { done: true, transcript: { words: [] } }, chosen: { kind: "directed" }, copied: { kind: "copied" }, queue: "done", waits: false });
+  Object.assign(f, { held: 0, most: 0, taken: 0, seen: {}, heard: { done: true, transcript: { words: [] } }, chosen: { kind: "directed" }, copied: { kind: "copied" }, queue: "done", waits: false, one: "not_one", asked: [] });
   setPhoneState({ phone: true, inApp: true });
   useSourceStore.setState({ ...useSourceStore.getInitialState(), status: "extracting_audio", sourceId: "s1" as SourceId }, true);
 });
@@ -96,4 +97,33 @@ it.each(["directing", "copying_parts", "preparing_shorts"] as const)("is free af
   go(stage === "preparing_shorts" ? "stopped" : { kind: "stopped" });
   await job;
   expect([status(), f.held]).toEqual(["cancelled", 0]);
+});
+
+// P516 (D-1041, D-1071): one branch, and today's lines after it for every ending.
+it("one video asks the Director for nothing and goes on to its copy", async () => {
+  f.one = { kind: "directed" };
+  await run();
+  expect(status()).toBe("shorts_ready");
+  expect(f.asked).toEqual([["one", expect.objectContaining({ sourceId: "s1" }), { words: [] }, expect.any(AbortSignal)]]);
+});
+
+it("one video that is none, on a phone, and every video on a computer, go to the Director with the same arguments", async () => {
+  const same: unknown[] = [expect.objectContaining({ sourceId: "s1", direct: true }), { words: [] }, expect.any(AbortSignal) as unknown];
+  await run();
+  expect(f.asked).toEqual([["one", ...same], same]);
+  f.asked = [];
+  setPhoneState(PHONE_OFF);
+  useSourceStore.setState({ ...useSourceStore.getInitialState(), status: "extracting_audio", sourceId: "s1" as SourceId }, true);
+  await run();
+  expect(f.asked).toEqual([same]);
+});
+
+it("one video whose row could not be written fails with its code, and stopped it moves nothing", async () => {
+  f.one = { kind: "failed", code: "E_STORAGE_QUOTA" };
+  await run();
+  expect([status(), useSourceStore.getState().failure?.code]).toEqual(["failed", "E_STORAGE_QUOTA"]);
+  f.one = { kind: "stopped" };
+  useSourceStore.setState({ status: "directing" });
+  await run();
+  expect(status()).toBe("directing");
 });

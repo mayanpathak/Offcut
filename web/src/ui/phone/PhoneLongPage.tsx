@@ -20,9 +20,9 @@ import { type ListedShort, useShortsStore } from "../../state/shorts-store";
 import { useSourceStore } from "../../state/source-store";
 import { continueSource, restoreSource, resumeSource } from "../../usecases/continue-source";
 import { longLeft } from "../../usecases/phone-intake";
+import { isOneVideo } from "../../usecases/one-video";
 import { cancelSource } from "../../usecases/run-source-pipeline";
 import { FirstRunNote } from "../components/FirstRunNote";
-import { SourceGate } from "../components/SourceGate";
 import { SourceProgress } from "../components/SourceProgress";
 import { SourceTranscript } from "../components/SourceTranscript";
 import { useBlobUrl } from "../hooks/use-blob-url";
@@ -32,6 +32,8 @@ import shared from "../styles/components.module.css";
 import long from "../styles/long.module.css";
 import styles from "./long-video.module.css";
 import { cameFromOurs } from "./PhoneChrome";
+import { PhoneGate } from "./PhoneChoice";
+import { PhoneOneVideo } from "./PhoneOneVideo";
 import { PhoneSays } from "./PhoneSays";
 import { PhoneShorts } from "./PhoneShorts";
 import { PhoneSignIn } from "./PhoneSignIn";
@@ -106,15 +108,16 @@ function Waiting() {
 }
 
 /** `announcement()` of `LongPage.tsx`. */
-function announcement(status: SourceStatus, paused: string | undefined): string {
+function announcement(status: SourceStatus, paused: string | undefined, one: boolean): string {
   const { stage, done } = messages.long;
+  const { making, ready } = phoneWords.oneVideo;
   const said: Partial<Record<SourceStatus, string | undefined>> = {
     extracting_audio: stage.audio,
     paused,
     transcribed: done.title,
-    directing: stage.directing,
-    copying_parts: stage.copying,
-    shorts_ready: shortsCopy.title,
+    directing: one ? making : stage.directing,
+    copying_parts: one ? making : stage.copying,
+    shorts_ready: one ? ready : shortsCopy.title,
   };
   return said[status] ?? "";
 }
@@ -183,6 +186,8 @@ export function PhoneLongPage({ appPath }: { appPath: string }) {
   const known = useSourceStore((s) => s.sourceId !== null);
   const signedIn = useAuthStore((s) => s.status === "signed_in");
   const noShort = useShortsStore((s) => s.rows.length === 0);
+  const rows = useShortsStore((s) => s.rows);
+  const one = useSourceStore((s) => isOneVideo(s.sourceId, rows));
   const [signingIn, setSigningIn] = useState(false);
   const signIn = (): void => { setSigningIn(true); };
 
@@ -197,7 +202,7 @@ export function PhoneLongPage({ appPath }: { appPath: string }) {
   switch (status) {
     case "probing":
     case "gated":
-      content = <SourceGate onSignIn={signIn} />;
+      content = <PhoneGate onSignIn={signIn} />;
       break;
     case "extracting_audio":
     case "transcribing":
@@ -209,11 +214,15 @@ export function PhoneLongPage({ appPath }: { appPath: string }) {
       content = <SourceTranscript />;
       break;
     case "directing":
-      content = <Directing />;
+      content = one ? <PhoneOneVideo appPath={appPath} onOver={startOver} /> : <Directing />;
       break;
     case "copying_parts":
     case "preparing_shorts":
     case "shorts_ready":
+      if (one) {
+        content = <PhoneOneVideo appPath={appPath} onOver={startOver} />;
+        break;
+      }
       listed = status !== "shorts_ready" || !noShort || FEATURES.shorts_control;
       content = listed ? <PhoneShorts appPath={appPath} /> : <NoShorts />;
       break;
@@ -234,10 +243,10 @@ export function PhoneLongPage({ appPath }: { appPath: string }) {
   }
 
   return (
-    <main className={styles.page} data-theme="dark" data-phone-long="" data-testid="phone-long" data-status={status} aria-label={phoneWords.home.longTitle}>
+    <main className={styles.page} data-theme="dark" data-phone-long="" data-one-video={one ? "" : undefined} data-testid="phone-long" data-status={status} aria-label={one ? phoneWords.home.opened : phoneWords.home.longTitle}>
       {listed || content === null ? null : <Video />}
       {content}
-      <p className={styles.unseen} aria-live="polite">{announcement(status, paused === null ? undefined : messages.long.paused[paused.reason])}</p>
+      <p className={styles.unseen} aria-live="polite">{announcement(status, paused === null ? undefined : messages.long.paused[paused.reason], one)}</p>
       <PhoneSays view="empty" />
       <PhoneSignIn open={signingIn && !signedIn} onClose={() => { setSigningIn(false); }} />
     </main>
