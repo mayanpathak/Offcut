@@ -1355,4 +1355,6 @@ The founder's yes from B4. "Stop" in the first seconds of an export took 6 to 10
 
 **A computer:** nothing. **The gate:** no removed line. **Tests.** `phone.spec.ts` whole, once: 20 green (in three parts, because the first run was cut off after 15), and the four-minute walk once more after P521; the export's and the copy's unit tests, 70; type checks and linter green. **Real calls tonight:** $0.039 of the $0.10 allowed, for the kit's own clips: captions and sections for the walks here and on the phone, and one request for shorts. The release stands at $0.145 of its $0.50.
 
+**One test of the small copy waits long enough now** (`phone-copy.test.ts`, of B4). It gave a copy one second that takes about one second, and failed once in three runs alone, as in the suite after the merge (Entry 80). It checks the same. **Before the push:** the unit tests of everything changed since the merge, 4,618 of 4,619, that one being the other; the licence check green.
+
 **Owed:** P522 (the editor's feel at that length, on a phone), and one video made by the founder's hands: their phone offers it only if they say yes to two minutes (sheet `b10.html`).

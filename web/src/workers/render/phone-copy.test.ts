@@ -259,7 +259,8 @@ describe("the copying", () => {
     await vi.waitFor(() => expect(encoders.map((e) => e.state)).toEqual(["closed"]));
     expect([read.length, openFrames]).toEqual([length, 0]);
     busy = false;
-    await vi.waitFor(() => expect(read.at(-1)).toBe(89));
+    // The copy goes picture by picture and gives way between them: about a second for these.
+    await vi.waitFor(() => expect(read.at(-1)).toBe(89), 5000);
     // Every picture is in it once, across the wait.
     await vi.waitFor(() => expect(openFrames).toBe(0));
     decoders.length = 0;
