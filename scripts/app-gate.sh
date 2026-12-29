@@ -147,6 +147,7 @@ ADDITIVE=(
   web/src/ui/components/PreviewGestures.tsx web/src/ui/components/PreviewPlayer.tsx
   web/src/ui/components/TranscriptPicker.tsx web/src/ui/components/WishCard.tsx
   web/src/ui/primitives/Tooltip.tsx web/src/ui/components/BrollPicker.tsx web/src/ui/components/BrollRows.tsx
+  web/src/ui/components/StylePanel.tsx web/src/ui/components/PlanItemList.tsx # P518c (D-1262)
   # Use cases, platform
   web/src/usecases/start-checkout.ts web/src/usecases/open-billing-portal.ts web/src/usecases/start-export.ts
   web/src/usecases/export-delivery.ts web/src/platform/save-folder.ts web/src/usecases/run-pipeline.ts

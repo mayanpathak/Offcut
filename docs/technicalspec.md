@@ -1681,6 +1681,7 @@ offcut/
 │   │       │   ├── phone-export-shorts.test.ts  (App, P507) a tap each, a share, a skip, a stop, Free's question and limit, one tried again
 │   │       │   ├── use-poster-file.ts          (App, P471, P507) a short's own picture, by its file
 │   │       │   ├── phone-long.test.ts          (App, P503) each screen by its state, the way Home, the phone kept awake
+│   │       │   ├── phone-no-background.test.ts  (App, P518c) V6.11's two sections: neither on a phone, both on a computer
 │   │       │   ├── phone-one-video.test.ts     (App, P518) the choice, no list, opened once, the failed card
 │   │       │   ├── IntakeSheets.tsx        (App, P471) why a video was not taken
 │   │       │   ├── PhoneSignIn.tsx         (App, P472; §8.2) signing in, over Home with the video's picture

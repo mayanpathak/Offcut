@@ -11,6 +11,7 @@ import { FEATURES } from "../../config/features";
 import { messages } from "../../copy/messages";
 import { useBrandStore } from "../../state/brand-store";
 import { useClipStore } from "../../state/clip-store";
+import { phoneState } from "../../state/phone-store"; // App (P518c, D-1262)
 import { usePreviewStore } from "../../state/preview-store";
 import { useUiStore } from "../../state/ui-store";
 import { setHighlightNumbers } from "../../usecases/set-highlight-numbers";
@@ -99,11 +100,13 @@ export function StylePanel() {
           <BrandForm />
         </Suspense>
       )}
+      {phoneState().phone ? null : <>
       {BackgroundPanel === null ? null : (
         <Suspense fallback={null}>
           <BackgroundPanel />
         </Suspense>
       )}
+      </>}
     </PanelSection>
   );
 }

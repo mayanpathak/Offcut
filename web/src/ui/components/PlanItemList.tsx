@@ -15,6 +15,7 @@ import { messages } from "../../copy/messages";
 import { planFirstLabel } from "../../copy/plan";
 import type { EventKind, PlanItem, Word } from "../../gen/domain";
 import { listedItems, useClipStore } from "../../state/clip-store";
+import { phoneState } from "../../state/phone-store"; // App (P518c, D-1262)
 import { usePlanStore } from "../../state/plan-store";
 import { usePreviewStore } from "../../state/preview-store";
 import { useUiStore } from "../../state/ui-store";
@@ -212,7 +213,9 @@ export function PlanItemList() {
     return (
       <PanelSection title={messages.panel.visuals}>
         <RulesHookRow />
+        {phoneState().phone ? null : <>
         {titleBehind}
+        </>}
         <p className={styles.empty} data-testid="no-events-found">
           {messages.visuals.noEventsFound}
         </p>
@@ -262,7 +265,9 @@ export function PlanItemList() {
           );
         })}
       </ul>
+      {phoneState().phone ? null : <>
       {titleBehind}
+      </>}
       {brollRows}
       <RegeneratePlan />
       <CutsSection />

@@ -1244,3 +1244,16 @@ The founder's yes from B4. "Stop" in the first seconds of an export took 6 to 10
 **A computer:** the same as `main`, but for the filler switch (D-1257). Measured: `phone-off.spec.ts` with V6.11's `main` as its base, a new copy of it built beside this tree: 3 of 3, in 207 seconds.
 
 **Tests.** The type check and the linter. `offcut-wasm-render` and `offcut-scene`: 736 tests, clippy. The page's whole unit suite once, 4 workers: 4,560 of 4,563. Two of the three were the words above, green after the repair. The third, in `phone-copy.test.ts`, waited one second for a copy while four workers shared the computer; alone all 8 of its file are green. **Not run:** the older media suites (V6.11 ran those it touched; M9 runs what is needed before the merge). **Real calls:** none.
+
+## Entry 81 - 2026-12-30 - P518c: V6.11's two features stay off a phone
+
+**The founder's decision for version 1 of the app (D-1262):** a new background and the title behind the head are not offered on a phone, whatever the live site's flags say. A computer keeps both.
+
+- **Two sections are not drawn on a phone:** "Background" in the style tab, and "Title behind you" in the list of visuals, also when that list is empty. In both files only lines were added around what stands there.
+- **Followed through the rest of the page (read):** only these two sections start the cutter or fetch its model. "Background" even begins a still picture as soon as it is opened, which on a phone would have fetched the model unasked. The other places with these flags (export, B-roll, drawn media, the legal pages) load small files and do nothing where no background was ever made. They got no line.
+- **The phone's browser-test build has both flags on from now on,** as the live site will. So its scan for a computer's words now meets V6.11's texts too.
+- **Found, not changed:** the landing page names "new backgrounds" and "the title behind you" once the flags are on, in a phone's ordinary Chrome too. A person who reads that on a phone will not find them there. It is a question for CP B.
+
+**A computer:** nothing. The same test holds that it draws both sections where they were.
+
+**The gate:** no removed line; two files more in `ADDITIVE` (D-1262). **Tests.** The new one was red without the change ("expected true to be false", the section was drawn on a phone). With it the files that draw these two parts and V6.11's own background tests: 9 files, 107 tests; type checks and linter green. `dist-phone` built again, with the merged engine. **Real calls:** none.
