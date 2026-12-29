@@ -196,9 +196,9 @@ test("a file of 90 s or less on the long page opens on /app as a clip", async ({
   await expect(canvas, "the clip was processed").toBeVisible();
 });
 
-test("REJECT_DURATION over 45 minutes, in the long page's words", { tag: NO_GPU }, async ({ page }) => {
+test("REJECT_DURATION over 90 minutes, in the long page's words", { tag: NO_GPU }, async ({ page }) => {
   await openLong(page, {});
-  await dropFile(page, genFixture("rej_too_long_46min.mp4"));
+  await dropFile(page, genFixture("rej_too_long_91min.mp4"));
   await expect(problem(page)).toHaveAttribute("data-code", "REJECT_DURATION", { timeout: 60_000 });
   await expect(problem(page).getByRole("heading")).toHaveText(longPageDuration.title);
   await expect(problem(page)).toContainText(longPageDuration.action);

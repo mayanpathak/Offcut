@@ -32,7 +32,7 @@ Offcut turns a talking-head recording into a finished vertical short. It transcr
 
 ## What it does
 
-1. **Import.** The user drops in a clip (up to 90 s) or a long video (up to 45 min, including 4K and HEVC). Long files are read in place through random access, never copied into memory whole.
+1. **Import.** The user drops in a clip (up to 90 s) or a long video (up to 90 min, including 4K and HEVC). Long files are read in place through random access, never copied into memory whole.
 2. **Transcribe.** Either on the device, with Whisper running in a Web Worker on WebGPU (falling back to WASM), or in the cloud through Groq's `whisper-large-v3-turbo` when the user picks the faster option. Cloud transcription receives audio only, never video.
 3. **Plan.** An LLM reads the transcript text and word timings (never audio or video) and returns an edit plan: which words to emphasise, where numbers, lists and comparisons appear, the hook title, motion, and the post caption. A strict validator is the only way to construct a plan the renderer accepts. If the AI is off, over budget or wrong, a deterministic rule engine produces the same kind of plan.
 4. **Preview and edit.** The user sees the result immediately and changes it by clicking: toggle an event, fix a word, change the caption style or position, adjust framing. There is no timeline.
@@ -91,7 +91,7 @@ The video itself never crosses the network. The server knows about accounts, pla
 - **Private by construction, not by policy.** Decoding, rendering, encoding and muxing all run client-side (WebCodecs + WASM + WebGPU). What does leave the device is narrow: transcript text and timings for the plan, and audio for optional cloud transcription. A server test fails if any route starts accepting media.
 - **AI output is untrusted input.** The LLM's plan is parsed against a schema generated from the same Rust catalog that drives the renderer, then validated. An invalid plan can't reach the screen, and a wrong number is never shown. A per-month spending cap and per-user quota sit on the server, and the rule engine takes over when either is hit, so no export is ever blocked by the AI.
 - **Deterministic, pure core.** Detection, planning and scene building take no clock, randomness, browser or GPU. The same inputs give the same frames, which makes golden-frame testing possible.
-- **Large-file handling in a browser.** A 45-minute 4K source is read through a random-access reader and only the parts that are needed are kept. Long jobs survive tab reloads and can resume.
+- **Large-file handling in a browser.** A 90-minute 4K source is read through a random-access reader and only the parts that are needed are kept. Long jobs survive tab reloads and can resume.
 - **Own MP4 muxer.** No ffmpeg is shipped in the product. A Rust muxer writes fast-start MP4 (H.264 + AAC) directly, which keeps the bundle smaller and avoids ffmpeg's licensing burden.
 - **Server-signed entitlements, verified offline.** The API issues Ed25519-signed tokens, and the render bundle verifies them in WASM before choosing the export profile.
 - **Hardened web surface.** Cross-origin isolation (COOP/COEP), a strict CSP (`default-src 'none'`), HSTS, no referrer, and a permissions policy that denies camera, microphone and location. A CI script checks the live headers after every deploy.
@@ -153,7 +153,7 @@ Offcut is ahead of its public launch and ships in numbered releases, each with i
 - Clip editing end to end: import, on-device or cloud transcription, kinetic captions, rule-based visual events, preview and click-to-edit, 720p/1080p export
 - The AI edit plan, with validation, spend cap and rules fallback
 - Motion with easing curves, the hook-title lockup, and the Enhance panel with voice cleanup
-- Long-video import (up to 45 min, 4K/HEVC, read in place) with cloud transcription
+- Long-video import (up to 90 min, 4K/HEVC, read in place) with cloud transcription
 - Accounts (magic-link sign-in), signed entitlements, usage receipts, account export and deletion, and a privacy-preserving analytics allowlist
 
 **Next:**

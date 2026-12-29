@@ -52,7 +52,7 @@ async fn each_refusal_before_the_provider_costs_nothing() {
     let response = post_shorts(&app, Some(&token), Some(&source), &unknown).await;
     assert_eq!(response.status(), StatusCode::BAD_REQUEST);
     let mut long = request();
-    long.duration = DurMs::new(2_700_001);
+    long.duration = DurMs::new(5_400_001);
     let response = post_shorts(&app, Some(&token), Some(&source), &long).await;
     assert_eq!(response.status(), StatusCode::BAD_REQUEST);
     let mut empty = request();

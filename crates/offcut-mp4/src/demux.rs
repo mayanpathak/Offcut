@@ -289,8 +289,8 @@ impl<R: RandomAccess> Demuxer<R> {
     }
 }
 
-/// The most samples `open_source` expands in one track (V6.1). 45 minutes of
-/// video at 60.5 fps is 163,350 samples and of 96 kHz AAC 253,125; a sample
+/// The most samples `open_source` expands in one track (V6.1). 90 minutes of
+/// video at 60.5 fps is 326,700 samples and of 48 kHz AAC 253,125; a sample
 /// costs about 40 bytes, so a track holds at most about 16 MB.
 pub const MAX_SOURCE_SAMPLES: u32 = 400_000;
 

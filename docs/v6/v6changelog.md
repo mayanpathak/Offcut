@@ -16036,3 +16036,21 @@ No test is changed.
 With both flags off nothing changes: a scene without a title behind gets the same session and source as before, so plan §15.1's lines of Entry 584 stand (read, not measured again).
 
 **Batch: B4.** Prompts: 48 and Setup.
+
+## Entry 587 - 2026-12-30 - V6.11.1 P606: A dropped video may be 1.5 hours long
+
+**The founder's order:** a dropped file may be 1.5 hours, as a pasted link already was (45 minutes since V6.1).
+
+**The change is one number, not a second path.** `MAX_SOURCE_DURATION` 2,700,000 to 5,400,000 ms and `MAX_SOURCE_WINDOWS` 35 to 69, the values the link has had since its release. The page, the worker's routing and the server read them. `route_probe_link` and `LINK_SOURCE_ENABLED` stay; the setting still decides a person's windows of a day and the health answer. No limit of a sample table changes: 90 minutes at 60.5 fps is 326,700 samples of 400,000.
+
+**Words:** the drop box "up to 1.5 hours", the refusal "This video is longer than 1.5 hours", the landing page's line "up to 1.5 hours: a file or a YouTube link", the README. The link box says "1 hour 30 minutes" from the start; before, it said 45 minutes until the server had answered.
+
+**Tests changed because the limit they name changed, none weakened:** `source.rs`, `lib.rs`, `route_probe.rs`, `route_opus.rs`, `route_link.rs`, `link_limits.rs` (unit and server), `shorts_route.rs`, `transcribe_route.rs`, `landing.test.ts`, `import-link.test.ts`, `media.worker.link.test.ts`, `route-long.spec.ts`, `link-source.spec.ts`. A new generated fixture, `rej_too_long_91min.mp4`, is the refused one; the one of 46 minutes is now a long source, and `manifest-long.json` says so.
+
+**Run here:** those files, all green (two server files and `route_probe.rs` were red first, on numbers of the old limit, and were corrected); the page's 170 tests of 13 files; both type checks, ESLint on the changed files, `cargo fmt`, clippy on the three crates, the file tree, the copy codes; on new builds two cases of `route-long.spec.ts` and the two-hour case of `link-source.spec.ts`. The whole suites are CI's.
+
+**Measured on this computer:** a real 1080p H.264 file of 89 min 25 s (1.53 GB), dropped, with a stand-in for transcription and AI: sound read in 49 s, 67 windows, shorts ready after 150 s; the largest browser process about 560 MB in four readings during the transcription (not a peak).
+
+**On the live site, before this change,** a link of 68 minutes in the founder's Chrome: 51 windows transcribed by the real service, five shorts from the AI, all prepared, one exported (1080x1920, 921 frames, 30.7 s). So the server's side of a source over 45 minutes is proven.
+
+**Known, not changed:** the AI's request takes at most 2,000 sentences; the longest talk of the Link release's study had 1,968 in its first 90 minutes, so a very fast talker may pass it; the page then makes the list without the AI, as after any refused request (read, not tried). A 96 kHz AAC track over about 71 minutes passes the sample table's limit. Not tried: 4K or HEVC over 45 minutes; a dropped file over 45 minutes against the live server.

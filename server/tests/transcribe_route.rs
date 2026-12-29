@@ -440,7 +440,7 @@ async fn post_window(
 async fn a_window_of_a_long_source_is_answered_as_a_clip_is() {
     let app = TestApp::spawn().await;
     let token = signed_in(&app, "w1@example.com").await;
-    for window in ["0/34", "33/34", "34/35"] {
+    for window in ["0/34", "33/34", "68/69"] {
         let response = post_window(&app, Some(&token), window, "192.0.2.10").await;
         assert_eq!(response.status(), StatusCode::OK, "{window}");
         let body: TranscribeResponse = response.json().await.unwrap();
@@ -453,7 +453,7 @@ async fn a_window_of_a_long_source_is_answered_as_a_clip_is() {
 async fn a_malformed_window_header_is_400_before_the_bearer_and_the_body() {
     let app = TestApp::spawn().await;
     let token = signed_in(&app, "w2@example.com").await;
-    for bad in ["34/34", "0/36", "a/b", "-1/3", "3", "1/"] {
+    for bad in ["34/34", "0/70", "a/b", "-1/3", "3", "1/"] {
         let response = post_window(&app, Some(&token), bad, "192.0.2.11").await;
         assert_eq!(response.status(), StatusCode::BAD_REQUEST, "{bad}");
         assert_eq!(code(response).await, ApiErrorCode::BadRequest, "{bad}");

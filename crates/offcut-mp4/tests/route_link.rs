@@ -165,14 +165,17 @@ fn broken() -> Vec<Broken> {
 }
 
 #[test]
-fn from_45_to_90_minutes_a_link_is_a_long_source() {
+fn from_45_to_90_minutes_a_link_and_a_dropped_file_are_a_long_source() {
     for duration in [45 * MINUTE + 1, 60 * MINUTE, MAX_LINK_SOURCE_DURATION.get()] {
         for high_res in [false, true] {
             let p = of(duration);
             let info = source_info(&p, &VideoDetail::default()).unwrap();
             assert_eq!(info.duration.get(), duration);
-            assert_eq!(link(&p, flags(true, high_res)), Ok(Route::Long(info)));
-            // The same file dropped: today's refusal.
+            assert_eq!(
+                link(&p, flags(true, high_res)),
+                Ok(Route::Long(info.clone()))
+            );
+            // The same file dropped.
             assert_eq!(
                 route_probe_with(
                     &p,
@@ -182,7 +185,7 @@ fn from_45_to_90_minutes_a_link_is_a_long_source() {
                     flags(true, high_res),
                     AudioAccept::default()
                 ),
-                rejected(RejectReason::Duration)
+                Ok(Route::Long(info))
             );
         }
     }
