@@ -520,6 +520,7 @@ offcut/
 │   │   │   ├── heard.rs               (V6.3) heard_words: the words' edges at the silence profile's quiet stretches; quiet_db, the level every join must be under (P236a, the founder's CP 2b answer)
 │   │   │   ├── fillers.rs                  (App, D-1257) which filler words leave a clip while the switch is on, and the breath that stays
 │   │   │   ├── part_edges.rs          (V6.4) part_span: a sentence range's source span, its edges in the quiet by heard_words over 3 s either side and the whole-source SilenceProfile; the one tight-gap rule (v6.4implementation §9, D-571)
+│   │   │   ├── one_video.rs                (App, P513; docs/app D-1015, D-1017) pick_one_video: the whole recording as one part, or why not
 │   │   └── tests/
 │   │       ├── catalog_snapshot.rs    the prompt and the schema, version-named snapshots
 │   │       ├── catalog_music_snapshot.rs  (V6.7, P347) prompt 4m's five snapshots (system_prompt@v4m, output_schema@v4m, each with -cuts; user_message@v4m, the signals block); prompt 4's are not touched (v6.7 D-749)
@@ -787,7 +788,8 @@ offcut/
 │           ├── asked_api.rs           (V6.9, P433, P436) shorts_request_asked, validate_shorts_asked: the doors of a wish; pick_short: the door of a pick (a short's spec, or the reason by name); each one object in and one out, with the silence profile (v6.9implementation §6.3)
 │           ├── brand_api.rs           (V6.10, P538, P541; v6.10implementation §6.1) the person's brand, read from `set_scene`'s input on its own: `given` (none on Free, none when it cannot be read), `dress` (the theme and the faces), `texts_of` (every text that is drawn: a letter the brand's font lacks keeps Offcut's for the whole short)
 │           ├── sound_api.rs           (V6.7, P332) music_library_ids: the library's ids for the page's manifest to match; later the cue list (P339) and the choice of track (P346) (v6.7implementation D-732)
-│           └── mux_api.rs             Mp4MuxerHandle
+│           ├── mux_api.rs             Mp4MuxerHandle
+│           └── one_video_api.rs            (App, P513; docs/app D-1015) pick_one_video: the door of a recording that stays one video
 ├── server/
 │   ├── Cargo.toml
 │   ├── Dockerfile
@@ -1336,6 +1338,8 @@ offcut/
 │   │   │   ├── start-checkout.ts
 │   │   │   ├── confirm-checkout.ts
 │   │   │   ├── open-billing-portal.ts
+│   │   │   ├── one-video.ts                (App, P513; docs/app D-1016) one video: how long a recording may be, on a phone of 64 and of 32 bits
+│   │   │   ├── one-video.test.ts           (App, P513) the page's limits never above the engine's
 │   │   │   ├── answer-post-export.ts
 │   │   │   ├── submit-notify-me.ts
 │   │   │   ├── clear-local-data.ts
@@ -1405,6 +1409,7 @@ offcut/
 │   │   │   ├── protocol.ts            [ONLY] message types for all the workers (four; with `vision` on, five: DC-25)
 │   │   │   ├── protocol-sound.ts      (V6.7, P332) the sound's worker entries, merged into protocol.ts' interfaces (new entries only; protocol.ts is at its size limit, D-724): musicLibraryIds
 │   │   │   ├── protocol-control.ts    (V6.9, P433, P436, P440) the types of the control's worker entries (Asked, AskedRequest, AskedCheck, LeftOut and the two inputs; PickInput, PickCheck, PickRefused); protocol.ts holds one method line a door and re-exports them (v6.9implementation §6.3); `sentenceRange`: two places in the master's sentences as the range a wish's part is, the one cast to `SentenceIdx` for a wish
+│   │   │   ├── protocol-one-video.ts       (App, P513; docs/app D-1015) what the render worker's pickOneVideo takes
 │   │   │   ├── rpc.ts                 request/response/progress/cancel plumbing (the page side)
 │   │   │   ├── rpc-worker.ts          serveWorker, the worker side of rpc.ts (v4implementation D-150, D-151)
 │   │   │   ├── link.worker.ts         (Link release, docs/link D-797) the download worker: [ONLY] fetch of the helper's file, written in place through a sync access handle

@@ -1174,3 +1174,17 @@ The founder's yes from B4. "Stop" in the first seconds of an export took 6 to 10
 **A computer:** nothing new. No clip and no short passes 90 seconds, so every factor is 1.
 
 **The gate:** eight `ALLOW` rows with D-1017 (seven engine lines, one test line). **Tests.** 6 new; both crates whole, 1,060 tests, and clippy: green. **Real calls:** none.
+
+## Entry 76 - 2026-12-29 - P513: the page can ask for one video
+
+**The engine has a new question it can answer: "this whole recording as one". The answer is a row like any short's, with one part from the first to the last millisecond.**
+
+- **New in the engine:** `pick_one_video` and its door for the page. The silence at the start and at the end stays in the row; today's cuts take it off, and the person can take them back. Its title is its first words. Refused: longer than 5 minutes, nothing said, no length.
+- **New on the page:** one entry in the loader, one in the worker, one line in `protocol.ts` (693 lines), each beside the hand pick's.
+- **Two limits on the page** (as read, D-1016): 5 minutes, and 3 minutes on a phone whose Chrome is a 32-bit program, such as the founder's. A test reads the engine's own file and holds both at or below its limit.
+- **Differences from the plan:** the plan speaks of testing with the kit's transcripts. They stay outside the repository, so the tests use made-up talks; the kit's recording goes through this door in P518's walk.
+- **Nothing calls it yet.** That is P516, after M7.
+
+**A computer:** nothing new to see. The engine file has one more entry, which no screen of a computer asks for.
+
+**The gate:** no removed line. **Tests.** 5 new (three for the pick, one for the door, one for the limits); both crates whole, 522 tests, the page's worker and loader tests, 53, clippy, the type check and the linter: green. The engine was built again, and nine test folders with it. **Real calls:** none.

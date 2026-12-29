@@ -13,6 +13,8 @@ pub mod heard;
 // V6.7 (P332, D-732): the music library as the model and the rules read it.
 pub mod music_library;
 pub mod part_edges;
+// App (docs/app D-1015, P513): a recording that stays one video.
+pub mod one_video;
 #[cfg(feature = "prompt")]
 pub mod prompt;
 // V6.7 (P347, D-749): prompt 4m, prompt 4 with the choice of music.
@@ -52,6 +54,7 @@ pub use config::PlanConfig;
 pub use from_rules::from_rules;
 pub use from_rules::{backfill_rules_cuts, from_rules_cuts};
 pub use music_library::{LibraryTrack, MUSIC_LIBRARY, library};
+pub use one_video::pick_one_video;
 pub use part_edges::{last_part_span, part_span, start_after_first_word};
 pub use shorts::{
     FINISH_MAX, SHORT_TITLE_MAX_CHARS, ShortsConfig, ShortsRejected, validate_shorts,

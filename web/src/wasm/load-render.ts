@@ -79,6 +79,8 @@ import { shorts_from_rules, shorts_request_of, validate_shorts } from "./pkg/ren
 import { shorts_request_asked, validate_shorts_asked } from "./pkg/render/offcut_render";
 // V6.9 (P436, D-931): the door of a pick.
 import { pick_short } from "./pkg/render/offcut_render";
+// App (docs/app D-1015, P513): the door of one video.
+import { pick_one_video } from "./pkg/render/offcut_render";
 import type { WordRange } from "../gen/domain";
 import type { SentenceRange, ShortsWish } from "../gen/domain";
 // V6.7 (P332, D-732): the library's ids, for the page's manifest to match.
@@ -387,6 +389,8 @@ export type RenderApi = {
   validateShortsAsked(input: AskedValidateValue, silence: Float32Array): AskedCheckValue;
   /** V6.9 (D-931, plan §6.2): the short of the picked words, or why there is none. No request leaves the device. */
   pickShort(input: PickValue, silence: Float32Array): PickCheckValue;
+  /** App (D-1015): the whole recording as one part, or why not. `PickCheckValue` is also this answer's shape. */
+  pickOneVideo(input: { transcript: Transcript; duration: DurMs; id: number }): PickCheckValue;
   /** V6.7 (P332, D-732): the ids of the library this code ships, in its order. */
   musicLibraryIds(): string[];
   /** V6.7 (P346, D-746): `offcut_plan::speech_signals` of the words over `durationMs`. */
@@ -474,6 +478,7 @@ const api: RenderApi = {
   shortsRequestAsked: (input, silence) => shorts_request_asked(input, silence) as AskedRequestValue,
   validateShortsAsked: (input, silence) => validate_shorts_asked(input, silence) as AskedCheckValue,
   pickShort: (input, silence) => pick_short(input, silence) as PickCheckValue,
+  pickOneVideo: (input) => pick_one_video(input) as PickCheckValue,
   musicLibraryIds: () => music_library_ids() as string[],
   speechSignals: (words, durationMs, loudnessRangeLu) =>
     speech_signals([...words], durationMs, loudnessRangeLu ?? undefined) as SpeechSignals,
