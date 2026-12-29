@@ -15866,3 +15866,23 @@ Preview, pause and export draw the title behind the person, each picture with it
 **Not run here.** A stitch inside the title in the browser (it is in the unit test; with the real page in P602). What a frame costs (P603).
 
 **Batch: B4.** Decided unattended (reversible): `titleInFront` only for a fault (as-read note under D-1202). Prompts so far: 41 and Setup.
+
+## Entry 580 - 2026-12-29 - V6.11 P600b: The worker: the still for Free, the reason why it is in front
+
+One still picture with the title behind the person, for somebody whose export has it in front; and the reason when it stands in front.
+
+**What changed.**
+
+- `titleStill` (`preview-job.ts`, 360 x 640, on a canvas of its own, as the style cards are drawn): the cutouts are lent (`with-matte.ts` `lent`), and scene, cutouts, canvas and picture are the ones of before after it, also after a throw. Where the title cannot stand behind it answers why.
+- `titleState` came in P600c. `with-matte.ts`: cutouts made anew at the same path are read anew.
+- `protocol.ts` 699 lines, `render.worker.ts` 682; two development hooks.
+
+**Looked at in the product** (a recording of the founder, Best edges). The still has the title behind the hair. **The preview's picture is the same to the pixel before and after it**, at 1.2 s and at 3 s, twice each. The style cards have the title in front with it on. With the pass refused: the title in front, whole, at the next scene; the export says "The title stays in front. Try again."
+
+**The eight states, each made to happen:** in the browser `not_asked` (no short, and no cutouts), `behind`, `refused`, and `too_close` (P600c's fourth recording); in the unit tests also `other_seconds`, `unreadable`, `no_reach` and `other_shot`, the last two on the real scene (P599, P600).
+
+**Found, not fixed.** The style cards draw the opening title without the dark panel that the preview has, when the look holds nothing but the opening: today's rule, seen on the base's code too (read).
+
+**Tests.** `with-matte` 20 (4 new). Not edited and green: `render.worker`, `thumbnail-look`, `pool-vision`.
+
+**Batch: B4.** Prompts so far: 42 and Setup.

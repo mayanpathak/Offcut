@@ -43,7 +43,7 @@ import { frameList, setGlass, startAsCatalog2 } from "../usecases/dev-faults";
 // V6.10 (P539): the brand, before its form.
 import { brand, brandLogo } from "../usecases/dev-faults";
 // V6.11 (P569): the cutout tool, before any screen of the background.
-import { bakeRoom, cutOnce, cutRoom, holdPart, letPart, roomNow, roomShown, setPlan, sweepRoom, titleRoom, titleState } from "../usecases/dev-faults";
+import { bakeRoom, cutOnce, cutRoom, holdPart, letPart, roomNow, roomShown, setPlan, sweepRoom, titleRoom, titleState, titleStill } from "../usecases/dev-faults";
 // V6.6b (P315, D-686): the end hold, before the end card's kind.
 import { holdEnd } from "../usecases/dev-faults";
 // V6.7 (P342, D-726): the open clip's sound, until B4's defaults.
@@ -176,6 +176,8 @@ export type DevHooks = {
   titleRoom: typeof titleRoom;
   /** V6.11 (P600c): where the open short's title stands. */
   titleState: typeof titleState;
+  /** V6.11 (P600b): one still with the title behind, from the record's cutouts. */
+  titleStill: typeof titleStill;
   /** V6.11 (P585): a file of the short held as another tab would. */
   holdPart: typeof holdPart;
   letPart: typeof letPart;
@@ -354,6 +356,7 @@ export function installDevHooks(): void {
     bakeRoom,
     titleRoom,
     titleState,
+    titleStill,
     holdPart,
     letPart,
     roomNow,

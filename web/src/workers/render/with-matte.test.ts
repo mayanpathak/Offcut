@@ -6,8 +6,10 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { EditState, OutMs, TimeMs } from "../../gen/domain";
 import { packPlane, packPlanes } from "../bake/runs";
+import type { WorkerState } from "./export-job";
+import { titleStill } from "./preview-job";
 import type { LoopSession } from "./with-assets";
-import { type BehindSession, type DrawnBehind, drewBehind, forgetCutouts, giveAgain, giveCutouts, matteInExport, matteInPreview, settleBehind, titleInFront, titleStateOf, withoutBehind } from "./with-matte";
+import { type BehindSession, type DrawnBehind, drewBehind, forgetCutouts, giveAgain, giveCutouts, lent, matteInExport, matteInPreview, settleBehind, titleInFront, titleStateOf, withoutBehind } from "./with-matte";
 
 const files = vi.hoisted(() => new Map<string, Uint8Array>());
 vi.mock("../../persistence/opfs", () => ({
@@ -115,6 +117,27 @@ describe("before a scene", () => {
     expect(await giveCutouts(edit(BEHIND))).toEqual(edit(BEHIND));
     expect(await giveCutouts(edit({ ...BEHIND, path: "other" }))).toEqual(edit());
   });
+});
+
+it("cutouts made anew at the same path are read anew", async () => {
+  await giveCutouts(edit(BEHIND));
+  files.set(PATH, new Uint8Array(9));
+  expect(await giveCutouts(edit({ ...BEHIND, spans: [{ part: 0, fromUs: 0, toUs: 5 }] }))).toEqual(edit());
+});
+
+it("lent for one still, the scene's own are there again, also after a throw", async () => {
+  const { session, drawn, drop, set } = stage();
+  await set(edit(BEHIND));
+  files.set("other", packPlanes({ width: W, height: H, files: ["a", "b"], frames: [{ part: 0, timeUs: 0, data: packPlane(new Uint8Array(W * H).fill(9)) }] }));
+  const other = async (): Promise<never> => {
+    await giveCutouts(edit({ ...BEHIND, path: "other" }));
+    drewBehind(session, picture("a", 0), 0 as OutMs, drop);
+    throw new Error("lost");
+  };
+  await expect(lent(other)).rejects.toThrow("lost");
+  drewBehind(session, picture("a", 3), 120 as OutMs, drop);
+  await expect(lent(() => giveCutouts(edit({ ...BEHIND, path: "gone" })))).resolves.toEqual(edit());
+  expect([drawn, titleInFront()]).toEqual([[["a0", 0, 9], ["a3", 120, 3]], {}]);
 });
 
 describe("the seconds that were cut out", () => {
@@ -253,5 +276,62 @@ describe("a pause", () => {
     expect(drewBehind(session, picture("b", 12), 1_100 as OutMs, drop)).toBe(true);
     expect(drewBehind(session, picture("b", 40), 2_300 as OutMs, drop)).toBe(false);
     expect(drawn).toEqual([["b12", 1_100, 7]]);
+  });
+});
+
+// P600b (D-1203): the still for somebody on Free. The worker around it is a stand-in, as `thumbnail-look.test.ts` has it.
+describe("the still with the title behind", () => {
+  function around(o: { throwsAt?: number; state?: string } = {}) {
+    const did: string[] = [];
+    let isBehind = false;
+    const session = {
+      frame_count: () => 90,
+      source_at: (t: number) => ({ at: t }),
+      source_position: (t: number) => ({ path: "a", at: t }),
+      title_behind: () => (isBehind ? (o.state ?? "behind") : "not_asked"),
+      is_behind_at: (t: number) => isBehind && o.state === undefined && t < 1_500,
+      behind_ready: () => true,
+      attach_canvas: (canvas: { name?: string; width: number }) => void did.push(`canvas ${canvas.name ?? String(canvas.width)}`),
+      set_scene: ({ edit: given, profile }: { edit: object; profile: { width: number } }) => {
+        isBehind = "behind" in given;
+        did.push(`scene ${isBehind ? "behind" : "as it was"} ${String(profile.width)}`);
+      },
+      render_behind: () => {
+        if (o.throwsAt !== undefined) {
+          throw new Error("Overlay");
+        }
+        did.push("drawn behind");
+      },
+      render_frame: () => void did.push("drawn"),
+    };
+    const state = { session, downscaled: false, api: { previewProfile: () => ({ width: 540, height: 960 }) }, source: { frameAtBlocking: () => Promise.resolve(picture("a", 25)), whileSessionHeld: <T>(f: () => T) => Promise.resolve(f()) } };
+    const w = { opened: () => state, open: () => state, scene: () => ({ edit: edit() }), previewCanvas: () => ({ name: "the player's" }), dropBehind: () => expect.fail("the scene of the page was changed") } as unknown as WorkerState;
+    return { did, w };
+  }
+  const BACK = ["scene as it was 540", "canvas the player's", "drawn"];
+  const still = (w: WorkerState, behind = BEHIND) => titleStill({ at: 1_000 as OutMs, behind }, w);
+  beforeEach(() => {
+    vi.stubGlobal("OffscreenCanvas", class {
+      constructor(readonly width: number) {}
+      transferToImageBitmap = () => "a still";
+    });
+  });
+
+  it("is drawn on a canvas of its own, and everything is as it was after it", async () => {
+    const { did, w } = around();
+    expect(await still(w)).toBe("a still");
+    expect(did).toEqual(["scene behind 360", "canvas 360", "drawn behind", ...BACK]);
+  });
+
+  it("where it cannot stand behind, why; everything is as it was", async () => {
+    const close = around({ state: "too_close" });
+    expect(await still(close.w)).toBe("too_close");
+    expect(close.did.slice(-3)).toEqual(BACK);
+    const gone = around();
+    expect(await still(gone.w, { ...BEHIND, path: "gone" })).toBe("unreadable");
+    expect(gone.did.slice(-3)).toEqual(BACK);
+    const refused = around({ throwsAt: 0 });
+    expect(await still(refused.w)).toBe("refused");
+    expect(refused.did.slice(-3)).toEqual(BACK);
   });
 });

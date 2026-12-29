@@ -50,7 +50,7 @@ import type { StyleId } from "../gen/domain";
 // V6.6b (QT30): the codec an unconvertible file is named by.
 import type { VideoCodec } from "../gen/domain";
 import type { Baked, Owed } from "./render/baked";
-import type { TitleState } from "./render/with-matte";
+import type { DrawnBehind, TitleState } from "./render/with-matte";
 
 export type { FailureStage } from "../gen/domain";
 export type { Asked, AskedCheck, AskedRequest, AskedRequestInput, AskedValidateInput, LeftOut } from "./protocol-control";
@@ -416,6 +416,8 @@ export interface RenderWorkerApi {
   hitTest(p: { at: OutMs; x: number; y: number }): Promise<Hit>;
   /** V6.11 (P600c, §6.8): asked after a scene: whether its title stands behind the person, or why not; "not_asked" without a short. `devRefuse`: a development build only. */
   titleState(p: { devRefuse?: boolean }): Promise<TitleState>;
+  /** V6.11 (P600b): one still, 360 x 640, with the title behind the person of `behind`, or why it cannot stand there. Paused; the preview is as it was after it. */
+  titleStill(p: { at: OutMs; behind: DrawnBehind }): Promise<ImageBitmap | Exclude<TitleState, "behind">>;
   /**
    * Three frames of `at` in Clean, Bold and Mono with the current edits, at
    * `width` x `height`; transferred (D-186). While paused only; the preview

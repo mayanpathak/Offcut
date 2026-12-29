@@ -35,7 +35,8 @@ const NEAR_US = 50_000;
 const EDGE_US = 2_000;
 
 type Held = {
-  path: string;
+  /** What the page named, whole: cutouts made anew for a new background lie at the same path. */
+  name: string;
   w: number;
   h: number;
   /** Of each file, its cutouts by time. */
@@ -63,7 +64,7 @@ export const withoutBehind = (edit: EditState): EditState => {
 };
 
 /** The file's cutouts, still packed, their levels as bytes; `undefined` for a file that is none. */
-async function read(path: string): Promise<Held | undefined> {
+async function read(path: string, name: string): Promise<Held | undefined> {
   const planes = unpackPlanes(new Uint8Array(await (await getFile(path)).arrayBuffer()));
   if (planes === null || planes.frames.length === 0) {
     return undefined;
@@ -78,20 +79,21 @@ async function read(path: string): Promise<Held | undefined> {
     byFile.get(files[frame.part] ?? "")?.push({ ...frame, data: bytes });
   }
   byFile.forEach((frames) => frames.sort((a, b) => a.timeUs - b.timeUs));
-  return { path, w, h, byFile, files, cutout: new Uint8Array(w * h), shown: undefined };
+  return { name, w, h, byFile, files, cutout: new Uint8Array(w * h), shown: undefined };
 }
 
 /** Before a `set_scene`: the cutouts that the edit names, read. Answers the edit, without them when they cannot be. The same object when it names none. */
-export async function giveCutouts(edit: EditState): Promise<EditState> {
-  const { behind } = edit as WithBehind;
+export async function giveCutouts(edit: EditState & { behind?: DrawnBehind }): Promise<EditState> {
+  const { behind } = edit;
   asked = behind;
   fell = undefined;
   if (behind === undefined) {
     held = undefined;
     return edit;
   }
-  if (held?.path !== behind.path) {
-    held = await read(behind.path).catch(() => undefined);
+  const name = JSON.stringify(behind);
+  if (held?.name !== name) {
+    held = await read(behind.path, name).catch(() => undefined);
   }
   if (held === undefined) {
     fell = "unreadable";
@@ -102,7 +104,17 @@ export async function giveCutouts(edit: EditState): Promise<EditState> {
 
 /** For an export: a file that could not be read for the preview is tried once more. */
 export async function giveAgain(edit: EditState): Promise<EditState> {
-  return fell === "unreadable" && asked !== undefined ? giveCutouts({ ...edit, behind: asked } as WithBehind) : edit;
+  return fell === "unreadable" && asked !== undefined ? giveCutouts({ ...edit, behind: asked }) : edit;
+}
+
+/** `work` with other cutouts in the place of the scene's, which are there again after it, also after a throw. */
+export async function lent<T>(work: () => Promise<T>): Promise<T> {
+  const before = [held, asked, fell] as const;
+  try {
+    return await work();
+  } finally {
+    [held, asked, fell] = before;
+  }
 }
 
 /** With the session: everything that was read. */

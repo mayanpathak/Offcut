@@ -670,8 +670,9 @@ async function titleAsk(clipId: ClipId, over: "own" | "background"): Promise<Tit
     : titleSeconds({ timeMap, shownMs: TITLE_MS, marginMs: MARGIN_MS[over], media: record.short ?? wholePart(record.clipInfo, opfs.paths.clipSource(clipId)) });
 }
 
-/** V6.11 (P600c): where the open short's title stands. `devRefuse`: from the next scene on the device refuses the pass. */
+/** V6.11 (P600c): where the open short's title stands. `devRefuse`: from the next scene on the device refuses the pass. And the still for Free (P600b). */
 export const titleState = (devRefuse = false): Promise<unknown> => pool.render.titleState({ devRefuse });
+export const titleStill = async (clipId: ClipId, at: number): Promise<unknown> => pool.render.titleStill({ at: at as Parameters<typeof pool.render.titleStill>[0]["at"], behind: (await roomFiles.readRoom(clipId))?.titles?.own ?? { path: "", spans: [], grid: { w: 0, h: 0, at: [] } } });
 /** V6.11 (P597): the title's cutouts on the own room, beside the paused preview, and their record. */
 export async function titleRoom({ clipId, cutter, fake }: { clipId: ClipId; cutter: Cutter; fake?: boolean }): Promise<RoomRun> {
   const [parts, ask] = [await bakeParts(clipId), await titleAsk(clipId, "own")];

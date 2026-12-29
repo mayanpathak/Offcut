@@ -79,7 +79,7 @@ import { type Baked, bakedKeys, drawnIn, type Owed } from "./render/baked";
 // V6.10 (P542, D-1117): the person's logo, handed to the session before its scene.
 import { forgetLogo, giveLogo } from "./render/brand-logo";
 // V6.11 (P600c, D-1202): the opening title behind the person.
-import { fallsInPreview } from "./render/preview-job";
+import { fallsInPreview, titleStill } from "./render/preview-job";
 import { forgetCutouts, giveCutouts, refuseBehind, settleBehind, titleStateOf, withoutBehind } from "./render/with-matte";
 // V6.8 (P391, D-838): the frames of the B-roll on screen, and the count of the calls that run.
 import { AssetFeed, countCalls, describeStored, LAYERS_ON, slowFiles } from "./render/asset-feed";
@@ -656,6 +656,7 @@ const handlers: Handlers<RenderWorkerApi> = {
     }
     return Promise.resolve(open === undefined ? "not_asked" : titleStateOf(open.session));
   },
+  titleStill: (p: Parameters<typeof titleStill>[0]) => titleStill(p, worker),
   // V6.8 (P393, plan §6.3): the B-rolls of the open short, for the page.
   brollRoom: (p: Parameters<typeof brollRoom>[0]) => brollRoom(p, worker),
   brollReport: () => brollReport(worker),
