@@ -1129,3 +1129,18 @@ The founder's yes from B4. "Stop" in the first seconds of an export took 6 to 10
 - **Still owed for M6:** the typed wish by touch. It needs a new long video on the phone, which would very probably replace the founder's seven shorts, so it waits for their word.
 
 **Tests.** None new; no code changed. **Real calls:** no AI and no captions; stock searches only, which are free.
+
+## Entry 73 - 2026-12-29 - P510e: two old browser tests follow the filler switch
+
+**P510c turned "Remove filler words" on for every new video, as the founder asked. Two older browser tests still expected it off. They were not run then, and CI does not run them, so nobody saw them fail.**
+
+- **Seen red first,** on a fresh flags build, and for that reason alone: `cuts-list.spec.ts` read the switch as on where it expected off; `cuts_applied.spec.ts`, "prompt v3", found the words cut already there.
+- **Repaired, not weakened** (D-1258). The first expects the switch on, and off after a click. The second now shows more than before: the words cut is there without a click, gone when the switch goes off, back when it is on again. The rest of both files is as it was.
+- **The filler code itself needed nothing.**
+- **The phone's spec, whole, for the first time since P510c:** 17 of 17, 13.6 minutes, on the build that has the change.
+- **A tool:** the kit's `b9-suites.sh` runs an older suite only on servers it started itself. The other worktree uses the same ports, and Playwright would silently have tested its build.
+- **The real phone was not on the cable** when the night began, so the typed wish by touch (M6's last open line) is still owed.
+
+**A computer:** sees nothing new; only tests changed.
+
+**The gate:** eight `ALLOW` rows and the two files in `ADDITIVE`, all with D-1258. **Tests.** The two repaired tests green, 2 of 2. **Real calls:** none.

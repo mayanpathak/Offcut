@@ -51,6 +51,15 @@ ALLOW=(
   'web/src/usecases/edit-cuts.ts|^    return Promise\.resolve\(\);$'  # D-1257
   'web/src/usecases/edit-cuts.ts|^  return update\(\(edit\) => withFillers\(edit, on\), "scene", null\);$'  # D-1257
   'web/src/ui/pages/SettingsPage.tsx|^          void Promise\.all\(\[resetEnhance\(\), resetLook\(\), resetSound\(\)\]\)\.then\(\(\) => \{$'  # D-1257
+  # P510e: two old tests of the filler switch, which D-1257 turned on for a new clip
+  'web/tests-e2e/cuts-list.spec.ts|^// drops\), undone by Undo; the filler switch is off and turns on\. Axe finds$'  # D-1258
+  'web/tests-e2e/cuts-list.spec.ts|^  // The filler switch: off by default, on when pressed\.$'  # D-1258
+  'web/tests-e2e/cuts-list.spec.ts|^  await expect\(fillers\)\.toHaveAttribute\("aria-checked", "false"\);$'  # D-1258
+  'web/tests-e2e/cuts-list.spec.ts|^  await fillers\.click\(\);$'  # D-1258
+  'web/tests-e2e/cuts_applied.spec.ts|^  // A `Words` cut applies only with the filler switch on \(§8, off by default\)\.$'  # D-1258
+  'web/tests-e2e/cuts_applied.spec.ts|^  expect\(\(await appliedOf\(page\)\)\.map\(\(c\) => c\.kind\)\)\.not\.toContain\("words"\);$'  # D-1258
+  'web/tests-e2e/cuts_applied.spec.ts|^  await page\.getByRole\("switch", \{ name: messages\.cuts\.fillers \}\)\.click\(\);$'  # D-1258
+  'web/tests-e2e/cuts_applied.spec.ts|^  await expect\.poll\(async \(\) => \(await appliedOf\(page\)\)\.map\(\(c\) => c\.kind\), \{ timeout: 30_000 \}\)\.toContain\("words"\);$'  # D-1258
   # P457: the one literal that lists every flag gains the new one (plan 15.2, table B)
   'web/src/config/features.test.ts|^    expect\(DEFAULTS\)\.toEqual\(\{ cloud_transcribe: true, .* stock_broll: false, shorts_control: false, brand_kit: false \}\);$'  # D-986
 )
@@ -154,6 +163,8 @@ ADDITIVE=(
   # Filler words out by default, on every device (the founder, 2026-12-28; D-1257)
   crates/offcut-wasm-render/src/cuts_api.rs web/src/usecases/edit-cuts.ts web/src/usecases/start-short.ts
   web/src/persistence/prefs-repo.ts web/src/persistence/schema.ts
+  # The two old tests that expected the filler switch off (D-1258)
+  web/tests-e2e/cuts-list.spec.ts web/tests-e2e/cuts_applied.spec.ts
 )
 is_additive() {
   local file

@@ -1,7 +1,7 @@
 // V6.3 (P237, §1.3 item 4): the Cuts tab on the flags build (`cuts` on).
 // The pause fixture opens cut; its tab lists each cut with "Keep this" and
 // the total; keeping one is a review change (the row says Kept, the total
-// drops), undone by Undo; the filler switch is off and turns on. Axe finds
+// drops), undone by Undo; the filler switch is on (App D-1257) and turns off. Axe finds
 // nothing serious on the review page with the tab open, light and dark.
 // Project `media-flags`, on a development machine (no @no-gpu case).
 
@@ -42,11 +42,11 @@ test("the Cuts tab: each cut, the total, Keep this and Undo, the filler switch; 
   await page.getByRole("button", { name: messages.editor.undo, exact: true }).click();
   await expect(first).toHaveAttribute("data-cut", "true");
 
-  // The filler switch: off by default, on when pressed.
+  // The filler switch: on by default (App D-1257), off when pressed.
   const fillers = page.getByRole("switch", { name: messages.cuts.fillers });
-  await expect(fillers).toHaveAttribute("aria-checked", "false");
-  await fillers.click();
   await expect(fillers).toHaveAttribute("aria-checked", "true");
+  await fillers.click();
+  await expect(fillers).toHaveAttribute("aria-checked", "false");
 });
 
 // V6.3 (P237a, the founder's CP 3 answer): on a phone the five tabs show

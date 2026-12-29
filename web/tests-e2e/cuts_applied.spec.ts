@@ -123,11 +123,17 @@ test("prompt v3: a request that asks for cuts gets the model's Words cut, applie
   const result = api.eventsOf("plan_result").at(-1) as { props: { outcome: string; dropped_by_reason: Record<string, number> } } | undefined;
   expect(result?.props.outcome, JSON.stringify(result)).toBe("ok");
   expect(result?.props.dropped_by_reason, JSON.stringify(result)).toEqual({});
-  // A `Words` cut applies only with the filler switch on (§8, off by default).
-  expect((await appliedOf(page)).map((c) => c.kind)).not.toContain("words");
+  // A `Words` cut applies only with the filler switch on (§8), which a new clip starts with (App D-1257):
+  // it is there without a click, leaves when the switch goes off, and is back when it is on again.
+  const kinds = async () => (await appliedOf(page)).map((c) => c.kind);
+  await expect.poll(kinds, { timeout: 30_000 }).toContain("words");
   await openTab(page, messages.cuts.title);
-  await page.getByRole("switch", { name: messages.cuts.fillers }).click();
-  await expect.poll(async () => (await appliedOf(page)).map((c) => c.kind), { timeout: 30_000 }).toContain("words");
+  const fillers = page.getByRole("switch", { name: messages.cuts.fillers });
+  await expect(fillers).toHaveAttribute("aria-checked", "true");
+  await fillers.click();
+  await expect.poll(kinds, { timeout: 30_000 }).not.toContain("words");
+  await fillers.click();
+  await expect.poll(kinds, { timeout: 30_000 }).toContain("words");
   const applied = await appliedOf(page);
   const words = applied.find((c) => c.kind === "words");
   expect(words, `the false start is cut: ${JSON.stringify(applied)}`).toBeDefined();
