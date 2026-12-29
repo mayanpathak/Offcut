@@ -20,7 +20,7 @@ export function PhoneTell({ open, title, body, close, onClose }: { open: boolean
   );
 }
 
-export type Question = "startOver" | "leaveList" | "stopExport" | "stopKept" | "newPlan" | "lastExport";
+export type Question = "startOver" | "leaveList" | "stopExport" | "stopKept" | "newPlan" | "exportVideo" | "lastExport";
 
 /** `says`: its own title and body, where they count something. */
 export function PhoneAsk({ question, says, open, onYes, onNo }: { question: Question; says?: { title: string; body: string }; open: boolean; onYes: () => void; onNo: () => void }) {

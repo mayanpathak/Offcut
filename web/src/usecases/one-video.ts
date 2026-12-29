@@ -51,6 +51,14 @@ export async function roomForOneVideo(durationMs: number): Promise<boolean> {
   return free === null || free >= (pendingBytes() ?? 0) + Math.ceil(durationMs / 1000) * BYTES_A_SECOND + SPARE_BYTES;
 }
 
+/** An export's time for a second of video, measured on the founder's phone with shorts (B8, B9): 1.7. A quicker phone needs less. */
+const EXPORT_RATE = 1.7;
+
+/** About how many minutes the export of a video this long takes: rounded up, never a promise (D-1026). */
+export function exportMinutes(lengthMs: number): number {
+  return Math.max(1, Math.ceil((lengthMs * EXPORT_RATE) / 60_000));
+}
+
 // --- The choice --------------------------------------------------------------
 
 export { ONE_VIDEO_KEY };

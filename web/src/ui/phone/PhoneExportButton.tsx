@@ -10,10 +10,12 @@ import { LIMITS } from "../../gen/domain";
 import { upright720Only } from "../../platform/phone";
 import { useAuthStore } from "../../state/auth-store";
 import { type BlockerCode, disablesExport, effectiveNow, forExport } from "../../state/blockers";
-import { useClipStore } from "../../state/clip-store";
+import { programLength, useClipStore } from "../../state/clip-store";
 import { useEntitlementStore } from "../../state/entitlement-store";
 import { useExportStore } from "../../state/export-store";
 import { useReadyStore } from "../../state/phone-ready-store";
+import { useShortsStore } from "../../state/shorts-store";
+import { exportMinutes, oneVideoOpen } from "../../usecases/one-video";
 import { editNow } from "../../usecases/phone-deliver";
 import { closeGate, confirmLastExport, downloadAgain, startExport } from "../../usecases/start-export";
 import { exportRunning } from "../components/ExportProgress";
@@ -39,6 +41,13 @@ export function useExportsLeft(): string | undefined {
     : undefined;
 }
 
+/** One video's export takes minutes (D-1026): the sentence that says how many. `undefined` for a short. */
+function useTakes(): string | undefined {
+  const one = useShortsStore(oneVideoOpen);
+  const lengthMs = useClipStore((s) => (s.cuts === undefined || s.timeMap === undefined ? s.clipInfo?.duration : programLength(s.timeMap)));
+  return one && lengthMs !== undefined ? phoneWords.oneVideo.takes(exportMinutes(lengthMs)) : undefined;
+}
+
 export function PhoneExportButton() {
   const clipId = useClipStore((s) => s.clipId);
   const running = useExportStore((s) => exportRunning(s.status));
@@ -60,14 +69,28 @@ export function PhoneExportButton() {
   useEffect(() => {
     if (gate === "sign_in" && signedIn) closeGate();
   }, [gate, signedIn]);
+  const takes = useTakes();
+  const [asking, setAsking] = useState(false);
+  const last = phoneWords.ask.lastExport;
+  const tapped = (): void => {
+    if (clipId === undefined) return;
+    // The month's last free export asks a question of its own, which says the time too; a file that is at hand takes none.
+    const now = effectiveNow();
+    const { ready, kept } = useReadyStore.getState();
+    const isLast = now?.plan === "free" && now.freeExportsRemaining === 1;
+    const isAtHand = ready === null && kept !== null && kept === editNow() && useExportStore.getState().status === "done";
+    if (takes === undefined || isLast || isAtHand) begin(() => startExport(clipId));
+    else setAsking(true);
+  };
   return (
     <>
       {FEATURES.finished_look === true && !upright720Only() ? <FasterExport clipId={clipId} disabled={held.disabled || running || asked} /> : null}
-      <Button variant="primary" size="sm" {...held} busy={running || asked} onClick={() => { if (clipId !== undefined) begin(() => startExport(clipId)); }} data-testid="export">
+      <Button variant="primary" size="sm" {...held} busy={running || asked} onClick={tapped} data-testid="export">
         {messages.export.button}
       </Button>
       <PhoneSignIn open={gate === "sign_in" && !signedIn} onClose={closeGate} />
-      <PhoneAsk question="lastExport" open={gate === "confirm_last" && clipId !== undefined} onNo={closeGate} onYes={() => { if (clipId !== undefined) begin(() => confirmLastExport(clipId)); }} />
+      <PhoneAsk question="exportVideo" {...(takes !== undefined && { says: { title: phoneWords.ask.exportVideo.title, body: takes } })} open={asking} onNo={() => { setAsking(false); }} onYes={() => { setAsking(false); if (clipId !== undefined) begin(() => startExport(clipId)); }} />
+      <PhoneAsk question="lastExport" {...(takes !== undefined && { says: { title: last.title, body: `${last.body} ${takes}` } })} open={gate === "confirm_last" && clipId !== undefined} onNo={closeGate} onYes={() => { if (clipId !== undefined) begin(() => confirmLastExport(clipId)); }} />
       <PhoneTell open={gate === "upgrade"} {...usedUp} close={phoneWords.usedUp.close} onClose={closeGate} />
     </>
   );
@@ -88,6 +111,7 @@ export function KeptShort() {
   const done = useExportStore((s) => s.status === "done");
   const waits = useReadyStore((s) => s.ready === null);
   const kept = useReadyStore((s) => s.kept);
+  const one = useShortsStore(oneVideoOpen);
   useClipStore((s) => s.edit);
   useClipStore((s) => s.plan);
   if (!done || !waits || kept === null || kept !== editNow()) {
@@ -95,7 +119,7 @@ export function KeptShort() {
   }
   return (
     <button type="button" className={styles.kept} onClick={() => { void downloadAgain(); }} data-testid="export-kept">
-      <span><b>{phoneWords.exporting.ready}</b><span>{phoneWords.exporting.again}</span></span>
+      <span><b>{one ? phoneWords.oneVideo.ready : phoneWords.exporting.ready}</b><span>{phoneWords.exporting.again}</span></span>
       <ChevronIcon />
     </button>
   );

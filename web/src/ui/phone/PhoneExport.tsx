@@ -23,6 +23,7 @@ import type { ExportStatus } from "../../state/machines/export-machine";
 import { useShortsStore } from "../../state/shorts-store";
 import { cancelJob, failureShown } from "../../usecases/cancel-job";
 import { letGoReady, readyFile, readyScreen, saveToPhone } from "../../usecases/phone-deliver";
+import { oneVideoOpen } from "../../usecases/one-video";
 import { dismissExport, startExport } from "../../usecases/start-export";
 import { summaryRows } from "../components/ChangeSummary";
 import { exportRunning } from "../components/ExportProgress";
@@ -144,6 +145,7 @@ export function Working({ onCancel, stopping, title, again }: { onCancel: () => 
   // Between two kept shorts the last one's numbers still stand in the store.
   const percent = exportRunning(status) ? far : 0;
   const left = useTimeLeft(percent, status === "rendering");
+  const one = useShortsStore(oneVideoOpen);
   const bar = useRef<HTMLElement>(null);
   // Through a custom property: the page's rules allow no style attribute.
   useEffect(() => { bar.current?.style.setProperty("--far", String(percent / PERCENT)); }, [percent]);
@@ -151,10 +153,10 @@ export function Working({ onCancel, stopping, title, again }: { onCancel: () => 
   const stage = stopping ? words.stopping : status === "muxing" || status === "saving" ? words.finishing : music ? soundCopy.export.gettingMusic : begun ? words.making : words.preparing;
   return (
     <>
-      <h1 className={styles.title}>{title ?? words.title}</h1>
+      <h1 className={styles.title}>{title ?? (one ? phoneWords.oneVideo.exporting : words.title)}</h1>
       <div className={styles.how}>
         <p className={styles.howLine}><span data-testid="export-stage">{stage}</span><span className={styles.number}>{begun ? messages.export.percent(percent) : ""}</span></p>
-        <div className={styles.track} data-waits={begun ? undefined : ""} role="progressbar" aria-label={words.title} aria-valuetext={stage} aria-valuemin={0} aria-valuemax={PERCENT} aria-valuenow={percent} data-testid="export-progress"><i ref={bar} /></div>
+        <div className={styles.track} data-waits={begun ? undefined : ""} role="progressbar" aria-label={one ? phoneWords.oneVideo.exporting : words.title} aria-valuetext={stage} aria-valuemin={0} aria-valuemax={PERCENT} aria-valuenow={percent} data-testid="export-progress"><i ref={bar} /></div>
         <p className={styles.small}><span className={styles.number}>{left === null ? "" : messages.export.timeLeft(left)}</span>{upright720Only() ? <span>{words.size720}</span> : null}</p>
       </div>
       <p className={styles.keep} data-foot="">{phoneWords.work.keepOpen}</p>
@@ -192,6 +194,7 @@ function Ready({ short }: { short: ReadyShort }) {
     return () => { window.clearTimeout(timer); };
   }, [saved, again]);
   const done = saved && !again;
+  const one = useShortsStore(oneVideoOpen);
   const [canShare] = useState(() => { const file = readyFile(); return file !== undefined && canShareFile(file); });
   const shares = canShare && !refused;
   const rows = summary === undefined ? [] : summaryRows(summary, parts);
@@ -208,14 +211,14 @@ function Ready({ short }: { short: ReadyShort }) {
     });
   };
   const facts = [
-    ...(lengthMs === undefined ? [] : [phoneWords.home.seconds(Math.max(1, Math.round(lengthMs / MS_PER_SECOND)))]),
+    ...(lengthMs === undefined ? [] : [one ? messages.preview.clock(lengthMs) : phoneWords.home.seconds(Math.max(1, Math.round(lengthMs / MS_PER_SECOND)))]),
     words.megabytes(Math.max(1, Math.round(short.bytes / BYTES_PER_MB))),
   ];
   return (
     <>
-      <h1 className={styles.moment} data-testid="export-ready">{words.ready}</h1>
+      <h1 className={styles.moment} data-testid="export-ready">{one ? phoneWords.oneVideo.ready : words.ready}</h1>
       <p className={styles.facts}>{facts.join(" · ")}</p>
-      {shares ? null : <p className={styles.large} data-testid="export-too-large">{words.tooLarge}</p>}
+      {shares ? null : <p className={styles.large} data-testid="export-too-large">{one ? phoneWords.oneVideo.tooLarge : words.tooLarge}</p>}
       <div className={styles.actions} data-foot="">
         {shares ? <Button variant="primary" onClick={share} data-testid="export-share">{words.share}</Button> : null}
         <Button variant={shares ? "secondary" : "primary"} disabled={done} {...(done && { icon: <CheckIcon /> })} onClick={() => { saveToPhone(); setSaved(true); setAgain(false); }} data-testid="export-save">{done ? words.saved : saved ? words.saveAgain : words.save}</Button>

@@ -1689,6 +1689,7 @@ offcut/
 │   │       │   ├── phone-long.test.ts          (App, P503) each screen by its state, the way Home, the phone kept awake
 │   │       │   ├── phone-no-background.test.ts  (App, P518c) V6.11's two sections: neither on a phone, both on a computer
 │   │       │   ├── phone-one-video.test.ts     (App, P518) the choice, no list, opened once, the failed card
+│   │       │   ├── phone-one-export.test.ts    (App, P523) one video's export: the time before it starts, its words, too large to share, started again
 │   │       │   ├── IntakeSheets.tsx        (App, P471) why a video was not taken
 │   │       │   ├── PhoneSignIn.tsx         (App, P472; §8.2) signing in, over Home with the video's picture
 │   │       │   ├── PhoneWork.tsx           (App, P473; §8.3) a clip on its way: its picture, the true steps, Cancel; cancelled, refused, failed

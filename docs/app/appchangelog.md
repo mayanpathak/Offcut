@@ -1283,3 +1283,17 @@ The founder's yes from B4. "Stop" in the first seconds of an export took 6 to 10
 **A computer:** nothing. A clip of 90 seconds sends today's one request; the test compares it byte for byte.
 
 **The gate:** no removed line. **Tests.** 16 new, and the 18 test files that ask through these files, 274 tests in all: green; type checks and linter green. **Not run yet:** the server's own answer to a real section. **Real calls:** none.
+
+## Entry 84 - 2026-12-30 - P523: the export of one video
+
+**The real phone was not on the cable, so P521 (how long a video it holds) and P522 (how the editor feels at that length) are owed.** The limits stay as they are: 5 minutes, and 3 where Chrome is a 32-bit program. What follows does not rest on them.
+
+- **How long it takes is said before it starts:** Export on one video asks "Export your video?" with "This takes about 5 minutes. Keep Offcut open." The number is the length after the cuts times 1.7, rounded up. 1.7 was measured on the founder's phone with shorts (B8, B9), not with a video of this length: P521 corrects it.
+- **Never two questions in a row:** the month's last free export has a question of its own; it says the time as well, and ours is left out. A finished file that is still at hand asks nothing.
+- **Its screens speak of a video:** "Exporting your video", "Your video is ready", its length as "2:50", and "This video is too large to share from here. Save it, then share it from your gallery."
+- **What decides "too large" (read):** Chrome's own limit of 50 MB for one share, and Chrome's answer for this very file (`canShareFile`). One video will nearly always be above it, so Save has the main place there.
+- **Room and failure were there already (read):** `start-export.ts` counts what the export needs by its length and says "There is not enough room on this phone for this video" before it starts; a failed one says "The export stopped. Start it again." A test now holds the second for one video.
+
+**A computer:** nothing; only the phone's own files changed. `start-export.ts` has its 700 lines, untouched.
+
+**The gate:** no removed line. **Tests.** 6 new; the export's, the five starts', the copy's and one video's: 142 in all, green; type checks and linter green. **Words for CP B (★):** the question, "This takes about 5 minutes. Keep Offcut open.", "Exporting your video", the too-large sentence. **Real calls:** none.

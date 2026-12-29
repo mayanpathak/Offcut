@@ -194,6 +194,10 @@ export const phoneWords = {
     ready: "Your video is ready",
     failed: "Offcut could not finish this video.",
     chooseAgain: "Choose the video again",
+    /** P523: its export, where a short's screens say "short". */
+    exporting: "Exporting your video",
+    tooLarge: "This video is too large to share from here. Save it, then share it from your gallery.",
+    takes: (minutes: number): string => `This takes about ${String(minutes)} ${minutes === 1 ? "minute" : "minutes"}. Keep Offcut open.`,
   },
   /** §12.3c. */
   ask: {
@@ -228,6 +232,13 @@ export const phoneWords = {
       body: "The AI's choices are replaced. Your caption edits stay.",
       yes: "Make a new plan",
       no: "Cancel",
+    },
+    /** P523: one video takes minutes, and that is said before it starts. */
+    exportVideo: {
+      title: "Export your video?",
+      body: "Keep Offcut open.",
+      yes: "Export it",
+      no: "Not now",
     },
     lastExport: {
       title: "This is your last free export this month",
