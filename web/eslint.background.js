@@ -86,7 +86,7 @@ export function backgroundPolicies(to, fromFile) {
     { from: fromFile("usecases", "opened-as.ts"), allow: { to: to("usecases", "drawn-media.ts") } },
     { from: fromFile("usecases", "drawn-media.ts"), allow: { to: to("usecases", "opened-as.ts"), dependency: { kind: "type" } } },
     { from: fromFile("usecases", "opened-as.ts", "opened-as.test.ts"), allow: { to: to("workers", "render/baked.ts"), dependency: { kind: "type" } } },
-    { from: fromFile("usecases", "drawn-media.ts"), allow: { to: to("workers", "render/baked.ts"), dependency: { specifiers: ["wholePart"] } } },
+    { from: fromFile("usecases", "drawn-media.ts"), allow: [{ to: to("workers", "render/baked.ts"), dependency: { specifiers: ["wholePart"] } }, { to: to("workers", "bake/bake-protocol.ts"), dependency: { kind: "type" } }] },
     // P578b (D-1177): an export that shows the own room says so; the words are fetched when they are said.
     { from: fromFile("usecases", "export-brolls.ts", "export-brolls.test.ts"), allow: { to: to("copy", "background.ts") } },
   ];

@@ -78,6 +78,9 @@ import { readTop } from "./render/text-top";
 import { type Baked, bakedKeys, drawnIn, type Owed } from "./render/baked";
 // V6.10 (P542, D-1117): the person's logo, handed to the session before its scene.
 import { forgetLogo, giveLogo } from "./render/brand-logo";
+// V6.11 (P600c, D-1202): the opening title behind the person.
+import { fallsInPreview } from "./render/preview-job";
+import { forgetCutouts, giveCutouts, refuseBehind, settleBehind, titleStateOf, withoutBehind } from "./render/with-matte";
 // V6.8 (P391, D-838): the frames of the B-roll on screen, and the count of the calls that run.
 import { AssetFeed, countCalls, describeStored, LAYERS_ON, slowFiles } from "./render/asset-feed";
 import { toAppFailure } from "./rpc";
@@ -367,7 +370,7 @@ async function setScene(p: {
     // carries it, so the export's scene and every scene set again from it are cut as this one.
     const textTop = LOOK_ON && openClip !== undefined && !baked ? await readTop(openClip) : undefined;
     const text = textTop === undefined ? {} : { textTop };
-    const kept = atCatalog({ transcript: p.transcript, plan: p.plan, edit: drawnIn(state, p.edit), timeMap: p.timeMap, ...applied, ...framed, ...text });
+    const kept = atCatalog({ transcript: p.transcript, plan: p.plan, edit: await giveCutouts(drawnIn(state, p.edit)), timeMap: p.timeMap, ...applied, ...framed, ...text });
     await giveLogo(state.session, p.edit);
     report = state.session.set_scene({ ...kept, profile });
     scene = kept;
@@ -377,6 +380,7 @@ async function setScene(p: {
     if (state.session.needs_fill()) {
       await state.source.whileSessionHeld(() => state.session.ready_fill());
     }
+    settleBehind(state.session, () => worker.dropBehind?.(profile));
     // V6.3 (D-514): the joins of the scene just set, for the decoder that starts before each.
     state.joins = joinsOf(state.session);
   } catch (thrown) {
@@ -395,6 +399,7 @@ async function attachPreview(p: { canvas: OffscreenCanvas }): Promise<void> {
   const state = opened();
   const size = previewProfile(state);
   await state.source.whileSessionHeld(() => state.session.attach_canvas(p.canvas, size.width, size.height));
+  settleBehind(state.session, fallsInPreview(worker));
   previewCanvas = p.canvas;
   await drawStill(worker);
 }
@@ -410,6 +415,7 @@ function closeSession(): void {
   previewCanvas = undefined;
   previewForget();
   forgetLogo();
+  forgetCutouts();
   freeOriginals();
   if (state === undefined) {
     return;
@@ -544,6 +550,12 @@ export const worker: WorkerState = {
   staged,
   exportProfile: (entitlementToken) =>
     opened().api.exportProfileFromToken(entitlementToken, ENTITLEMENT_PUBLIC_KEYS, now()),
+  dropBehind: (profile) => {
+    if (scene !== undefined) {
+      scene = { ...scene, edit: withoutBehind(scene.edit) };
+      opened().session.set_scene({ ...scene, profile });
+    }
+  },
 };
 
 /**
@@ -638,6 +650,12 @@ const handlers: Handlers<RenderWorkerApi> = {
   speechSignals,
   musicOf,
   soundCues: () => soundCues(worker),
+  titleState: ({ devRefuse }: { devRefuse?: boolean }) => {
+    if (DEV_FAULTS && devRefuse === true) {
+      refuseBehind();
+    }
+    return Promise.resolve(open === undefined ? "not_asked" : titleStateOf(open.session));
+  },
   // V6.8 (P393, plan §6.3): the B-rolls of the open short, for the page.
   brollRoom: (p: Parameters<typeof brollRoom>[0]) => brollRoom(p, worker),
   brollReport: () => brollReport(worker),

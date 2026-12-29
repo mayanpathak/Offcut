@@ -5,14 +5,16 @@ import { create } from "zustand";
 
 import type { ClipId, EditState } from "../gen/domain";
 import type { RoomRecord, WallRef } from "../persistence/room-files";
-import type { BakeFailure, Cutter, Look, Place } from "../workers/bake/bake-protocol";
+import type { BakeFailure, Cutter, Look, Place, TitleRecord } from "../workers/bake/bake-protocol";
 import type { AppFailure } from "../workers/protocol";
 
 /** One bake at a time in a tab. `end` stops it. `swap`: nothing is made, the short is only opened with its other room (P587). */
 export type Bake = { clipId: ClipId; stage: "cut" | "compose" | "title" | "swap"; done: number; total: number; leftMs?: number; end: () => void };
 
-/** What a clip was opened with. `background`: the record's, when one is on, drawn or not (D-1176). `owed`: why the own room is drawn in its place. */
-export type Shown = { clipId: ClipId; background: { id: string } | null; owed?: "plan" | "gone" };
+/** What a clip was opened with. `background`: the record's, when one is on, drawn or not (D-1176). `owed`: why the own room is drawn in its place. `behind` (P600c): the title's cutouts for what is drawn, for a Creator only (B2-9). */
+export type Shown = { clipId: ClipId; background: { id: string } | null; owed?: "plan" | "gone"; behind?: DrawnBehind };
+/** What the worker reads of a title's record. `spans`: what was cut out, against which it checks the scene (A3-6). */
+export type DrawnBehind = Omit<TitleRecord, "on">;
 
 export type { Cutter, Place, WallRef };
 /** The clip's face is read whole (D-1215), the tool is loaded, the person is cut out. */
@@ -119,15 +121,15 @@ export function undecoded(failure: AppFailure | undefined): void {
 
 /**
  * `edit` on its way to the scene and to the export's key: with the id of the background that is on, drawn or not
- * (D-1176): a saved copy with another room, or with the own one, is then never handed over as this one's. The same
- * object when none is on.
+ * (D-1176): a saved copy with another room, or with the own one, is then never handed over as this one's; and with the
+ * title's cutouts (D-1202). The same object when there is neither.
  */
 export function backgroundedEdit(edit: EditState): EditState {
-  const background = useBackgroundStore.getState().shown?.background ?? null;
-  if (background === null) {
+  const { background = null, behind } = useBackgroundStore.getState().shown ?? {};
+  if (background === null && behind === undefined) {
     return edit;
   }
-  const drawn: EditState & { background: { id: string } } = { ...edit, background };
+  const drawn: EditState & { background?: { id: string }; behind?: DrawnBehind } = { ...edit, ...(background === null ? {} : { background }), ...(behind === undefined ? {} : { behind }) };
   return drawn;
 }
 

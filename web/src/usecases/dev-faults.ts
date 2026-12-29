@@ -670,15 +670,14 @@ async function titleAsk(clipId: ClipId, over: "own" | "background"): Promise<Tit
     : titleSeconds({ timeMap, shownMs: TITLE_MS, marginMs: MARGIN_MS[over], media: record.short ?? wholePart(record.clipInfo, opfs.paths.clipSource(clipId)) });
 }
 
+/** V6.11 (P600c): where the open short's title stands. `devRefuse`: from the next scene on the device refuses the pass. */
+export const titleState = (devRefuse = false): Promise<unknown> => pool.render.titleState({ devRefuse });
 /** V6.11 (P597): the title's cutouts on the own room, beside the paused preview, and their record. */
 export async function titleRoom({ clipId, cutter, fake }: { clipId: ClipId; cutter: Cutter; fake?: boolean }): Promise<RoomRun> {
   const [parts, ask] = [await bakeParts(clipId), await titleAsk(clipId, "own")];
-  if (ask === null) {
-    throw new Error("no title");
-  }
-  const run = await roomJob({ job: "title", tool: toolOf(cutter, fake), from: { room: "own", parts, cuts: parts.map(() => []), cutter }, ask, into: opfs.paths.roomTitle(clipId, roomFiles.newRoomId()) }, { stage: "title", isClosed: true });
+  const run = await roomJob({ job: "title", tool: toolOf(cutter, fake), from: { room: "own", parts, cuts: parts.map(() => []), cutter }, ask: ask ?? { spans: [], moments: [] }, into: opfs.paths.roomTitle(clipId, roomFiles.newRoomId()) }, { stage: "title", isClosed: true });
   await keepTitle(clipId, "own", "job" in run.result && run.result.job === "title" ? run.result.title : undefined);
-  return run;
+  return reloadPreview().then(() => run);
 }
 async function keepTitle(clipId: ClipId, over: "own" | "background", made?: TitleMade): Promise<void> {
   if (made !== undefined && !("none" in made)) {

@@ -20,6 +20,8 @@ import { recorded, runPreview } from "./preview-loop";
 import { drawLateBroll, drawPaused, forPreview, stoppedIn } from "./with-assets";
 // V6.10 (P542, D-1119): a style card asks about the logo at its one instant.
 import { stillAt } from "./brand-logo";
+// V6.11 (P600c, D-1202): the opening title behind the person.
+import { drewBehind, matteInPreview, withoutBehind } from "./with-matte";
 
 /** Over this mean cost of drawing a frame, the preview draws at 360 x 640 (D-149). */
 const DOWNSCALE_MEAN_MS = 28;
@@ -78,6 +80,9 @@ function downscale(w: WorkerState): void {
   }
 }
 
+/** V6.11 (P600c, D-1202): the title in front from here on, at the size the preview then has. */
+export const fallsInPreview = (w: WorkerState) => (): void => w.dropBehind?.(previewProfile(w.opened()));
+
 /** Notes a frame the loop drew: the position, and its cost while the mean may still call for the fallback. */
 function drawn(w: WorkerState, tn: OutMs, costMs: number): void {
   position = tn;
@@ -126,7 +131,8 @@ export async function drawStill(w: WorkerState): Promise<void> {
     return;
   }
   const frame = await state.source.frameAtBlocking(recorded(pos), lateOf(pos, position));
-  awaitBroll(w, drawPaused(state.session, w.feed, frame, position));
+  // V6.11 (P600c): no B-roll shows while the title does.
+  awaitBroll(w, drewBehind(state.session, frame, position, fallsInPreview(w)) ? null : drawPaused(state.session, w.feed, frame, position));
 }
 
 /**
@@ -178,9 +184,11 @@ export async function previewPlay(p: { clock: ClockSync }, w: WorkerState): Prom
   costs = [];
   // V6.8 (P393): the session and the source themselves, unless the scene has a B-roll.
   const given = forPreview(state.session, state.source, w.feed);
+  // V6.11 (P600c): and unless the title stands behind the person.
+  const shown = matteInPreview(state.session, given, fallsInPreview(w));
   const loop = runPreview(
-    given.session,
-    given.source,
+    shown.session,
+    shown.source,
     previewTime,
     () => stopPreview,
     (tn, costMs) => {
@@ -329,7 +337,7 @@ export async function styleThumbnails(
     // (every edit of a build without `finished_look`) is the object of before.
     const look = scene.edit.look === undefined ? {} : { look: { ...scene.edit.look, reveal: false } };
     for (const style of p.styles ?? THUMBNAIL_STYLES) {
-      state.session.set_scene({ ...scene, edit: { ...scene.edit, style, ...look }, profile, ...stillAt(scene.edit, t) });
+      state.session.set_scene({ ...scene, edit: { ...withoutBehind(scene.edit), style, ...look }, profile, ...stillAt(scene.edit, t) });
       state.session.render_frame(frame, t);
       bitmaps.push(canvas.transferToImageBitmap());
     }

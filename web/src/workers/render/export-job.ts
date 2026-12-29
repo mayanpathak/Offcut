@@ -44,6 +44,8 @@ import type { AssetFeed } from "./asset-feed";
 import { forExport, missingBrolls } from "./with-assets";
 // V6.10 (P542, D-1117, D-1127): the person's logo.
 import { giveLogo, missingLogo } from "./brand-logo";
+// V6.11 (P600c, D-1202): the opening title behind the person.
+import { giveAgain, matteInExport, settleBehind, titleInFront } from "./with-matte";
 
 export type Exported = { opfsPath: string; summary: ChangeSummary; stageTimings: StageTiming[] };
 
@@ -111,6 +113,8 @@ export type WorkerState = {
   feed?: AssetFeed;
   /** V6.8 (P391, plan §6.4): how many of the worker's calls have not ended; with `feed`. */
   running?(): number;
+  /** V6.11 (P600c, D-1202): the opening title in front from here on, in the scene that is kept and in the session at once, at `profile`. */
+  dropBehind?(profile: ExportProfile): void;
 };
 
 /** What one export has got to: read when it fails, and when it is tidied up after. */
@@ -159,10 +163,17 @@ async function writeExport(
 
   // V6.10 (P542): the kit's logo, tried again when the preview could not read it.
   await giveLogo(session, scene.edit);
+  // V6.11 (P600c): and the title's cutouts.
+  const edit = await giveAgain(scene.edit);
   run.switched = true;
   session.set_scene({ ...scene, profile });
+  if (edit !== scene.edit) {
+    session.set_scene({ ...scene, edit, profile });
+  }
   const canvas = new OffscreenCanvas(profile.width, profile.height);
   await state.source.whileSessionHeld(() => session.attach_canvas(canvas, profile.width, profile.height));
+  const drop = (): void => w.dropBehind?.(profile);
+  settleBehind(session, drop);
 
   const temporary = paths.exportTmp(p.exportId);
   const final = paths.exportFinal(p.exportId);
@@ -173,9 +184,11 @@ async function writeExport(
   let encoded = started;
   // V6.8 (P392, D-838): the session and the source themselves, unless the scene has a B-roll that can be shown.
   const given = await forExport(session, state.source, w.feed, () => ctx.isCancelled());
+  // V6.11 (P600c, D-1202): the same two again, unless the title stands behind the person.
+  const shown = matteInExport(session, given, drop);
   const result = await runExport({
-    session: given.session,
-    source: given.source,
+    session: shown.session,
+    source: shown.source,
     profile,
     prog48: p.prog48,
     ...(p.right !== undefined && { right: p.right }),
@@ -223,6 +236,8 @@ async function writeExport(
     ...missingLogo(session),
     // V6.11 (P578b, D-1177): the own room is in the file, because the new background could not be opened; absent otherwise.
     ...room,
+    // V6.11 (P600c, D-1202): the title was to stand behind the person and could not; absent otherwise, and on Free.
+    ...(profile.kind === "free" ? {} : titleInFront()),
     stageTimings: [
       { stage: "render_encode", durationMs: Math.round(encoded - started) as DurMs },
       { stage: "mux", durationMs: Math.round(muxed - encoded) as DurMs },

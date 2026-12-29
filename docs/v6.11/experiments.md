@@ -343,7 +343,16 @@ In brackets: what the bake added to the page's memory. **Not run:** the wide one
 | w5 | behind, 19 / 25% | behind, 23 / 30% | behind, 21 / 27% |
 | w6 | behind, 10 / 15% | behind, 21 / 26% | behind, 16 / 21% |
 
-(Hidden: the middle of 8 moments / the most at one of them. All at the largest size, 1.1.) The letters really hidden: P600. The ten recordings and the fresh reader: P603.
+(Hidden: the middle of 8 moments / the most at one of them. All at the largest size, 1.1.) The ten recordings and the fresh reader: P603.
+
+**Middle part (P600c), 2026-12-29: passed.** The title drawn by the renderer with and without its cutout at three moments of each case that stands behind, the letters' pixels counted. **The rule's share is at most 3.0 points from the real one in all 26 readings** (the line is 5), and mostly above it.
+
+| | w1 | w2 | w3 | w5 | w6 |
+|---|---|---|---|---|---|
+| 6 words: rule / pixels, % | 19 / 19, 21 / 21, 19 / 19 | 21 / 20, 20 / 19, 17 / 16 | 20 / 20, 21 / 21, 21 / 21 | 23 / 21, 26 / 24, 12 / 11 | 9 / 7, 14 / 14, 6 / 5 |
+| 4 words: rule / pixels, % | 20 / 18, 21 / 18, 20 / 17 | 24 / 21, 24 / 23, 21 / 19 | 19 / 17, 20 / 19, 20 / 18 | 28 / 26, 31 / 28, 15 / 14 | not run (the run was ended at its time limit) |
+
+(At 0.4, 1.1 and 1.6 seconds.)
 
 ## TE-95 — Does a stranger notice? (the founder, before `new_background` goes on; never skipped, AC-32)
 

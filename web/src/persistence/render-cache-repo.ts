@@ -83,15 +83,16 @@ export function canonicalJson(value: unknown): string {
 /**
  * V6.10 (D-1122): on Free the person's brand (`brandedEdit`) is not in the file, because the renderer drops it, so
  * it is not in the key: another colour must not cost one of the month's exports for the same video.
- * V6.11 (P578b, D-1177): nor is a new background (`backgroundedEdit`): a Free export shows the own room.
+ * V6.11 (P578b, D-1177): nor is a new background (`backgroundedEdit`): a Free export shows the own room; nor the title's cutouts (P600c).
  */
 function withoutFreeBrand(inputs: CacheInputs): CacheInputs {
-  if (inputs.profileKind !== "free" || !("brand" in inputs.edit || "background" in inputs.edit)) {
+  if (inputs.profileKind !== "free" || !("brand" in inputs.edit || "background" in inputs.edit || "behind" in inputs.edit)) {
     return inputs;
   }
-  const edit: EditState & { brand?: unknown; background?: unknown } = { ...inputs.edit };
+  const edit: EditState & { brand?: unknown; background?: unknown; behind?: unknown } = { ...inputs.edit };
   delete edit.brand;
   delete edit.background;
+  delete edit.behind;
   return { ...inputs, edit };
 }
 

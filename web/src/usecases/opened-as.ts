@@ -3,6 +3,7 @@
 // never keep a short from opening, one without a background least of all.
 
 import type { ClipId, ClipInfo } from "../gen/domain";
+import { FEATURES } from "../config/features";
 import { broke, show, useBackgroundStore } from "../state/background-store";
 import { WorkerCallError } from "../workers/pool";
 import type { Baked, Owed } from "../workers/render/baked";
@@ -38,6 +39,10 @@ export async function openDrawn<T>(clipId: ClipId, clipInfo: ClipInfo, open: (as
     const id = useBackgroundStore.getState().shown?.background?.id;
     if (id !== undefined) {
       broke(id);
+    }
+    if (FEATURES.words_behind) {
+      // The title's cutouts are the other room's from here on (B3-11).
+      await openedAs(clipId, clipInfo, true);
     }
     return open({ owed: "gone" });
   }

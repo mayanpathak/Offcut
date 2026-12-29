@@ -8,10 +8,11 @@ import * as clipsRepo from "../persistence/clips-repo";
 import * as opfs from "../persistence/opfs";
 import { type BackgroundRecord, readRoom, sweepRoom } from "../persistence/room-files";
 import * as entitlementRepo from "../persistence/entitlement-repo";
-import { bakeOver, setPanel, show, undecoded, useBackgroundStore } from "../state/background-store";
+import { bakeOver, type DrawnBehind, setPanel, show, undecoded, useBackgroundStore } from "../state/background-store";
 import { type EntitlementClaims, setToken, useEntitlementStore } from "../state/entitlement-store";
 import { useExportStore } from "../state/export-store";
 import { useShortsStore } from "../state/shorts-store";
+import type { TitleRecord } from "../workers/bake/bake-protocol";
 import { wholePart } from "../workers/render/baked";
 import type { OpenedAs } from "./opened-as";
 
@@ -87,6 +88,15 @@ function watchExports(): void {
   }
 }
 
+/** P600c (D-1203): the title behind the person, when it is switched on for this room. */
+function behindOf(title: TitleRecord | undefined): { behind?: DrawnBehind } {
+  if (!FEATURES.words_behind || title?.on !== true) {
+    return {};
+  }
+  const { path, spans, grid } = title;
+  return { behind: { path, spans, grid } };
+}
+
 /** `isAgain`: the clip of the page is opened again (a reload): the end of a bake is just that, and must not wait for itself. `clipInfo`: the original's. `owed` where a background is on and the original is what opens. */
 export async function drawnMedia(clipId: ClipId, clipInfo: ClipInfo, isAgain = false): Promise<OpenedAs> {
   // P585 (B3-7): a bake that was left still ends: its worker holds the parts, and its short may be opening again.
@@ -99,9 +109,11 @@ export async function drawnMedia(clipId: ClipId, clipInfo: ClipInfo, isAgain = f
       }
     }, () => undefined);
   }
-  const background = FEATURES.new_background ? (await readRoom(clipId))?.background : undefined;
+  const room = await readRoom(clipId);
+  const background = FEATURES.new_background ? room?.background : undefined;
+  const own = behindOf(room?.titles?.own);
   if (background?.on !== true) {
-    show({ clipId, background: null });
+    show({ clipId, background: null, ...(own.behind !== undefined && (await isCreator()) ? own : {}) });
     return {};
   }
   const { id, place, partFiles } = background;
@@ -110,11 +122,11 @@ export async function drawnMedia(clipId: ClipId, clipInfo: ClipInfo, isAgain = f
     return { owed: "plan" };
   }
   if (useBackgroundStore.getState().broken.has(id) || !(await isWhole(background))) {
-    show({ clipId, background: { id }, owed: "gone" });
+    show({ clipId, background: { id }, owed: "gone", ...own });
     return { owed: "gone" };
   }
   const { assembly } = (await clipsRepo.get(clipId))?.short ?? wholePart(clipInfo, opfs.paths.clipSource(clipId));
-  show({ clipId, background: { id } });
+  show({ clipId, background: { id }, ...behindOf(room?.titles?.background) });
   watchExports();
   return { baked: { clipInfo: background.clipInfo, media: { assembly, partFiles }, place, source: { w: clipInfo.display_width, h: clipInfo.display_height } } };
 }

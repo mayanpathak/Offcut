@@ -8,7 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Broll, EditState } from "../gen/domain";
 import { FEATURES } from "../config/features";
 import { brandExport } from "../copy/brand";
-import { backgroundExport } from "../copy/background";
+import { backgroundExport, backgroundFailed } from "../copy/background";
 import { useBackgroundStore } from "../state/background-store";
 import { useBrandStore } from "../state/brand-store";
 import { useBrollStore } from "../state/broll-store";
@@ -212,6 +212,15 @@ describe("an export and the person's logo (V6.10, P549)", () => {
     Object.assign(FEATURES, { new_background: true });
     await without({ roomMissing: true });
     expect([toasts(), m.kept]).toEqual([[backgroundExport.missing], []]);
+    await exported(undefined, [], []);
+    expect(m.kept).toEqual(["key"]);
+  });
+
+  // V6.11 (P600c, D-1202): a fault put the title in front of the person.
+  it("a title that could not stand behind: said once, not kept, and the next export tries again", async () => {
+    Object.assign(FEATURES, { words_behind: true });
+    await without({ titleInFront: true });
+    expect([toasts(), m.kept]).toEqual([[backgroundFailed.title], []]);
     await exported(undefined, [], []);
     expect(m.kept).toEqual(["key"]);
   });

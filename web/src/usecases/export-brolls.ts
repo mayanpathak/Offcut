@@ -62,10 +62,21 @@ async function sayNoRoom(): Promise<void> {
   }
 }
 
-/** Whether every B-roll of the export is in its file, the logo and the new background; when not, it is said. */
-export function brollsWhole({ brollsMissing = 0, logoMissing, roomMissing }: ExportedBrolls & { opfsPath: string }): boolean {
+/** V6.11 (P600c, D-1202): the title was to stand behind the person and stands in front. A batch counts nothing for it: the short is whole. */
+async function sayTitleInFront(): Promise<void> {
+  if (FEATURES.words_behind) {
+    const { backgroundFailed } = await import("../copy/background");
+    useUiStore.getState().pushToast({ id: "export-title", message: backgroundFailed.title });
+  }
+}
+
+/** Whether every B-roll of the export is in its file, the logo, the new background and the title behind the person; when not, it is said. */
+export function brollsWhole({ brollsMissing = 0, logoMissing, roomMissing, titleInFront }: ExportedBrolls & { opfsPath: string }): boolean {
   if (roomMissing === true) {
     void sayNoRoom();
+  }
+  if (titleInFront === true) {
+    void sayTitleInFront();
   }
   if (logoMissing === true) {
     void sayNoLogo();
@@ -73,5 +84,5 @@ export function brollsWhole({ brollsMissing = 0, logoMissing, roomMissing }: Exp
   if (brollsMissing > 0) {
     void say(brollsMissing);
   }
-  return brollsMissing === 0 && logoMissing !== true && roomMissing !== true;
+  return brollsMissing === 0 && logoMissing !== true && roomMissing !== true && titleInFront !== true;
 }

@@ -82,6 +82,11 @@ ALLOW=(
   # P600: the scene's brand and its title are read through the title's door; without a grid each does what the old line did
   'crates/offcut-wasm-render/src/scene_api.rs|^        let brand = crate::brand_api::given\(&input, &mut self\.logo\);$'  # D-1200
   'crates/offcut-wasm-render/src/scene_api.rs|^        let scene = scene\.with_hook_panel\(look\);$'  # D-1200
+  # P600c: what the two loops, the paused picture and the style cards are given (plan 15.2, "Lines that change"); without a title behind each is the old one
+  'web/src/workers/render/export-job.ts|^    (session: given\.session|source: given\.source),$'  # D-1202
+  'web/src/workers/render/preview-job.ts|^    given\.(session|source),$'  # D-1202
+  'web/src/workers/render/preview-job.ts|^  awaitBroll\(w, drawPaused\(state\.session, w\.feed, frame, position\)\);$'  # D-1202
+  'web/src/workers/render/preview-job.ts|^      state\.session\.set_scene\(\{ \.\.\.scene, edit: \{ \.\.\.scene\.edit, style, \.\.\.look \}, profile, \.\.\.stillAt\(scene\.edit, t\) \}\);$'  # D-1203
 )
 
 # additive_only <file> <what the failure line calls it>: the file may differ

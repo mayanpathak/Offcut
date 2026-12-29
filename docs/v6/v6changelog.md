@@ -15840,3 +15840,29 @@ The prompt is split where the plan foresaw it: this is the session's door; the l
 **Tests.** The crate 93 passed (4 new: Free, poster and style card; seven unreadable grids; behind, and in front with the very lists of a scene that was never asked; no title). Clippy, all targets.
 
 **Batch: B4.** Prompts so far: 40 and Setup; P600c is the 41st.
+
+## Entry 579 - 2026-12-29 - V6.11 P600c: The worker: preview, pause, export (the loops)
+
+Preview, pause and export draw the title behind the person, each picture with its own cutout.
+
+**What changed.**
+
+- `render/with-matte.ts` (new): reads `title.bin` before a scene is set; checks that every moment of the title was cut out and that the device made the pass; draws. A picture's cutout is found by its **file** and its time: one drawn late may be of the part before. Whatever fails puts the title in front for good, and the scene without it is set at once.
+- `render.worker.ts`, `preview-job.ts`, `export-job.ts`: the calls. Without cutouts nothing is asked of the session, and the loops get the very same objects as before. Style cards get the edit without the title behind; a poster never has it.
+- `titleInFront` in an export's answer: said once, and the file is not kept as the saved copy (`export-brolls.ts`). In a batch nothing is said yet: P601.
+- `titleState` (P600b's, needed here to see why a title is in front), with a development fault that refuses the pass.
+- `vite.config.ts`: `with-matte.ts` is among the renderer's files.
+
+**Taken from P601, because nothing could be looked at without it:** the title's cutouts in what a short was opened with (`drawn-media.ts`: a Creator only; the own room's with the recording, the background's with its files), in the edit and in the export's key (`background-store.ts`); on Free they are in no key (`render-cache-repo.ts`). A finished file that does not open gives its cutouts back too (`opened-as.ts`).
+
+**Looked at in the product, Best edges, real cutter.** Three recordings play, pause, seek and export with the title behind: a wide one of the founder on the own room, one of them on a new background, and a phone's turned file. The soft picture of the opening is under the letters, the cutout sharp. A fourth, a close face, stays in front: `too_close`. Exports against the paused preview at five moments each: a mean difference of 1.4 to 3.0 of 255 on two, 5.1 to 5.3 on the third, **which it also has after the title** (5.05), so the title adds nothing to it.
+
+**Nothing behind: as the base.** With both flags off (a new `dist-brand`) the drawing lists of the 11 test shorts and 3 clips, every tenth frame, equal the base's: 0 of 2,111 differ. (One clip was read in a second run: in the first it waited longer than three minutes for its face pass, beside two other browsers.)
+
+**TE-94, middle part: passed.** Rule and pixels at most 3.0 points apart (table in `experiments.md`).
+
+**Tests.** `with-matte` 16; cases added in `drawn-media` 3, `opened-as` 1, `export-brolls` 1. Not edited and green: `render.worker`, `export-job`, `preview-broll`, `poster`, `poster-title`, `thumbnail-look`, `render-cache-key`, `look-defaults`.
+
+**Not run here.** A stitch inside the title in the browser (it is in the unit test; with the real page in P602). What a frame costs (P603).
+
+**Batch: B4.** Decided unattended (reversible): `titleInFront` only for a fault (as-read note under D-1202). Prompts so far: 41 and Setup.

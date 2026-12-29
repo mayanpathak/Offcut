@@ -9,7 +9,14 @@ import type { AppFailure } from "../workers/protocol";
 import type { Baked } from "../workers/render/baked";
 import { openDrawn, openedAs } from "./opened-as";
 
-const m = vi.hoisted(() => ({ loads: true, drawnMedia: vi.fn<() => Promise<unknown>>() }));
+const m = vi.hoisted(() => ({ loads: true, words: false, drawnMedia: vi.fn<() => Promise<unknown>>() }));
+vi.mock("../config/features", () => ({
+  FEATURES: {
+    get words_behind() {
+      return m.words;
+    },
+  },
+}));
 vi.mock("./drawn-media", () => {
   if (!m.loads) {
     throw new Error("Failed to fetch dynamically imported module");
@@ -30,6 +37,7 @@ const drawn = (): void => {
 beforeEach(() => {
   vi.resetModules();
   m.loads = true;
+  m.words = false;
   m.drawnMedia.mockReset().mockResolvedValue({});
   useBackgroundStore.setState({ bake: null, shown: null, broken: new Set() });
 });
@@ -71,6 +79,21 @@ describe("openDrawn", () => {
     expect(open.mock.calls).toEqual([[{ baked: BAKED }], [{ owed: "gone" }]]);
     expect(useBackgroundStore.getState().shown).toEqual({ clipId: CLIP, background: { id: ID }, owed: "gone" });
     expect(useBackgroundStore.getState().broken).toEqual(new Set([ID]));
+  });
+
+  // P600c (D-1203, B3-11): the finished file's cutouts are never laid over the recording.
+  it("and the title takes the own room's cutouts from there on", async () => {
+    m.words = true;
+    const behind = (name: string) => ({ path: name, spans: [], grid: { w: 1, h: 1, at: [] } });
+    m.drawnMedia.mockImplementation(() => {
+      const isBroken = useBackgroundStore.getState().broken.has(ID);
+      useBackgroundStore.setState({ shown: { clipId: CLIP, background: { id: ID }, ...(isBroken ? { owed: "gone" as const } : {}), behind: behind(isBroken ? "own" : "new") } });
+      return Promise.resolve(isBroken ? { owed: "gone" } : { baked: BAKED });
+    });
+    const open = vi.fn((as: object) => ("baked" in as ? Promise.reject(failure("E_DECODE_VIDEO", "Demux")) : Promise.resolve("the original")));
+    expect(await openDrawn(CLIP, INFO, open)).toBe("the original");
+    expect(open.mock.calls).toEqual([[{ baked: BAKED }], [{ owed: "gone" }]]);
+    expect(useBackgroundStore.getState().shown).toMatchObject({ owed: "gone", behind: { path: "own" } });
   });
 
   // B3-2: another tab shows it. A busy worker says nothing about the file either.

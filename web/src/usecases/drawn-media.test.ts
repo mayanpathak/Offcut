@@ -10,12 +10,15 @@ import { setToken, useEntitlementStore } from "../state/entitlement-store";
 import { useExportStore } from "../state/export-store";
 import { useShortsStore } from "../state/shorts-store";
 
-type Held = { token: string | undefined; asks: number; answer: () => Promise<unknown>; flag: boolean; room: unknown; record: unknown; sizes: Record<string, number | undefined>; swept: string };
-const m = vi.hoisted((): Held => ({ token: undefined, asks: 0, answer: () => Promise.resolve({ ok: false }), flag: true, room: undefined, record: undefined, sizes: {}, swept: "swept" }));
+type Held = { token: string | undefined; asks: number; answer: () => Promise<unknown>; flag: boolean; words: boolean; room: unknown; record: unknown; sizes: Record<string, number | undefined>; swept: string };
+const m = vi.hoisted((): Held => ({ token: undefined, asks: 0, answer: () => Promise.resolve({ ok: false }), flag: true, words: false, room: undefined, record: undefined, sizes: {}, swept: "swept" }));
 vi.mock("../config/features", () => ({
   FEATURES: {
     get new_background() {
       return m.flag;
+    },
+    get words_behind() {
+      return m.words;
     },
   },
 }));
@@ -67,9 +70,65 @@ beforeEach(() => {
   setToken(null);
   useBackgroundStore.setState({ bake: null, shown: null, broken: new Set() });
   m.flag = true;
+  m.words = false;
   m.room = { v: 1, background: background() };
   m.record = { short: { assembly: ASSEMBLY, partFiles: [] } };
   m.sizes = { [PARTS[0]?.path ?? ""]: 700, [PARTS[1]?.path ?? ""]: 900 };
+});
+
+// P600c (D-1203): whose cutouts the title behind the person has: those of the room that is really opened.
+describe("the title behind the person", () => {
+  const cut = (name: string) => ({ path: `clips/a-clip/room/${name}/title.bin`, spans: [{ part: 0, fromUs: 0, toUs: 9 }], grid: { w: 1, h: 1, at: [] } });
+  const titles = (own = true, over = true) => ({ own: { on: own, ...cut("title-1") }, background: { on: over, ...cut(ID) } });
+  beforeEach(() => {
+    m.words = true;
+    m.room = { v: 1, background: background(), titles: titles() };
+  });
+
+  it("with the new background its own; with the own room the own room's", async () => {
+    await drawnMedia(CLIP, INFO);
+    expect(shown()).toEqual({ clipId: CLIP, background: { id: ID }, behind: cut(ID) });
+    m.room = { v: 1, background: background({ on: false }), titles: titles() };
+    await drawnMedia(CLIP, INFO);
+    expect(shown()).toEqual({ clipId: CLIP, background: null, behind: cut("title-1") });
+    // The background's file is gone: the original opens, and so do the original's.
+    m.room = { v: 1, background: background(), titles: titles() };
+    m.sizes = {};
+    await drawnMedia(CLIP, INFO);
+    expect(shown()).toEqual({ clipId: CLIP, background: { id: ID }, owed: "gone", behind: cut("title-1") });
+  });
+
+  it("none on Free, none that is switched off, none with its flag off, and no plan is asked for without one", async () => {
+    const without = async (): Promise<boolean> => {
+      await drawnMedia(CLIP, INFO);
+      return !("behind" in (shown() ?? {}));
+    };
+    m.token = token("free");
+    expect(await without()).toBe(true);
+    m.room = { v: 1, titles: titles() };
+    expect(await without()).toBe(true);
+    m.token = token("creator");
+    m.room = { v: 1, background: background(), titles: titles(true, false) };
+    expect(await without()).toBe(true);
+    m.room = { v: 1, titles: titles(false, true) };
+    m.token = token("creator", { exp: -9 });
+    expect([await without(), m.asks]).toEqual([true, 0]);
+    m.words = false;
+    m.token = token("creator");
+    m.room = { v: 1, background: background(), titles: titles() };
+    expect(await without()).toBe(true);
+  });
+
+  it("is in the edit and in a Creator's key; on Free it is no other key", async () => {
+    const plain = { style: "clean" } as unknown as EditState;
+    const key = (edit: EditState, profileKind: string) => cacheKey({ edit, profileKind } as unknown as CacheInputs);
+    m.room = { v: 1, titles: titles() };
+    await drawnMedia(CLIP, INFO);
+    const drawn = backgroundedEdit(plain);
+    expect(drawn).toEqual({ ...plain, behind: cut("title-1") });
+    expect(await key(drawn, "creator")).not.toBe(await key(plain, "creator"));
+    expect(await key(drawn, "free")).toBe(await key(plain, "free"));
+  });
 });
 
 describe("drawnMedia", () => {
