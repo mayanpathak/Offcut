@@ -63,6 +63,15 @@ ALLOW=(
   # P511: the read door opens to one video of 5 minutes (engine line 1, and its test line)
   'crates/offcut-types/src/assembly.rs|^        Assembly::from_parts\(parts, source_duration\)\.map_err\(D::Error::custom\)$'  # D-1017
   'crates/offcut-types/tests/assembly.rs|^            r#"\{"source_duration":600000,"parts":\[\{"src":\{"start":0,"end":90001\},"role":"body"\}\]\}"#,$'  # D-1017
+  # P512: the caps and the B-roll count by length (engine lines 2 to 8, and the second test line)
+  'crates/offcut-plan/src/validate.rs|^    let mut kept = limit\(checked, cfg, &mut dropped\);$'  # D-1017
+  'crates/offcut-plan/src/validate.rs|^    kept = punch_rule\(kept, &mut dropped\);$'  # D-1017
+  'crates/offcut-plan/src/validate.rs|^                if so_far >= limits\.max_per_clip \{$'  # D-1017
+  'crates/offcut-plan/src/validate.rs|^fn punch_rule\(items: Vec<ValidItem>, dropped: &mut Vec<Dropped>\) -> Vec<ValidItem> \{$'  # D-1017
+  'crates/offcut-plan/src/validate.rs|^        if punches\.len\(\) >= MAX_PUNCH \{$'  # D-1017
+  'crates/offcut-plan/src/validate.rs|^        let kept = punch_rule\(items, &mut dropped\);$'  # D-1017
+  'crates/offcut-scene/src/layers/place.rs|^        let full = placed\.len\(\) >= config::MOST_IN_ALL$'  # D-1017
+  'crates/offcut-scene/src/layers/place.rs|^    if standing\.len\(\) >= config::MOST_IN_ALL \{$'  # D-1017
   # P457: the one literal that lists every flag gains the new one (plan 15.2, table B)
   'web/src/config/features.test.ts|^    expect\(DEFAULTS\)\.toEqual\(\{ cloud_transcribe: true, .* stock_broll: false, shorts_control: false, brand_kit: false \}\);$'  # D-986
 )

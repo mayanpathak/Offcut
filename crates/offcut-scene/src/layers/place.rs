@@ -204,7 +204,7 @@ pub(crate) fn place(screen: &Screen, map: &TimeMap, words: &[Word], rows: &[Brol
     let (mut placed, mut refused): Placement = (Vec::new(), Vec::new());
     for row in person.into_iter().chain(ai) {
         let by_ai = row.by == PlacedBy::Ai;
-        let full = placed.len() >= config::MOST_IN_ALL
+        let full = placed.len() >= config::most_in_all(screen.until)
             || (by_ai
                 && (placed.iter().filter(|b| b.by == PlacedBy::Ai).count() >= ai_most
                     || placed.iter().any(|b| b.asset.id == row.asset.id)));
@@ -239,7 +239,7 @@ pub(crate) fn room(
     at: BrollAt,
     standing: &[Placed],
 ) -> Result<OutSpan, Refusal> {
-    if standing.len() >= config::MOST_IN_ALL {
+    if standing.len() >= config::most_in_all(screen.until) {
         return Err(Refusal::TooMany);
     }
     let wanted = spoken(words, map, at);

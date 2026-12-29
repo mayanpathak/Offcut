@@ -1160,3 +1160,17 @@ The founder's yes from B4. "Stop" in the first seconds of an export took 6 to 10
 **A computer:** nothing new. It makes no video longer than 90 seconds, and what it reads at or below that is read as before.
 
 **The gate:** two `ALLOW` rows with D-1017. **Tests.** 3 new; the whole crate, 230 tests, and clippy: green. **Real calls:** none.
+
+## Entry 75 - 2026-12-29 - P512: a longer video may hold more
+
+**Engine lines 2 to 8. A clip of 90 seconds holds exactly what it held: 12 keywords, 4 punch words, 12 B-rolls. One video of 5 minutes holds four times that. What a video has once, such as its title and its end card, it has once at any length.**
+
+- **Written first, green on the unchanged lines:** 16 keywords and 11 punch words on a talk that ends at 88,000, 89,999 and 90,000 ms (12 and 4 stay, 11 are over); 14 B-rolls by hand on a program of 88 and 90 seconds, each with and without an end card (12 stay, 2 are refused, a fifteenth finds no room). Then the seven lines were changed, and the answers are the same.
+- **The other side:** the B-roll count doubles at 90,001 ms of program. It reads where the end card comes, not the whole length, so a computer's 90-second clip with an end card still holds 12.
+- **A difference from the plan** (D-1259, decided unattended). The plan counted the text limits twice from 90,001 ms of speech, and said no other old test would notice. Seven did: they check a clip's limits on a made-up talk of 105 seconds. Old tests are not changed, so the added helper gives way: twice from 112.5 seconds on. No clip and no short is that long. One video with 90 to 112.5 seconds of speech keeps one clip's limits; B10's join of the AI's sections has to know it.
+- **Above that, never fewer units than sections of the AI's plan:** checked for every millisecond from 112,501 to 300,000.
+- **Changed test line,** the second and last that is named: `punch_rule(items, 1, …)`.
+
+**A computer:** nothing new. No clip and no short passes 90 seconds, so every factor is 1.
+
+**The gate:** eight `ALLOW` rows with D-1017 (seven engine lines, one test line). **Tests.** 6 new; both crates whole, 1,060 tests, and clippy: green. **Real calls:** none.
