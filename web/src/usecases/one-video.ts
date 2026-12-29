@@ -24,10 +24,11 @@ import { ONE_VIDEO_KEY } from "./one-video-plan";
 export const ONE_VIDEO_MAX_MS = 300_000;
 
 /**
- * As read (P513, D-1016): the same on a phone whose Chrome is a 32-bit program, whatever its memory. One page has 4 GB of
- * addresses there, and mixing the sound of 5 minutes would need about 1 GB of them in one piece (TE-79a).
+ * The same on a phone whose Chrome is a 32-bit program, whatever its memory: 0, one video is not offered there (P521, D-1267).
+ * One page has 4 GB of addresses there. Three minutes did not hold: the sound's mix found no room, or the music was left out.
+ * 1:54 held, once (TE-79b): 120_000 would offer it.
  */
-export const ONE_VIDEO_MAX_NARROW_MS = 180_000;
+export const ONE_VIDEO_MAX_NARROW_MS = 0;
 
 /** Chrome says 2, 4 or 8 (D-1042). One that says nothing is not turned away. */
 export const ONE_VIDEO_MIN_MEMORY_GB = 4;
@@ -51,8 +52,8 @@ export async function roomForOneVideo(durationMs: number): Promise<boolean> {
   return free === null || free >= (pendingBytes() ?? 0) + Math.ceil(durationMs / 1000) * BYTES_A_SECOND + SPARE_BYTES;
 }
 
-/** An export's time for a second of video, measured on the founder's phone with shorts (B8, B9): 1.7. A quicker phone needs less. */
-const EXPORT_RATE = 1.7;
+/** An export's time for a second of video, measured on the founder's phone: 2.14 to 2.25 (TE-79b). A quicker phone needs less. */
+const EXPORT_RATE = 2.3;
 
 /** About how many minutes the export of a video this long takes: rounded up, never a promise (D-1026). */
 export function exportMinutes(lengthMs: number): number {

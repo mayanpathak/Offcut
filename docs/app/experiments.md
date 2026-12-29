@@ -152,7 +152,7 @@ The local ledger is read before and after each. Estimates are the planner's, fro
 | TE-74 | captions and a plan of two short clips, once each, then replayed | $0.0077 |
 | M3's, M4's, M5's walks | one recording each: captions and a plan | M4: 1 recording, $0.004 (P495, 2026-12-28) |
 | P510 | one long video: captions, the request for shorts, plans for its shorts | |
-| TE-79b | the captions and about four plan sections, three times | |
+| TE-79b, with the typed wish and the walks on the emulated phone | the captions of the kit's clips once, their sections, one request for shorts, then answered again | $0.039 (2026-12-30) |
 | P525 | the founder's 5-minute recording, once | |
 | TE-78 | one 20-minute video to all shorts | |
 
@@ -262,6 +262,24 @@ The 90-second clip with real captions and a real plan: ready after 24.8 s. An ex
 T is 5,629 MB; E 353 MB, M30 1,153 MB, M90 1,191 MB. By the arithmetic: M(3 minutes) 1,248 MB and M(5 minutes) 1,324 MB, far under T less 1.5 GB (4,093 MB). **By memory, five minutes are possible.**
 
 **But on a 32-bit phone memory is not what bounds it.** By addresses, with the same arithmetic on 3,310 MB (30 s) and 3,432 MB (90 s): about 3,615 MB for 3 minutes and 3,860 MB for 5, of 4,096, where the largest free stretch matters more than the sum. **Doubtful.** And the mix alone took 252 to 310 MB for 80 seconds, so by the same arithmetic about 570 to 700 MB for 3 minutes and 950 to 1,160 MB for 5, in one piece, where the largest free piece with a clip open was under 1 GB. So on a 32-bit phone **5 minutes are out of reach as the mix is made today, and 3 minutes are doubtful**. The working limit for B9 on such a phone is **3 minutes**, with the sound worker's limit raised for it, until TE-79b has run; a 64-bit phone keeps 5.
+
+### TE-79b (P521; Galaxy M13 5G, Android 14, 32-bit Chrome, 720p, 2026-12-30, 03:10 to 04:26)
+
+The recordings came through the phone's own file chooser; captions and plans were recorded once and answered again. Addresses: of 4,096 MB. "Outside" and "battery" are the phone's own readings.
+
+| Run | To the editor | Chrome's memory, most | Addresses, most | Export | Outside / battery at its end |
+|---|---|---|---|---|---|
+| 1:54 after another job in the same tab | failed at 68 s | 1,236 MB | 3,371 MB | - | 38 / 29 C |
+| 1:54, tab just opened | 82.6 s | 1,104 MB | 2,782 MB | 228.2 s, film 1:41 (2.25 times); 1,532 MB; 3,175 MB; 64 MB file; music in | 42 / 30 C |
+| 2:58, sound engine up to 384 MB | 142.4 s | 1,274 MB | 2,993 MB | failed at once, twice | 45 / 31 C |
+| 2:58, up to 640 MB | 125.0 s | 1,427 MB | 3,315 MB | 343.1 s, film 2:40 (2.14 times); 1,513 MB; 3,441 MB; 101 MB file; music left out | 47 / 32 C |
+| 2:58, up to 640 MB, idle workers ended | 134.1 s | 1,379 MB | 3,306 MB | closed by the phone's heat guard after 333 s; 1,443 MB; 3,429 MB | 48 / 33 C |
+
+- **What the sound engine needs for 2:58:** 583 MB (measured on the emulated phone). For 1:54 the 384 MB were enough.
+- **The sections:** three of three answered at 2:58. **The framing** of the 1:54 was kept in three parts, with faces found up to its end; its last part came late.
+- **Not measured:** a third whole run; 1080p (this phone exports at 720p, always); a 64-bit phone at any length; the upload and the gallery, which are the founder's.
+- **The line "three of three" is not reached. The limit on a 32-bit phone: none is offered (D-1267).**
+- **For the next runs:** read the outside (`dumpsys thermalservice`, SKIN), not the battery; the guard closes Chrome at about 48 C.
 
 ### TE-75, the part without hands (P462)
 

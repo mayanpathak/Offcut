@@ -121,7 +121,7 @@ A prompt marked "Milestone M<n>" ends by running that list and writing each line
 - [x] The spec's long path from the wish card to an opened short, the picker, the kept shorts one at a time. *Entries 67 and 68: two walks, green.*
 - [x] §9.6 and the rest of §9.8 reached by touch; the price walk and the word scan again, over the long path. *Entries 62 to 68; "Try again" of a failed short and the converting note by their unit tests.*
 - [x] A list, then a short clip, then Home: the Continue card is there. No file is taken while a job runs. *Entry 68.*
-- [ ] (phone) One real long video → the wish → a kept short exported, once through the real chooser. *2026-12-28 (Entry 70): the founder's own video of about 20 minutes by the real chooser, three shorts exported; two kept shorts of the kit's video exported and saved by touch. A stock clip in one of the founder's shorts, exported and seen in the file (Entry 72). Still open: the typed wish by touch.*
+- [x] (phone) One real long video → the wish → a kept short exported, once through the real chooser. *2026-12-28 (Entry 70): the founder's own video of about 20 minutes by the real chooser, three shorts exported; two kept shorts of the kit's video exported and saved by touch. A stock clip in one of the founder's shorts, exported and seen in the file (Entry 72). 2026-12-30 (Entry 86): the typed wish by touch, to a kept short exported and saved.*
 - [x] `gate: ok`; push 6. *CI run 52277592311, green.*
 
 **M7 (P514)**
@@ -135,7 +135,7 @@ A prompt marked "Milestone M<n>" ends by running that list and writing each line
 **M8 (P525)**
 
 - [ ] The spec: a 4-minute recording from the choice to "ready", its sections answered from cut-up recorded plans; a reload at each stage; a failed preparation's card.
-- [ ] TE-79b: three runs, one through the real chooser; the limit set from them.
+- [x] TE-79b: three runs, one through the real chooser; the limit set from them. *(All through the real chooser. **3 minutes did not hold:** no room for the sound; the music left out; stopped by the phone's heat guard. 1:54 held, once. So one video is not offered on a 32-bit phone, D-1267. 5 minutes on a 64-bit phone: never measured.)*
 - [ ] (phone) The founder's 5-minute recording → one video with the AI's plan through all of it → exported and saved.
 - [ ] The price walk and the word scan over its screens.
 - [ ] `gate: ok`; push 8. **Not green at the end of day 6: one video is hidden (AP-20).**

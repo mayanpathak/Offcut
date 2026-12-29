@@ -54,11 +54,11 @@ describe("one video's limits (D-1016)", () => {
     const most = Number(found?.replaceAll("_", ""));
     expect(most).toBeGreaterThan(LIMITS.MAX_SHORT_DURATION);
     expect(ONE_VIDEO_MAX_MS).toBeLessThanOrEqual(most);
-    expect(ONE_VIDEO_MAX_NARROW_MS).toBeLessThan(ONE_VIDEO_MAX_MS);
-    expect(ONE_VIDEO_MAX_NARROW_MS).toBeGreaterThan(LIMITS.MAX_SHORT_DURATION);
+    // P521 (D-1267): not offered where Chrome is 32-bit.
+    expect(ONE_VIDEO_MAX_NARROW_MS).toBe(0);
   });
 
-  it.each([[90_000, false, false], [90_001, false, true], [300_000, false, true], [300_001, false, false], [180_000, true, true], [180_001, true, false]] as const)("%i ms, 32-bit %s: %s", (ms, narrow, offered) => {
+  it.each([[90_000, false, false], [90_001, false, true], [300_000, false, true], [300_001, false, false], [90_001, true, false], [120_000, true, false], [180_000, true, false]] as const)("%i ms, 32-bit %s: %s", (ms, narrow, offered) => {
     expect(canBeOneVideo(ms, () => narrow)).toBe(offered);
   });
 

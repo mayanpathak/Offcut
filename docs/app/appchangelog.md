@@ -1315,3 +1315,25 @@ The founder's yes from B4. "Stop" in the first seconds of an export took 6 to 10
 **A wrong engine on this computer, found by that walk and mended.** One video would not prepare: "Offcut could not finish this video." The source was right; the built `core` file was the comparison tree's (V6.11 without the app), left in the app's cargo folder, and cargo saw nothing to build. It refuses everything over 90 seconds. Cleaned, built again: 178 and 300 seconds are read. The other engine file came out identical, so it had been right. Nothing was pushed with it, and CI builds its own. The kit's build now asks the engine for 178 and 300 seconds and fails if it refuses.
 
 **A computer:** nothing. **The gate:** no removed line. **Tests.** 428 in the phone's screens, the copy and the sections: green; the numbers for 91, 171, 256 and 300 seconds; the line gone with the AI off. Type checks and linter green. **Words for CP B (★):** the four sentences above. **Real calls:** three plans for the walk; the sum is in P525's entry.
+
+## Entry 86 - 2026-12-30 - P521: how long a video this phone holds. Three minutes do not hold, so one video is not offered on a 32-bit phone
+
+**On the founder's Galaxy M13 (32-bit Chrome, always 720p) one video of 1:54 was made, exported and saved, whole and with its music. At 2:58 not one of three runs gave a whole result.** As decided before the night, "One video" is then hidden on phones whose Chrome is 32-bit, and they make shorts of such a recording, as before B9. A 64-bit phone is still offered it up to 5 minutes; **that was never measured on a real phone** and is a question for CP B.
+
+| Run | To the editor | The export | Result |
+|---|---|---|---|
+| 1:54 in a Chrome tab that had just made and exported a short | stopped after 68 s | - | no room for the sound: "Offcut could not finish this video" |
+| 1:54 in a tab just opened | 83 s | 228 s for 1:41 of film | saved, 64 MB, music and 15 effects in it |
+| 2:58, first | 142 s; loaded again: 6 s | stopped at once, twice | the sound engine's 384 MB were too few |
+| 2:58, second, that engine at 640 MB | 125 s | 343 s for 2:40 of film | saved, 101 MB, picture and sound to the end, one own B-roll; **the music left out**, and said |
+| 2:58, third, with idle workers ended before the export | 134 s | not finished | the phone's own heat guard closed Chrome after 333 s, close to its end; whether the music was in is not known |
+
+- **Why the music was left out** (read under the debugger): the page hands voice, music and effects to the sound worker as one message, a copy of about 62 MB that must lie in one piece; the largest free piece was 64 to 128 MB. The cure is one line in `usecases/sound-program.ts`, a file of the website: the parts handed over instead of copied. The night's order allowed a try in the phone's own files only, so it is a question and not done.
+- **The two tries are not in the code:** the sound engine at 640 MB, and the idle workers ended before the export. The first alone was not enough, the second was never read to its end, and nothing on a phone would reach them now. The sound engine stays at 384 MB, with which the shorts, the 90-second clips and the 1:54 were measured.
+- **The heat.** The third run was stopped by Samsung's device care at 04:26:19, after more than an hour of runs, charging all the while: its reading for the outside of the phone was 48.3 C, the battery's 33.4 C. **The walk had looked at the battery only,** so the rule "no run starts above 38 C" was not kept by the outside's reading: it was 40 to 43 C when the three-minute runs began. The phone then locked, and nothing more was done on it.
+- **The time said before the export** now rests on this phone's readings, 2.25 and 2.14 times the film's length (it was 1.7): "about 7 minutes" for a film of 2:50, where it said 5. The three-minute film's rate is without its music.
+- **The typed wish, by touch** (M6's last line): "Tell us" typed on the phone's keyboard filled the boxes; the list stood 26 seconds later and said why it held one short of three; that short was exported and saved.
+
+**Owed:** P522, the editor's feel at that length (the phone was locked before it). 90 seconds after a larger sound engine: not needed, it was not enlarged.
+
+**A computer:** nothing. **The gate:** no removed line. **Tests.** 95 around one video, its screens and the copy: green; the limits at 90, 120 and 180 seconds on both kinds of phone; the minutes for seven lengths. Type checks and linter green. **Real calls:** in P525's entry.

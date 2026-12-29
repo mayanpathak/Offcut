@@ -74,13 +74,13 @@ afterEach(async () => {
 });
 
 it("about how long: from the length after the cuts, rounded up", () => {
-  expect([91_000, 120_000, 170_000, 178_000, 240_000, 300_000, 20_000].map(exportMinutes)).toEqual([3, 4, 5, 6, 7, 9, 1]);
+  expect([91_000, 120_000, 170_000, 178_000, 240_000, 300_000, 20_000].map(exportMinutes)).toEqual([4, 5, 7, 7, 10, 12, 1]);
   expect([words.takes(1), words.takes(6)]).toEqual(["This takes about 1 minute. Keep Offcut open.", "This takes about 6 minutes. Keep Offcut open."]);
 });
 
 it("one video: the time is said first; 'Not now' starts nothing, 'Export it' starts it once", async () => {
   await press("export");
-  expect(get("phone-ask")?.textContent).toContain(`${phoneWords.ask.exportVideo.title}${words.takes(5)}`);
+  expect(get("phone-ask")?.textContent).toContain(`${phoneWords.ask.exportVideo.title}${words.takes(7)}`);
   expect(did.start).not.toHaveBeenCalled();
   await press("ask-no");
   await wait(700);
@@ -104,7 +104,7 @@ it("the last free export asks its own question alone, with the time in it", asyn
   await now({ gate: "confirm_last" });
   await wait();
   expect(document.querySelectorAll('[data-testid="ask-yes"]')).toHaveLength(1);
-  expect(get("phone-ask")?.textContent).toContain(`${phoneWords.ask.lastExport.body} ${words.takes(5)}`);
+  expect(get("phone-ask")?.textContent).toContain(`${phoneWords.ask.lastExport.body} ${words.takes(7)}`);
   await press("ask-yes");
   expect(did.confirm).toHaveBeenCalledTimes(1);
 });
