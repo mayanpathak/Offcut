@@ -16092,3 +16092,21 @@ With both flags off nothing changes: a scene without a title behind gets the sam
 **Tests, run here because CI stopped at the first red file and saw nothing after it:** `offcut-api`, `offcut-types` and `offcut-mp4` whole: 892 passed, 0 failed, 1 ignored. `offcut-scene` whole: 643 passed, 0 failed, 4 ignored. Clippy of `offcut-api`, format, file tree, copy codes: clean. The page's unit tests whole: 3,911 passed, 1 failed.
 
 **The one that failed, not changed:** `broll-ideas.test.ts`, "Find a clip on Pixabay" opens the picker: it gives a lazy tab one second to load. Red 5 times in 9 runs alone while the computer was busy (68 % load read once). Then our page code and `main`'s in turn, six rounds, at 0 to 45 % load: 6 of 6 green each, in the same time (about 1.6 s). So it comes from the load, not from this branch; the same test had a wait added in Entry 444. **Not run:** the golden frames, the wasm build and the browser suites, which are CI's.
+
+## Entry 591 - 2026-12-30 - V6.11.1 P610: The speaker in a shape is framed round the head, with a new background
+
+**Seen on the live site** after pull request 45 (main `66039ad`), in the exported sample clip with a new background: for two seconds the video goes into a rounded square, and the square cut the face off at the eyes. The export of the night before had it too; it was not noted then.
+
+**The cause, measured in the test:** a shape frame (D-684) takes its square from the picture, and stands on the canvas, round 40 % of the height, where a speaker's face usually is. A head too low for captions under it (D-1226) is much lower: in the test the hair begins at row 821 of 1,920 and the mouth is at 1,577, and the square ended at row 1,301. The plan is asked for a shape frame in every clip of 20 seconds or more, so a person who sits low meets it often.
+
+**The cure (D-1229):** for the made-up face of D-1226 only, the shape is taken from, and stands at, the middle of the head. Both move by the same share, so what is over the middle goes down and the hair never rises into the captions. `Scene::low_head` in `face_zones/wall.rs`, `Track::around` in `events/shape_frame.rs`. Any other scene has no low head and is drawn as before. A background already made is right without a new Apply. The wasm is 253 bytes larger (10,331,242).
+
+**Tests:** one in `baked.test.ts` through the real wasm (the square holds hair, mouth and chin and is under the captions; a high head's square stays), red on the old build; one in `shape_frame.rs`; two lines in `wall.rs`. No golden picture, snapshot, fixture or older test changed.
+
+**Run here:** `baked.test.ts` whole (28); the tests of `shape_frame` and `wall` (12), `cards.rs` (50), `catalog_complete.rs` (5), `staged_look.rs` (12); clippy, format, ESLint, type check, file tree, copy codes.
+
+**Looked at, one picture a second:** the sample clip on the shelf wall, made and exported on this computer with the real cut-out and a stand-in plan with a rounded square and a circle: the face is whole in both, the captions over it, the list on the wall. A circle's edge touches the chin when the head is nearest. Applied in 343 s.
+
+**The live checks of pull request 45, the same day, in the founder's Chrome:** the landing page stays; no second scrollbar; every card of the exported sample clip on the wall (P609 holds); the second wall and an own picture applied; own room and back. The first Apply took 495 s for 67 s of video on an idle computer, the next walls 96 s and 78 s.
+
+**Known, not changed:** a recording in its own room with a face that low is still framed at 40 %. "Try a sample" took about 11.5 minutes here: 35 MB from the asset host at 0.04 to 0.18 MB/s, while another host gave 4.7 MB/s; its first try went back to the start page after about five minutes without a message, while Offcut was in use in another tab, and was not explained. **Not run:** the browser suites and the golden frames (CI's); Free and signed out, live; a dropped file over 45 minutes, live.

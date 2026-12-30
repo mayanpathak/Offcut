@@ -13,12 +13,17 @@
 //! A room lower than the visual makes it smaller; one that would leave its
 //! words too small to read leaves it out: the captions say them anyway.
 //! Only for that made-up face: any other scene is drawn as before.
+//!
+//! `low_head` (P610, D-1229) says where the middle of such a head is, for the
+//! shape that frames the speaker (`events/shape_frame.rs`).
 
 use std::collections::BTreeMap;
 
 use offcut_types::{ClipInfo, FaceZone, FrameKey, OutMs};
 
-use super::{Band, FaceText, Moves, Report, SAMPLE_MS, Seen, bands, in_zone, last_at, union};
+use super::{
+    Band, EYES_ABOVE, FaceText, Moves, Report, SAMPLE_MS, Seen, bands, in_zone, last_at, union,
+};
 use crate::display_list::{DrawCmd, Rect};
 use crate::events::{self, EventTrack};
 use crate::placement::{self, EVENT_ZONE_GAP};
@@ -33,6 +38,10 @@ const FINISHED: (u32, u32) = (1_088, 1_920);
 pub const WALL_TEXT_MIN: f32 = 22.0;
 /// And a visual is never smaller than this much of its size (assumption).
 pub const WALL_SCALE_MIN: f32 = 0.5;
+/// The middle of such a head is this much of the height under the middle of
+/// its zone's hair line and its mouth: the hair reaches 80 rows of 1,920 over
+/// that line (`hairTouch`), the chin about 180 under the mouth (assumption).
+const HEAD_BELOW: f32 = 50.0 / 1_920.0;
 
 /// The made-up face of `keys`: the picture is a finished one, and every key
 /// has the same face, as high as the picture. No face of a recording is that.
@@ -75,6 +84,15 @@ fn placed(content: Rect, words: Option<f32>, room: Option<Rect>) -> Place {
 }
 
 impl Scene {
+    /// Where the middle of a head too low for captions under it is, hair to
+    /// chin, as a share of the picture's height; `None` for a scene without a
+    /// made-up face.
+    pub(crate) fn low_head(&self) -> Option<f32> {
+        let (keys, clip) = self.video.framed()?;
+        let zone = made_up(keys, clip)?;
+        Some((zone.eyes_y - EYES_ABOVE + zone.mouth_y) / 2.0 + HEAD_BELOW)
+    }
+
     /// `face` with every visual of the event zone on the wall, for a scene of
     /// a made-up face; for any other, `face` as it is.
     pub(super) fn on_the_wall(&self, face: Option<FaceText>) -> Option<FaceText> {
@@ -240,6 +258,9 @@ mod tests {
     fn only_the_made_up_face_of_a_finished_picture_has_a_wall() {
         let zone = made_up_at(900.0);
         assert!(scene(FINISHED, zone).face.unwrap().wall.is_some());
+        // The hair line at 900, the mouth at 1,574: the middle of the head is at 1,287.
+        let head = scene(FINISHED, zone).low_head().unwrap();
+        assert!((head * 1_920.0 - 1_287.2).abs() < 0.5);
         let real = FaceZone {
             height: 0.99,
             ..zone
@@ -256,6 +277,7 @@ mod tests {
                 scene.placed_texts()
             );
             assert_eq!(scene.face, scene.placed_texts());
+            assert_eq!(scene.low_head(), None);
             assert!(scene.tracks.iter().all(|t| scene.wall_place(t).is_none()));
         }
     }
