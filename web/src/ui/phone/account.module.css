@@ -177,3 +177,11 @@
   composes: row;
   color: var(--danger);
 }
+
+/* "See plans", the last line of the plan's card: the card's own edges are the row's. */
+.plansRow {
+  composes: row;
+  width: auto;
+  margin: 0 calc(-1 * var(--ph-side)) calc(-1 * var(--ph-side));
+  border-top: 1px solid var(--ph-rim);
+}

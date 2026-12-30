@@ -76,6 +76,10 @@ export const PAGES: readonly State[] = [
   accountOf("Creator that ends", pays({ cancel_at_period_end: true })),
   // Without phone screens its line is left out (D-1230).
   accountOf("past due", pays({ status: "past_due" }), "account-plan-line"),
+  // P525b, P525c: the plans' address inside the app; and back from paying, in the app and beside it.
+  { name: "the plans page inside the app", path: "/plans", options: { session: FREE }, go: async (page) => { await seen("account-signed-in")(page); await expect(page).toHaveURL(/\/account$/); }, only: ["app", "denied"] },
+  { name: "back from paying", path: "/account?checkout=success", options: { session: pays() }, go: async (page) => { await seen("account-subscription")(page); await expect(page.getByTestId("checkout-notice")).toContainText("You are on Creator now."); } },
+  { name: "back without paying", path: "/account?checkout=cancel", options: { session: FREE }, go: seen("checkout-notice") },
   { name: "deleting the account", path: "/account", options: { session: FREE }, go: async (page) => { await seen("account-data")(page); await page.getByTestId("account-data").getByRole("button", { name: /delete/iu }).click(); await seen("delete-dialog")(page); } },
   { name: "Settings, signed out", path: "/settings", go: seen("brand-setting") },
   { name: "Settings, Free", path: "/settings", options: { session: FREE }, go: seen("brand-form") },

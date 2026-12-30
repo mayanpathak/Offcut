@@ -5,6 +5,7 @@
 import type { Page } from "@playwright/test";
 
 import { KEEPS_ITS_WORDS, PHONE_BANNED } from "../../src/copy/phone-banned";
+import { phoneWords } from "../../src/copy/phone-words";
 
 /**
  * Known to be smaller, each with the prompt that ends it. One that is never met again fails the spec: it must go. None since
@@ -15,6 +16,8 @@ export const SMALL_FOR_NOW: readonly { what: string; selector: string; until: st
 
 /** A price, or a way to pay (D-1029). An underscore is a letter here: `upgrade_prompt` is a name in the list of events. */
 const PAYING = String.raw`[$€£₹]\s?\d|\d\s?(USD|EUR|INR)\b|\/\s?(month|year)\b|(^|[^a-z_])(upgrade|buy|subscribe)([^a-z_]|$)`;
+/** The app's two sentences on where plans are managed (D-1239, P525c): words alone. In a link or a button they are a way to pay. */
+const MAY_SAY: readonly string[] = [phoneWords.account.managed, phoneWords.usedUp.goOn];
 const OWN = '[data-word], [data-testid="caption-editor"], [data-testid="home-card"], [data-testid="source-sentences"], [data-testid="picker-list"], [data-testid="picker-places"]';
 
 export type Faults = { wide: string[]; small: string[]; words: string[]; prices: string[]; excused: string[] };
@@ -22,7 +25,7 @@ export type Faults = { wide: string[]; small: string[]; words: string[]; prices:
 /** `left`: a selector of what is not read, for a screen that says why (P492). */
 export function faultsOf(page: Page, left?: string): Promise<Faults> {
   return page.evaluate(
-    ({ words, own, excuses, paying, keeps }) => {
+    ({ words, own, excuses, paying, keeps, maySay }) => {
       const seen = (e: Element): boolean => {
         const r = e.getBoundingClientRect();
         return r.width > 0 && r.height > 0 && r.right > 0 && r.left < innerWidth && r.bottom > 0 && r.top < innerHeight && e.closest("[inert]") === null && getComputedStyle(e).visibility !== "hidden";
@@ -53,6 +56,8 @@ export function faultsOf(page: Page, left?: string): Promise<Faults> {
         else excused.add(excuse.what);
       }
 
+      /** A text without the two sentences, where nothing around it or in it can be tapped. */
+      const plain = (text: string, e: Element): string => (e.closest("a, button") === null && e.querySelector("a, button") === null ? maySay.reduce((left, one) => left.replaceAll(one, ""), text) : text);
       const said: string[] = [];
       const kept = new Set<string>();
       // A price can stand in two pieces, "$" and "15": the element's text as one, too.
@@ -61,12 +66,12 @@ export function faultsOf(page: Page, left?: string): Promise<Faults> {
       for (let n = walk.nextNode(); n !== null; n = walk.nextNode()) {
         const at = n.parentElement;
         if (at === null || at.closest(`script, style, [inert], ${own}`) !== null || at.getClientRects().length === 0) continue;
-        said.push(n.textContent ?? "");
+        said.push(plain(n.textContent ?? "", at));
         // The section about the program on a computer keeps its words (docs/app §6.9); a price is not one of them.
         if (at.closest("section")?.querySelector("h2")?.textContent === keeps) kept.add(n.textContent ?? "");
         const around = at.parentElement;
         for (const e of around === null || around === document.body ? [at] : [at, around]) {
-          if (e.childNodes.length > 1 && e.textContent.length < 80 && e.querySelector(own) === null) whole.add(e.textContent);
+          if (e.childNodes.length > 1 && e.textContent.length < 80 && e.querySelector(own) === null) whole.add(plain(e.textContent, e));
         }
       }
       for (const e of document.querySelectorAll("[aria-label], [placeholder], [title]")) {
@@ -79,6 +84,6 @@ export function faultsOf(page: Page, left?: string): Promise<Faults> {
       const found = text.filter((s) => !kept.has(s)).flatMap((s) => words.filter((w) => new RegExp(`(^|[^a-z])${w}([^a-z]|$)`, "i").test(s)).map((w) => `"${w}" in "${s.trim().slice(0, 60)}"`));
       return { wide, small: [...new Set(small)], words: found, prices: prices.map((s) => s.trim()), excused: [...excused] };
     },
-    { words: PHONE_BANNED, keeps: KEEPS_ITS_WORDS, own: left === undefined ? OWN : `${OWN}, ${left}`, paying: PAYING, excuses: SMALL_FOR_NOW.map(({ what, selector }) => ({ what, selector })) },
+    { words: PHONE_BANNED, keeps: KEEPS_ITS_WORDS, maySay: MAY_SAY, own: left === undefined ? OWN : `${OWN}, ${left}`, paying: PAYING, excuses: SMALL_FOR_NOW.map(({ what, selector }) => ({ what, selector })) },
   );
 }

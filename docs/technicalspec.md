@@ -1732,6 +1732,7 @@ offcut/
 │   │       │   ├── phone-panels.test.ts        (App, P485 to P487) what the phone adds around the reused panels
 │   │       │   ├── phone-refusals.test.ts      (App, P490) a phone that cannot run Offcut; the used-up month
 │   │       │   ├── phone-says.test.ts          (App, P489) messages: said once, over sheets and buttons, sign-in
+│   │       │   ├── see-plans.test.ts           (App, P525c) under each used-up limit: the sentence in the app, the link in Chrome, a computer as today
 │   │       │   ├── phone-shorts.test.ts        (App, P505) No keeps the list, Yes runs the website's code once
 │   │       │   ├── phone-brand.test.ts         (App, P488b) the row, its ways out, the bar's line on Free
 │   │       │   ├── phone-account.test.ts       (App, P491) every state of the account, one read, and the visit without phone screens
@@ -1749,6 +1750,7 @@ offcut/
 │   │       │   ├── phone-signin.test.ts    (App, P472) typed letter by letter, not sent, sent, closed
 │   │       │   ├── SampleVideo.tsx         (App, P471; AP-25) the finished short a new person sees
 │   │       │   ├── ScreenLayer.tsx         (App, P471; D-1088) one screen, and how it slides in and out
+│   │       │   ├── SeePlans.tsx                (App, P525c; D-1239) the way to `/plans`: a link in a phone's Chrome, one sentence inside the app
 │   │       │   ├── home-card.ts            (App, P471) what the large card shows: what is really there
 │   │       │   ├── home.module.css         (App, P471) Home, and the screens' slide
 │   │       │   ├── editor.module.css       (App, P474) the phone's editor: its bar, the video's box, the tabs

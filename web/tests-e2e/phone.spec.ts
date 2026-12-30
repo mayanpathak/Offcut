@@ -379,6 +379,11 @@ test("each of the four checks sees what it is for", async ({ page }) => {
   }
   await wrong("<p><b>$</b><span>15</span></p>");
   expect((await faultsOf(page)).prices).toEqual(["$15"]);
+  // The app's own sentence passes as words, and in nothing that can be tapped (D-1239).
+  await wrong(`<p>${phoneWords.usedUp.goOn}</p>`);
+  expect((await faultsOf(page)).prices).toEqual([]);
+  await wrong(`<p><a href="/x">${phoneWords.usedUp.goOn}</a></p>`);
+  expect((await faultsOf(page)).prices).toEqual([phoneWords.usedUp.goOn]);
   await wrong("<p>Any subscription is cancelled. 3 exports a month. <code>upgrade_prompt</code></p>");
   expect((await faultsOf(page)).prices).toEqual([]);
 });
@@ -386,6 +391,9 @@ test("each of the four checks sees what it is for", async ({ page }) => {
 /** In a visit without phone screens the words are a computer's, and its list of the anonymous events names one "Upgrade prompt". */
 const EVENTS = '[data-testid="analytics-events"]';
 const toPay = (api: FakeApi) => api.requests.filter(({ path: at }) => at.startsWith("/billing/"));
+/** Where the plans can be seen (P525c): in a phone's Chrome on these screens, and inside the app nowhere. */
+const plansLinks = (page: Page) => page.locator('a[href*="plans"]').count();
+const LEADS_TO_PLANS = ["the account, Free", "the account, Creator", "the account, Creator that ends", "the account, past due", "deleting the account", "back from paying", "back without paying", "the long page, the month used up", "the month's exports used up"];
 
 /**
  * P492 and P493: no price, no way to pay and no word of a computer, on every page and in every state of it. M6 and M8 run it
@@ -398,6 +406,7 @@ for (const visit of ["app", "chrome", "denied"] as const satisfies readonly Visi
       const { prices, words } = await faultsOf(page, visit === "denied" ? EVENTS : undefined);
       expect.soft({ prices, words: visit === "denied" ? [] : words }, name).toEqual({ prices: [], words: [] });
       expect.soft(toPay(api), name).toEqual([]);
+      expect.soft(await plansLinks(page), `${name}: ways to the plans`).toBe(visit === "chrome" && LEADS_TO_PLANS.includes(name) ? 1 : 0);
     });
     expect(reached).toBeGreaterThan(15);
   });
@@ -409,6 +418,7 @@ for (const visit of ["app", "chrome"] as const) {
     test.setTimeout(patient(120_000));
     const names: string[] = [];
     await walkClip(page, visit, ANSWER, async ({ api, name }) => {
+      expect.soft(await plansLinks(page), `${name}: ways to the plans`).toBe(visit === "chrome" && LEADS_TO_PLANS.includes(name) ? 1 : 0);
       names.push(name);
       const { prices, words } = await faultsOf(page);
       expect.soft({ prices, words }, name).toEqual({ prices: [], words: [] });
@@ -486,6 +496,25 @@ test.describe("the plans page", () => {
     });
     await openAt(page, "/plans", "chrome", { session: { plan: "free" } });
     await expect(page.getByTestId("offer-creator_monthly")).toBeEnabled();
+  });
+
+  test("“See plans” opens beside the page, and what was paid there is seen on the way back", async ({ page, context }) => {
+    const api = await openAt(page, "/account", "chrome", { session: { plan: "free" } });
+    const [beside] = await Promise.all([context.waitForEvent("page"), page.getByTestId("see-plans").tap()]);
+    await expect(beside).toHaveURL(/\/plans$/);
+    await beside.close();
+    if (api.account.session !== null) Object.assign(api.account.session, PAYS);
+    // The page was away for longer than a look at a message: its clock is moved, not waited for.
+    await page.evaluate(() => {
+      const show = (state: string): void => { Object.defineProperty(document, "visibilityState", { configurable: true, value: state }); document.dispatchEvent(new Event("visibilitychange")); };
+      const now = Date.now.bind(Date);
+      show("hidden");
+      Date.now = () => now() + 60_000;
+      show("visible");
+      Date.now = now;
+    });
+    await expect(page.getByTestId("account-plan-line")).toHaveText("Your plan: Creator");
+    await expect(page.getByTestId("account-subscription")).toHaveText("It renews on 3 January 2030.");
   });
 
   test("inside the app: the account, and no price for one frame; a return from paying says so there", async ({ page, context }) => {

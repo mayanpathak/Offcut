@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Only the real package claims the live site's links; the test app must not. -->
+<!-- Only the real package claims the live site's links; the test app must not. It names the addresses the app opens, one by
+     one (docs/app D-1237): /plans, where a phone's own browser pays, is not among them and must never be. A new page of the
+     site that the app should open needs a line here. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <application>
         <activity android:name=".LauncherActivity" android:exported="true">
@@ -7,7 +9,14 @@
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
-                <data android:scheme="https" android:host="offcut-one.vercel.app" />
+                <data android:scheme="https" />
+                <data android:host="offcut-one.vercel.app" />
+                <data android:path="/" />
+                <data android:pathPrefix="/app" />
+                <data android:pathPrefix="/auth" />
+                <data android:pathPrefix="/account" />
+                <data android:pathPrefix="/settings" />
+                <data android:pathPrefix="/legal" />
             </intent-filter>
         </activity>
     </application>

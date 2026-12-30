@@ -36,7 +36,8 @@ const words = phoneWords.account;
 const get = (id: string) => document.querySelector<HTMLElement>(`[data-testid="${id}"]`);
 const wait = (ms = 30) => act(async () => { await new Promise((r) => setTimeout(r, ms)); });
 const tap = async (id: string) => { await act(async () => { get(id)?.click(); await Promise.resolve(); }); await wait(); };
-const said = () => document.body.textContent;
+/** What stands there, without the one sentence the app may say: Google allows it as words, never as a link (D-1239). */
+const said = () => document.body.textContent.replace(get("account-managed")?.querySelector("a, button") === null ? words.managed : "", "");
 const draw = async () => {
   await act(async () => { root.render(createElement(MemoryRouter, null, createElement(AccountPage, { homePath: "/" }))); await Promise.resolve(); });
   // The phone's page is a chunk of its own.
@@ -96,7 +97,7 @@ it("Free: the plan, the month's numbers, one sentence on plans without a link; t
   expect(get("account-plan-line")?.textContent).toBe(words.free);
   expect(get("account-exports")?.textContent).toBe("2 of 3 exports left this month");
   expect(get("account-requests")?.textContent).toContain("2 of 3");
-  expect(get("account-managed")?.textContent).toBe("Plans are managed on Offcut's website.");
+  expect(get("account-managed")?.textContent).toBe("Plans are managed on Offcut's website. Go there to upgrade or cancel.");
   expect(document.querySelector('[data-testid="account-plan"] :is(a, button)')).toBeNull();
   expect(said()).not.toMatch(PRICE);
   expect(m.read).toHaveBeenCalledTimes(1);
@@ -240,4 +241,21 @@ it("an account read again as the page comes to the front is what stands there", 
   await wait();
   expect(get("account-subscription")?.textContent).toBe("It renews on 3 January 2027.");
   state.mockRestore();
+});
+
+it.each([["free", null], ["creator", sub()], ["creator", sub({ status: "past_due" })]] as const)("in a phone's Chrome (%s) “See plans” stands in place of the sentence, and opens beside the page (P525c)", async (plan, subscription) => {
+  setPhoneState({ phone: true, inApp: false });
+  signIn(plan, subscription);
+  await draw();
+  const link = get("see-plans");
+  expect([link?.textContent, link?.getAttribute("href"), link?.getAttribute("target"), link?.getAttribute("rel")]).toEqual(["See plans", "/plans", "_blank", "noopener"]);
+  expect(get("account-managed")).toBeNull();
+  expect(document.body.textContent).not.toMatch(PRICE);
+});
+
+it("inside the app nothing leads to the plans (P525c)", async () => {
+  signIn("creator", sub({ status: "past_due" }));
+  await draw();
+  expect(get("see-plans")).toBeNull();
+  expect(document.querySelector('a[href*="plans"]')).toBeNull();
 });

@@ -254,3 +254,17 @@
   font-weight: var(--ph-fw-button);
   text-decoration: none;
 }
+
+/* A link that stands where a button would, at a button's size (`SeePlans.tsx`). */
+.linkButton {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: var(--ph-button-h);
+  overflow: hidden;
+  border-radius: var(--ph-r-button);
+  background: var(--ph-main);
+  color: var(--ph-on-main);
+  font-weight: var(--ph-fw-button);
+  text-decoration: none;
+}

@@ -159,8 +159,8 @@ export const phoneWords = {
     creator: "Your plan: Creator",
     exportsLeft: (left: number, total: number): string => `${String(left)} of ${String(total)} exports left this month`,
     watermark: "Free exports carry a small watermark.",
-    /** The one sentence on plans, without a link. */
-    managed: "Plans are managed on Offcut's website.",
+    /** Inside the app, without a link (D-1239). */
+    managed: "Plans are managed on Offcut's website. Go there to upgrade or cancel.",
     /** The fact alone: a phone has no place to mend it, and points nowhere. */
     pastDue: "Your last payment did not go through.",
     /** Back from paying (D-1238); the second sentence in the browser alone. */
@@ -180,6 +180,8 @@ export const phoneWords = {
   },
   /** §6.8c, §12.4 ★: `/plans`, in a phone's own browser alone. The prices are not here: they are the website's own words. */
   plans: {
+    /** The link to it, in a phone's ordinary Chrome alone. */
+    see: "See plans",
     title: "Offcut plans",
     creator: "Creator",
     holds: "No watermark and no monthly limit on exports, in up to 1080p where your phone can.",
@@ -190,11 +192,13 @@ export const phoneWords = {
     again: "Try again",
     manage: "Manage or cancel",
   },
-  /** §12.4: a limit that is used up, without a price or a pointer to a plan. */
+  /** §12.4: a limit that is used up, without a price. */
   usedUp: {
     exports: (total: number): string => `You have used this month's ${String(total)} free exports`,
     /** `day`: "1 January". */
     comeBack: (day: string): string => `They come back on ${day}.`,
+    /** Inside the app, without a link: the sentence Google's own example has (D-1239). */
+    goOn: "To go on now, go to Offcut's website to upgrade.",
     close: "Done",
   },
   /** §12.3b, §12.3c ★: a recording that stays whole. */

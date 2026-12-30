@@ -196,7 +196,7 @@ it("a refused video says why in a sheet, once each line; no captions offers the 
   useIntakeStore.setState({ step: "refused", code: "REJECT_DURATION" });
   await draw(createElement(IntakeSheets));
   const said = get("intake-sheet")?.textContent ?? "";
-  expect(said.split("45 minutes")).toHaveLength(2);
+  expect(said.split("1.5 hours")).toHaveLength(2);
   await act(async () => { get("intake-close")?.click(); await Promise.resolve(); });
   expect(way.letGo).toHaveBeenCalledOnce();
   await act(async () => { useIntakeStore.setState({ step: "no_captions", code: null }); await Promise.resolve(); });

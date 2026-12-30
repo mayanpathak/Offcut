@@ -1389,3 +1389,22 @@ The founder's yes from B4. "Stop" in the first seconds of an export took 6 to 10
 **A computer:** nothing new on any page. An address nobody links to, `/plans`, leads to the account instead of the landing page; with the flag off it is unknown, as today.
 
 **The gate:** `routes.tsx` is additive now (two added places); no removed line. `pricing-readers.test.ts` names the sixth reader. **Tests.** New: the page in each row of the plan's table, 15; the watcher, 4; the route with the flag on and off, 2; `payingOpen()`, 1; the return on the account and the account read again, 5. Four guards were broken on purpose and their tests went red: the page's door, the checkout's guard, `payingOpen()`, the flag at the route. `phone-no-paying.test.ts` is unchanged and green. In the browser, 6 walks, the first at 360 and 412 px: one checkout and one portal asked of the fake server, and inside the app every text that ever stood in the page was written down: no price among them. **Real calls:** none.
+
+## Entry 90 - 2026-12-30 - P525c: the app says where to go. Milestone M8b
+
+**The app says in words where plans are managed; a phone's Chrome has the link; and the app does not open the page that sells.**
+
+- **Inside the app** (★): "Plans are managed on Offcut's website. Go there to upgrade or cancel." on the account; "To go on now, go to Offcut's website to upgrade." under a limit that is used up. Words alone: nothing there can be tapped.
+- **In a phone's ordinary Chrome** the same places have "See plans". It opens beside the page, so that an open video is still there after paying.
+- **Where:** the account; the month's used-up exports, in three places; and the month's used-up long video, where the website shows its two offers and a phone said nothing.
+- **The package** claims `/`, `/app`, `/auth`, `/account`, `/settings` and `/legal`, no longer the whole site. The merged manifest was read again: these six, no permission added.
+- **The Refund Policy** on a phone says that one cancels "on the plans page of Offcut's website", which is now true.
+- **Decided unattended (reversible):** D-1269.
+
+**Found, not fixed:** `/plans` says what Creator changes for exports, not that it also has more requests and stylings a month; the plan gives no words for it. A question for CP B.
+
+**A computer:** nothing. It has today's two offers at the long video's gate, and fetches no new screen. The flag-off build was made again: `/plans` leads to the landing page there, on a phone and on a computer.
+
+**The gate:** no removed line. **Tests.** New: each used-up limit in the app, in Chrome and on a computer, 7; the account's link and its absence, 4; the package's addresses against the site's, 1. In the browser on a build of this day: the walks for prices and words over every page in three kinds of visit and around a finished clip in two, now with `/plans` and the return from paying among them; the plans page, 7; the landing page's prices; the first path from Home to a saved short at both sizes, which also proves the engine merged in Entry 88. All green. **The page's whole unit suite, once, before the push:** 4,670 of 4,672. The two were sentences of the app's own tests that had changed on purpose, and are green after the repair: the line under a used-up limit (this entry), and the refusal of a video that is too long, which says "1.5 hours" since Entry 88. That one had been red in the first run after the merge and was overlooked there. The licence check is green. **Real calls:** none tonight; the release stands at $0.145 of its $0.50.
+
+**Owed:** `/plans` on the founder's phone, in Chrome and in the test app: the phone was not on the cable. It goes with P527. **Not run:** the rest of `phone.spec.ts` (B-roll, controls, long video, one video), whose code this batch did not touch.

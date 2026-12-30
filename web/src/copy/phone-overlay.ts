@@ -277,8 +277,8 @@ export const phoneLegal: Partial<Record<LegalDoc, Readonly<Record<string, readon
     Changes: [["leaves your computer.", "leaves your phone."]],
   },
   refunds: {
-    // The phone's account page has no way to cancel, and says where plans are managed (§12.4).
-    Cancelling: [["from your account page.", "from your account page on Offcut's website."]],
+    // On a phone one cancels on `/plans`, in the browser (D-1235); the phone's account has no way to.
+    Cancelling: [["from your account page.", "on the plans page of Offcut's website."]],
   },
 };
 

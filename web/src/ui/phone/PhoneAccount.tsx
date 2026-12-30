@@ -1,5 +1,6 @@
 // App (docs/app §8.7, §12.4; D-996, D-1230): the account on a phone: who is signed in, the plan as a word, the month's
-// numbers, and the person's data. No price, no way to pay, and one sentence on where a plan is managed. `AccountPage` has
+// numbers, and the person's data. No price and no way to pay: inside the app one sentence says where a plan is managed, in
+// Chrome a link leads there (P525c). `AccountPage` has
 // read the account already and hands it on: nothing here asks for it a second time.
 
 import { type ReactNode, useEffect, useState } from "react";
@@ -27,6 +28,7 @@ import { ModalSheet } from "./ModalSheet";
 import phone from "./phone.module.css";
 import { ChevronIcon, PersonIcon } from "./phone-icons";
 import { PhoneSignInForm } from "./PhoneSignIn";
+import { SeePlans } from "./SeePlans";
 
 const words = phoneWords.account;
 
@@ -65,7 +67,7 @@ function Plan({ me }: { me: MeResponse | null }) {
         {FEATURES.shorts_control ? <AccountMeterLines /> : null}
       </div>
       {free ? <p className={styles.line}>{words.watermark}</p> : null}
-      <p className={styles.line} data-testid="account-managed">{words.managed}</p>
+      {phoneState().inApp ? <p className={styles.line} data-testid="account-managed">{words.managed}</p> : <SeePlans className={styles.plansRow}><ChevronIcon /></SeePlans>}
     </section>
   );
 }

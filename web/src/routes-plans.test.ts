@@ -4,6 +4,8 @@
 import { matchRoutes } from "react-router";
 import { beforeEach, expect, it, vi } from "vitest";
 
+import manifest from "../../android/app/src/release/AndroidManifest.xml?raw";
+
 const m = vi.hoisted(() => ({ phone: false }));
 vi.mock("./config/features", async (real) => {
   const { FEATURES } = await real<typeof import("./config/features")>();
@@ -18,4 +20,17 @@ it.each([[false, "*"], [true, "/plans"]])("phone %s: /plans is answered by the r
   expect(matchRoutes(router.routes, "/plans")?.at(-1)?.route.path).toBe(row);
   // The row of an unknown address stays the last.
   expect(router.routes.at(-1)?.path).toBe("*");
+}, 30_000);
+
+it("the package opens every page of the site but /plans (D-1237)", async () => {
+  m.phone = true;
+  const whole = [...manifest.matchAll(/android:path="([^"]+)"/gu)].map(([, at]) => at);
+  const begins = [...manifest.matchAll(/android:pathPrefix="([^"]+)"/gu)].map(([, at]) => at ?? "");
+  const claims = (at: string) => whole.includes(at) || begins.some((prefix) => prefix !== "" && at.startsWith(prefix));
+  const { router } = await import("./routes");
+  const pages = router.routes.map((route) => route.path ?? "").filter((at) => at !== "*");
+  expect(pages.length).toBeGreaterThan(6);
+  expect(pages.filter((at) => !claims(at))).toEqual(["/plans"]);
+  // Android reads these as patterns too, and none may stand here: they could take in more than they say.
+  expect(manifest).not.toMatch(/pathPattern|pathAdvancedPattern|pathSuffix/u);
 }, 30_000);

@@ -68,11 +68,12 @@ describe("a phone that cannot run Offcut", () => {
 });
 
 describe("PhoneLimitNote", () => {
-  it("says what is used and when it comes back, once nothing is left on Free; never a price or a plan", async () => {
+  it("says what is used and when it comes back, once nothing is left on Free; in the app where to go on, never a price, nothing to tap", async () => {
     useEntitlementStore.setState({ claims: { period_end: DECEMBER } as never });
     now.is = { plan: "free", freeExportsRemaining: 0 };
     const said = await draw(PhoneLimitNote, {});
-    expect(said).toMatch(/^You have used this month's \d+ free exports\. They come back on 1 January\.$/);
+    expect(said.trim()).toMatch(/^You have used this month's \d+ free exports\. They come back on 1 January\. To go on now, go to Offcut's website to upgrade\.$/);
+    expect(said).not.toMatch(/[$€₹]/u);
     expect(document.querySelector("a, button")).toBeNull();
   });
 

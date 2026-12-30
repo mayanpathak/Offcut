@@ -25,6 +25,7 @@ import { Working } from "./PhoneExport";
 import { useUsedUp } from "./PhoneLimitNote";
 import { CheckIcon, PictureIcon } from "./phone-icons";
 import { ScreenLayer } from "./ScreenLayer";
+import { SeePlans } from "./SeePlans";
 import { useBack } from "./use-back";
 import { usePosterFile } from "./use-poster-file";
 
@@ -85,7 +86,7 @@ function Summary({ batch, handed, again, onRetry }: { batch: ExportBatch; handed
     <>
       <h1 className={styles.moment} role="status" data-testid="kept-done">{words.saved(handed)}</h1>
       {failed === 0 ? null : <p className={styles.large} data-testid="kept-failed">{words.failed(failed)}</p>}
-      {batch.skipped === 0 ? null : <p className={styles.large} data-testid="kept-limit">{title}. {body}</p>}
+      {batch.skipped === 0 ? null : <p className={styles.large} data-testid="kept-limit">{title}. {body} <SeePlans /></p>}
       <div className={styles.choices} data-foot="">
         {failed === 0 ? null : <Button variant="primary" onClick={() => { afterBrand(() => { onRetry(); void retryFailed(); }); }} data-testid="shorts-export-retry">{shortsCopy.card.retry}</Button>}
         <Button variant={failed === 0 ? "primary" : "secondary"} onClick={endBatch} data-testid="shorts-export-close">{done.done}</Button>
@@ -173,7 +174,7 @@ export function PhoneExportShorts() {
         onNo={closeExport}
         onYes={() => { afterBrand(() => void confirmExport()); }}
       />
-      <PhoneTell open={none} {...usedUp} close={phoneWords.usedUp.close} onClose={() => { setNone(false); }} />
+      <PhoneTell open={none} {...usedUp} close={phoneWords.usedUp.close} more={<SeePlans button />} onClose={() => { setNone(false); }} />
       <div className={styles.over}>
         <ScreenLayer shown={going} side="right">{last === null ? null : <Batch batch={last} shown={going} />}</ScreenLayer>
       </div>

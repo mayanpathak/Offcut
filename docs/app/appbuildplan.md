@@ -142,11 +142,12 @@ A prompt marked "Milestone M<n>" ends by running that list and writing each line
 
 **M8b (P525c)**
 
-- [ ] `/plans` in a phone's Chrome: the offers with their prices, one checkout asked, "Manage or cancel" for a Creator; the same page without the engine's check.
-- [ ] Inside the app: no price at `/plans`, not for one frame; no link to it anywhere; the price walk and the word scan whole and green.
-- [ ] The merged manifest of the `release` package claims the named addresses only.
-- [ ] A computer sees nothing new; with the flag off `/plans` is an unknown address, as today.
-- [ ] `gate: ok`; the push.
+- [x] `/plans` in a phone's Chrome: the offers with their prices, one checkout asked, "Manage or cancel" for a Creator; the same page without the engine's check. *(At 360 and 412 px, with the fake server and a fake merchant; also on a visit whose phone screens did not load.)*
+- [x] Inside the app: no price at `/plans`, not for one frame; no link to it anywhere; the price walk and the word scan whole and green. *(Every text that ever stood in the page was written down. In Chrome each page is held to the exact number of links to the plans, inside the app to none.)*
+- [x] The merged manifest of the `release` package claims the named addresses only. *(`/`, `/app`, `/auth`, `/account`, `/settings`, `/legal`; a test holds the list against the site's own.)*
+- [x] A computer sees nothing new; with the flag off `/plans` is an unknown address, as today. *(Flag off: the landing page, on a phone and on a computer, on a build of this day.)*
+- [ ] `gate: ok`; the push. *(The gate: ok. The push and its CI run: in the pull request.)*
+- Owed: `/plans` on the founder's phone, in Chrome and in the test app (it was not on the cable); with P527.
 
 **M9 (P532)**
 

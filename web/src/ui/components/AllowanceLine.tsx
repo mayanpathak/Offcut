@@ -15,6 +15,12 @@ import { startCheckout } from "../../usecases/start-checkout";
 import { Button } from "../primitives/Button";
 import styles from "../styles/components.module.css";
 import { pricesHidden } from "../../usecases/start-phone"; // App (P492, D-1029)
+import { lazy, Suspense } from "react"; // App (P525c)
+import { FEATURES } from "../../config/features"; // App (P525c)
+import { phoneState } from "../../state/phone-store"; // App (P525c)
+
+// App (P525c, D-1239): what a phone says where the two offers stand; a file no computer fetches.
+const PlansHere = FEATURES.phone ? lazy(() => import("../phone/SeePlans").then((file) => ({ default: file.PlansHere }))) : null;
 
 /** The line's words, or `null` when there is none (Creator, not read yet, or unreadable). */
 export function allowanceText(line: AllowanceLine | null): string | null {
@@ -59,7 +65,7 @@ function statusText(status: Status): string {
 /** F-12 A's "Upgrade": V6's two offers, each to the merchant's checkout, counted as at the limit. */
 export function AllowanceOffers() {
   const [status, setStatus] = useState<Status>({ kind: "idle" });
-  if (pricesHidden()) return null; // App (D-1029)
+  if (pricesHidden()) return PlansHere === null || !phoneState().phone ? null : <Suspense fallback={null}><PlansHere /></Suspense>; // App (D-1029, D-1239)
   const { monthly, annual } = messages.upgrade;
   const choose = (offer: Offer) => {
     if (status.kind === "opening") {

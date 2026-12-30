@@ -26,6 +26,7 @@ import { PhoneAsk, PhoneTell } from "./PhoneAsk";
 import { ChevronIcon } from "./phone-icons";
 import { useUsedUp } from "./PhoneLimitNote";
 import { PhoneSignIn } from "./PhoneSignIn";
+import { SeePlans } from "./SeePlans";
 
 const blockerText = (code: BlockerCode): string => messages.blockers[code];
 
@@ -91,7 +92,7 @@ export function PhoneExportButton() {
       <PhoneSignIn open={gate === "sign_in" && !signedIn} onClose={closeGate} />
       <PhoneAsk question="exportVideo" {...(takes !== undefined && { says: { title: phoneWords.ask.exportVideo.title, body: takes } })} open={asking} onNo={() => { setAsking(false); }} onYes={() => { setAsking(false); if (clipId !== undefined) begin(() => startExport(clipId)); }} />
       <PhoneAsk question="lastExport" {...(takes !== undefined && { says: { title: last.title, body: `${last.body} ${takes}` } })} open={gate === "confirm_last" && clipId !== undefined} onNo={closeGate} onYes={() => { if (clipId !== undefined) begin(() => confirmLastExport(clipId)); }} />
-      <PhoneTell open={gate === "upgrade"} {...usedUp} close={phoneWords.usedUp.close} onClose={closeGate} />
+      <PhoneTell open={gate === "upgrade"} {...usedUp} close={phoneWords.usedUp.close} more={<SeePlans button />} onClose={closeGate} />
     </>
   );
 }
