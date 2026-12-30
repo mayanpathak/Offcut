@@ -62,4 +62,21 @@ describe("what a phone may do, and prices", () => {
     phone.hidePrices(true);
     expect(phone.landingPricesHidden()).toBe(true);
   });
+  it("paying is open on /plans alone, on a phone alone, and never inside the app (D-1236)", async () => {
+    const phone = await import("./phone");
+    const close = phone.openPaying();
+    // A computer: its prices are not hidden, and nothing was ever closed to it.
+    expect(phone.payingOpen()).toBe(false);
+    phone.hidePrices(false);
+    expect(phone.payingOpen()).toBe(true);
+    phone.hidePrices(true);
+    expect(phone.payingOpen()).toBe(false);
+    phone.hidePrices(false);
+    close();
+    expect(phone.payingOpen()).toBe(false);
+    // Ended twice, it does not end another page's.
+    phone.openPaying();
+    close();
+    expect(phone.payingOpen()).toBe(true);
+  });
 });

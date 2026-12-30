@@ -1,0 +1,92 @@
+/* App (docs/app P525b, §6.8c): `/plans` in a phone's own browser. It is no phone screen: it stands also where the phone's
+   screens did not load, so every number of theirs has one of the website's behind it. */
+
+/* No bar of ours stands over it: stronger than the plain pages' rule, which leaves room for one. */
+main.plans.plans.plans {
+  min-height: 100dvh;
+  padding: calc(var(--ph-safe-top, 0px) + var(--space-4)) var(--ph-side, var(--space-3)) calc(var(--ph-safe-bottom, 0px) + var(--space-5));
+}
+
+.title,
+.name,
+.plan,
+.line,
+.said,
+.wrong {
+  margin: 0;
+}
+
+.title {
+  font-size: var(--ph-fs-title, var(--text-lg));
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.plan,
+.name {
+  font-size: var(--ph-fs-body, var(--text-base));
+  font-weight: 600;
+}
+
+.card {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--ph-side, var(--space-3));
+  border-radius: var(--ph-r-card, 16px);
+  background: var(--ph-card, var(--surface-1));
+}
+
+.line,
+.said {
+  color: var(--ph-text-2, var(--text-2));
+  font-size: var(--ph-fs-second, var(--text-sm));
+  line-height: 1.45;
+}
+
+.said:empty {
+  display: none;
+}
+
+.wrong {
+  color: var(--danger);
+  font-size: var(--ph-fs-second, var(--text-sm));
+  line-height: 1.45;
+}
+
+.offers {
+  display: grid;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}
+
+.main,
+.second {
+  position: relative;
+  width: 100%;
+  min-height: 52px;
+  padding: 0 var(--space-3);
+  overflow: hidden;
+  border: 0;
+  border-radius: var(--ph-r-button, 14px);
+  background: var(--ph-fill, var(--surface-2));
+  color: var(--ph-text, var(--text));
+  font: inherit;
+  font-size: var(--ph-fs-body, var(--text-base));
+  font-weight: 600;
+}
+
+.main {
+  background: var(--ph-main, var(--text));
+  color: var(--ph-on-main, var(--bg));
+}
+
+.main:disabled,
+.second:disabled {
+  opacity: 0.55;
+}
+
+.main:focus-visible,
+.second:focus-visible {
+  outline: none;
+  box-shadow: var(--focus);
+}

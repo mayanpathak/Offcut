@@ -163,6 +163,9 @@ export const phoneWords = {
     managed: "Plans are managed on Offcut's website.",
     /** The fact alone: a phone has no place to mend it, and points nowhere. */
     pastDue: "Your last payment did not go through.",
+    /** Back from paying (D-1238); the second sentence in the browser alone. */
+    nowCreator: "You are on Creator now.",
+    goBack: "Go back to the app.",
     download: "Download my data",
     /** Chrome may ask where to save the file, and does not tell the page what was answered. */
     dataReady: "Your file is ready. Your phone may ask where to save it.",
@@ -174,6 +177,18 @@ export const phoneWords = {
       no: "Keep my account",
     },
     deleted: "Your account is deleted. The videos on this phone stay as they are.",
+  },
+  /** §6.8c, §12.4 ★: `/plans`, in a phone's own browser alone. The prices are not here: they are the website's own words. */
+  plans: {
+    title: "Offcut plans",
+    creator: "Creator",
+    holds: "No watermark and no monthly limit on exports, in up to 1080p where your phone can.",
+    upi: "Paying by UPI? Your UPI app may show a limit of ₹15,000. You pay only the price shown here.",
+    first: "Sign in first, then choose.",
+    comeBack: "When you have opened the link, come back to this page and choose.",
+    reading: "Looking up your plan…",
+    again: "Try again",
+    manage: "Manage or cancel",
   },
   /** §12.4: a limit that is used up, without a price or a pointer to a plan. */
   usedUp: {

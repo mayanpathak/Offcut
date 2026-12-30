@@ -3,6 +3,7 @@
 import { createBrowserRouter, generatePath, Navigate } from "react-router";
 
 import { FEATURES } from "./config/features";
+import { lazy, Suspense } from "react"; // App (P525b)
 import { CapabilityGate } from "./ui/components/CapabilityGate";
 import { AccountPage } from "./ui/pages/AccountPage";
 import { AuthCallbackPage } from "./ui/pages/AuthCallbackPage";
@@ -22,6 +23,9 @@ export const ROUTES = {
   /** V6.1 (D-422): "Make shorts from a long video"; with `long_video` off it leads to `/app`. */
   long: "/app/long",
 } as const;
+
+// App (docs/app P525b, D-1235): where a person who has only a phone pays and cancels; a file of its own, fetched there alone.
+const PlansPage = FEATURES.phone ? lazy(() => import("./ui/pages/PlansPage").then((file) => ({ default: file.PlansPage }))) : null;
 
 export const router = createBrowserRouter([
   {
@@ -59,5 +63,6 @@ export const router = createBrowserRouter([
   { path: ROUTES.account, element: <AccountPage homePath={ROUTES.landing} /> },
   { path: ROUTES.settings, element: <SettingsPage homePath={ROUTES.landing} /> },
   { path: ROUTES.legal, element: <LegalPage homePath={ROUTES.landing} /> },
+  ...(PlansPage === null ? [] : [{ path: "/plans", element: <Suspense fallback={null}><PlansPage accountPath={ROUTES.account} /></Suspense> }]), // App (D-1235)
   { path: "*", element: <Navigate to={ROUTES.landing} replace /> },
 ]);

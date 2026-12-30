@@ -4,7 +4,7 @@
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { MemoryRouter } from "react-router";
-import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { PRICES_USD } from "../../config/pricing";
 import { messages } from "../../copy/messages";
@@ -14,12 +14,12 @@ import { useAuthStore } from "../../state/auth-store";
 import { useMeterStore } from "../../state/meter-store";
 import { PHONE_OFF, setPhoneState } from "../../state/phone-store";
 
-const m = vi.hoisted(() => ({ read: vi.fn(), now: vi.fn(), out: vi.fn(), data: vi.fn(), remove: vi.fn(), hidden: vi.fn(), buy: vi.fn(), portal: vi.fn() }));
+const m = vi.hoisted(() => ({ read: vi.fn(), now: vi.fn(), out: vi.fn(), data: vi.fn(), remove: vi.fn(), hidden: vi.fn(), buy: vi.fn(), portal: vi.fn(), confirm: vi.fn(), wait: vi.fn() }));
 vi.mock("../../config/features", async (real) => {
   const { FEATURES } = await real<typeof import("../../config/features")>();
   return { FEATURES: { ...FEATURES, phone: true, shorts_control: true } };
 });
-vi.mock("../../usecases/confirm-checkout", async (real) => ({ ...(await real<typeof import("../../usecases/confirm-checkout")>()), readAccount: m.read }));
+vi.mock("../../usecases/confirm-checkout", async (real) => ({ ...(await real<typeof import("../../usecases/confirm-checkout")>()), readAccount: m.read, confirmCheckout: m.confirm, waitForCreator: m.wait }));
 vi.mock("../../state/blockers", async (real) => ({ ...(await real<typeof import("../../state/blockers")>()), effectiveNow: m.now }));
 vi.mock("../../usecases/sign-out", () => ({ signOut: m.out }));
 vi.mock("../../usecases/export-account-data", () => ({ exportAccountData: m.data }));
@@ -179,4 +179,65 @@ it("a computer has both offers and the portal's button as today, and they still 
   expect(buttons.map((b) => b.textContent)).toEqual([messages.upgrade.monthly(PRICES_USD.creatorMonthly), messages.upgrade.annual(PRICES_USD.creatorAnnual), messages.account.manage]);
   await act(async () => { buttons[0]?.click(); await Promise.resolve(); });
   expect(m.buy).toHaveBeenCalledExactlyOnceWith("creator_monthly");
+});
+
+describe("back from paying (D-1238)", () => {
+  const come = async (result: string, inApp: boolean) => {
+    window.history.replaceState(null, "", `/account?checkout=${result}`);
+    setPhoneState({ phone: true, inApp });
+    signIn("creator", sub());
+    await draw();
+  };
+  const notice = () => get("checkout-notice")?.textContent;
+  afterEach(() => { window.history.replaceState(null, "", "/"); });
+
+  it.each([[true, "You are on Creator now."], [false, "You are on Creator now. Go back to the app."]])("inside the app: %s, it says “%s”", async (inApp, line) => {
+    let answer: (outcome: object) => void = () => undefined;
+    m.confirm.mockReturnValueOnce(new Promise((resolve) => { answer = resolve; }));
+    await come("success", inApp);
+    expect(m.confirm).toHaveBeenCalledExactlyOnceWith("success");
+    expect(notice()).toContain(messages.account.confirming);
+    // Read once: a page loaded again neither asks nor counts a second time.
+    expect(window.location.search).toBe("");
+    await act(async () => { answer({ kind: "active", me: { email: "ann@example.com", plan: "creator", subscription: sub() } }); await Promise.resolve(); });
+    expect(notice()).toBe(line);
+    expect(get("account-subscription")?.textContent).toContain("It renews on");
+    expect(said()).not.toMatch(PRICE);
+  });
+
+  it("cancelled: nothing was charged", async () => {
+    m.confirm.mockResolvedValueOnce({ kind: "cancelled" });
+    await come("cancel", true);
+    expect(notice()).toBe(messages.account.cancelled);
+    expect(said()).not.toMatch(PRICE);
+  });
+
+  it("not confirmed within the minute: said with what to do, and asked again by a tap", async () => {
+    m.confirm.mockResolvedValueOnce({ kind: "pending" });
+    m.wait.mockResolvedValueOnce({ kind: "failed", code: "E_AUTH_SESSION_EXPIRED" });
+    await come("success", true);
+    expect(notice()).toContain(messages.errors.E_BILLING_PENDING.title);
+    await tap("checkout-again");
+    expect(m.wait).toHaveBeenCalledOnce();
+    expect(notice()).toContain(messages.errors.E_AUTH_SESSION_EXPIRED.title);
+    expect(said()).not.toMatch(PRICE);
+  });
+});
+
+it("an account read again as the page comes to the front is what stands there", async () => {
+  signIn("free");
+  await draw();
+  expect(get("account-subscription")).toBeNull();
+  let shown = "hidden";
+  const state = vi.spyOn(document, "visibilityState", "get").mockImplementation(() => shown as DocumentVisibilityState);
+  const now = vi.spyOn(Date, "now");
+  document.dispatchEvent(new Event("visibilitychange"));
+  signIn("creator", sub());
+  now.mockReturnValue(Date.now() + 60_000);
+  shown = "visible";
+  document.dispatchEvent(new Event("visibilitychange"));
+  now.mockRestore();
+  await wait();
+  expect(get("account-subscription")?.textContent).toBe("It renews on 3 January 2027.");
+  state.mockRestore();
 });

@@ -59,6 +59,23 @@ export function landingPricesHidden(): boolean {
   return hidden && insideApp;
 }
 
+let plansOpen = 0;
+
+/** `/plans` stands: the one page where a phone's own browser may pay (D-1235, D-1236). The answer ends it. */
+export function openPaying(): () => void {
+  plansOpen += 1;
+  let open = true;
+  return () => {
+    if (open) plansOpen -= 1;
+    open = false;
+  };
+}
+
+/** Whether the two paying functions let a call through although prices are hidden: on `/plans`, and never inside the app. */
+export function payingOpen(): boolean {
+  return hidden && !insideApp && plansOpen > 0;
+}
+
 let upright720 = false;
 
 /** This phone's encoder takes no upright Full HD, and takes 720 x 1280 (D-1084). Called by the gate's check of the encoder. */

@@ -1,5 +1,5 @@
-// App (docs/app P492; D-1029, D-1230): Google refuses the app if a price can be reached. Five files of the page read one,
-// and each asks first whether it may show it. A sixth fails here: it needs its own guard, and its place in this list.
+// App (docs/app P492; D-1029, D-1230): Google refuses the app if a price can be reached. Six files of the page read one,
+// and each asks first whether it may show it. The sixth is `/plans`, where a phone's own browser pays (D-1235). A seventh fails here: it needs its own guard, and its place in this list.
 //
 // The search is for the object, not for its last name: `const { monthly } = messages.upgrade` takes the words apart.
 import { expect, it } from "vitest";
@@ -27,11 +27,12 @@ const GUARDED: Readonly<Record<string, string>> = {
   "ui/components/UpgradePrompt.tsx": "pricesHidden()",
   "ui/landing/Pricing.tsx": "landingPricesHidden()",
   "ui/pages/AccountPage.tsx": "pricesHidden()",
+  "ui/pages/PlansPage.tsx": "return plansHere() ? <Plans /> : <Navigate",
 };
 
 const readsOne = (text: string) => READS.some((read) => read.test(text));
 
-it("the files that read a price are the five that are guarded", () => {
+it("the files that read a price are the six that are guarded", () => {
   expect(Object.keys(FILES).length).toBeGreaterThan(400);
   const readers = Object.entries(FILES).filter(([, text]) => readsOne(text)).map(([file]) => file.replace("/src/", "")).filter((file) => !SOURCES.includes(file));
   expect(readers.sort()).toEqual(Object.keys(GUARDED).sort());

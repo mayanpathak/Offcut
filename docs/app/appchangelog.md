@@ -1372,3 +1372,20 @@ The founder's yes from B4. "Stop" in the first seconds of an export took 6 to 10
 **A computer:** the same as `main`, but for the filler switch (D-1257). **Not run again:** the comparison with a build of the base; the merge took both sides whole, and M9 compares before the merge into `main`.
 
 **Tests.** The engines built again and checked (`core: ok`). `offcut-types`, `offcut-scene`, `offcut-mp4`: 1,061 tests. The page's tests of every file V6.11.1 changed, with the copy, the settings and the pages: green, after V6.11.1's new 91-minute test file was put in this folder too. **Real calls:** none.
+
+## Entry 89 - 2026-12-30 - P525b: the plans page
+
+**A person who has only a phone can become Creator, and can cancel: on `/plans`, in the phone's own browser.** Inside the app the same address is the account, without a price.
+
+- **The page** (`PlansPage.tsx`): signed out, the two offers over today's sign-in form; signed in on Free, the two offers; on Creator, what is paid, until when, and "Manage or cancel", which is the merchant's page. It works in a browser that cannot run Offcut, and on a visit whose phone screens did not load.
+- **What it says of Creator:** "in up to 1080p where your phone can". Where the phone's clock is India's, one line says that a UPI app may show a limit of ₹15,000 (★).
+- **Paying is open there alone** (`payingOpen()`): the two paying functions still do nothing on every other page of a phone.
+- **After paying** the account says "You are on Creator now."; in the browser also "Go back to the app." A payment that is not confirmed within a minute says so and can be asked again.
+- **The app notices by itself:** when it comes back to the front after five seconds or more, it reads the account once. No restart.
+- **Decided unattended (reversible):** D-1268.
+
+**Found, not fixed:** a person who signs in on `/plans` in a browser that is not Chrome (Samsung Internet) and has the app: the mail's link opens the app, and that browser stays signed out. The page then waits with the form. The mail of B12 has its own way around this (D-1241).
+
+**A computer:** nothing new on any page. An address nobody links to, `/plans`, leads to the account instead of the landing page; with the flag off it is unknown, as today.
+
+**The gate:** `routes.tsx` is additive now (two added places); no removed line. `pricing-readers.test.ts` names the sixth reader. **Tests.** New: the page in each row of the plan's table, 15; the watcher, 4; the route with the flag on and off, 2; `payingOpen()`, 1; the return on the account and the account read again, 5. Four guards were broken on purpose and their tests went red: the page's door, the checkout's guard, `payingOpen()`, the flag at the route. `phone-no-paying.test.ts` is unchanged and green. In the browser, 6 walks, the first at 360 and 412 px: one checkout and one portal asked of the fake server, and inside the app every text that ever stood in the page was written down: no price among them. **Real calls:** none.

@@ -2,7 +2,7 @@
 // numbers, and the person's data. No price, no way to pay, and one sentence on where a plan is managed. `AccountPage` has
 // read the account already and hands it on: nothing here asks for it a second time.
 
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 import { Link } from "react-router";
 
 import { FEATURES } from "../../config/features";
@@ -13,8 +13,11 @@ import { type ErrorCode, LIMITS } from "../../gen/domain";
 import { useAuthStore } from "../../state/auth-store";
 import { effectiveNow } from "../../state/blockers";
 import { useEntitlementStore } from "../../state/entitlement-store";
+import { phoneState } from "../../state/phone-store";
+import type { ConfirmOutcome } from "../../usecases/confirm-checkout";
 import { deleteAccount } from "../../usecases/delete-account";
 import { exportAccountData } from "../../usecases/export-account-data";
+import { watchFront } from "../../usecases/phone-front";
 import { signOut } from "../../usecases/sign-out";
 import { AccountMeterLines } from "../components/MeterLine";
 import { Button } from "../primitives/Button";
@@ -65,6 +68,34 @@ function Plan({ me }: { me: MeResponse | null }) {
       <p className={styles.line} data-testid="account-managed">{words.managed}</p>
     </section>
   );
+}
+
+/** The return from the merchant's page (D-1238), as `AccountPage` has read and confirmed it: in the app or in the browser. */
+export type Returned = { notice: { kind: "none" } | { kind: "confirming" } | ConfirmOutcome; again: () => void };
+
+function Return({ notice, again }: Returned) {
+  switch (notice.kind) {
+    case "none":
+      return null;
+    case "confirming":
+      return <p className={styles.wait} role="status" data-testid="checkout-notice"><Spinner size="sm" />{messages.account.confirming}</p>;
+    case "active":
+      return <p className={styles.told} role="status" data-testid="checkout-notice">{phoneState().inApp ? words.nowCreator : `${words.nowCreator} ${words.goBack}`}</p>;
+    case "cancelled":
+      return <p className={styles.told} role="status" data-testid="checkout-notice">{messages.account.cancelled}</p>;
+    case "failed":
+      return <p className={styles.told} role="status" data-testid="checkout-notice">{errorText(notice.code)}</p>;
+    case "pending": {
+      const { title, body, action } = messages.errors.E_BILLING_PENDING;
+      return (
+        <div className={styles.card} role="status" data-testid="checkout-notice" data-code="E_BILLING_PENDING">
+          <h2 className={styles.plan}>{title}</h2>
+          <p className={styles.line}>{body} {action}</p>
+          <Button onClick={again} data-testid="checkout-again">{messages.account.checkAgain}</Button>
+        </div>
+      );
+    }
+  }
 }
 
 function Row({ to, children }: { to: string; children: ReactNode }) {
@@ -136,15 +167,18 @@ function Data({ onDelete }: { onDelete: () => void }) {
   );
 }
 
-export function PhoneAccount({ me, read }: { me: MeResponse | null; read: ErrorCode | null }) {
+/** `onRead`: the account was read again, as the page came back to the front. */
+export function PhoneAccount({ me, read, returned, onRead }: { me: MeResponse | null; read: ErrorCode | null; returned: Returned; onRead: (me: MeResponse) => void }) {
   const status = useAuthStore((s) => s.status);
   const email = useAuthStore((s) => s.email);
   const [asking, setAsking] = useState(false);
   // Kept here, above what is drawn only for a person who is signed in: after a deletion nobody is.
   const [deleted, setDeleted] = useState(false);
   const signedIn = status === "signed_in";
+  useEffect(() => watchFront(onRead), [onRead]);
   return (
     <main className={styles.account} data-theme="dark" data-testid="phone-account">
+      <Return {...returned} />
       {deleted && !signedIn ? <p className={styles.told} role="status" data-testid="account-deleted">{words.deleted}</p> : null}
       {signedIn ? (
         <div className={styles.parts} data-testid="account-signed-in">

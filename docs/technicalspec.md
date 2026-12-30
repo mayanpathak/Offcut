@@ -965,6 +965,7 @@ offcut/
 │   │   ├── main.test.ts                (App, P458; docs/app D-1050) the start's order: today's at once on a computer, after the boot on a phone, after a boot that failed; no top-level `await` in `main.tsx` or the boot
 │   │   ├── App.tsx
 │   │   ├── routes.tsx
+│   │   ├── routes-plans.test.ts        (App, P525b) `/plans` is an address of a build with `phone` on alone
 │   │   ├── gen/
 │   │   │   ├── domain.ts              generated from offcut-types (never edited)
 │   │   │   └── api.ts                 generated from offcut-api-types (never edited)
@@ -1126,6 +1127,9 @@ offcut/
 │   │   │   ├── filler-default.ts           (App, P510c; D-1257) a new clip starts with "Remove filler words" on, or as last left
 │   │   │   ├── filler-default.test.ts      (App, P510c; D-1257) on at the start, off remembered, a short the same, nothing without `cuts`
 │   │   │   ├── phone-signin-return.ts  (App, P472; D-995) the session asked for as the page comes forward; from the link's page to Home
+│   │   │   ├── phone-front.ts              (App, P525b; D-1238) the account read again when a phone's page comes back to the front: what was paid for elsewhere is there
+│   │   │   ├── phone-front.test.ts         (App, P525b) read once however many watch; not after a short look away, not without a session
+│   │   │   ├── plans-page.ts               (App, P525b; D-1236, D-1243) whether `/plans` may stand here, the paying it opens, and whether the clock is India's
 │   │   │   ├── phone-signin-return.test.ts  (App, P472)
 │   │   │   ├── import-clip.ts
 │   │   │   ├── import-clip.test.ts    (V6.4) the sweep, Start over and a cancelled import, each with the current source's shorts and without (today's calls, spied) (v6.4implementation D-581)
@@ -1614,6 +1618,8 @@ offcut/
 │   │       │   ├── UnsupportedPage.tsx
 │   │       │   ├── AuthCallbackPage.tsx
 │   │       │   ├── AccountPage.tsx
+│   │       │   ├── PlansPage.tsx               (App, P525b; D-1235, Â§6.8c) `/plans`: a person who has only a phone pays and cancels, in the phone's own browser; elsewhere it is the account's address
+│   │       │   ├── plans-page.test.ts          (App, P525b) each row of docs/app Â§6.8c's table; no price for one frame inside the app
 │   │       │   ├── SettingsPage.tsx
 │   │       │   ├── ShortsPage.tsx     (V6.4) the list of shorts (§45.8)
 │   │       │   ├── landing-page-arrival.test.ts  (V6.11.1, P607) the queue's own work on a listed short does not move a visitor from the landing page
@@ -1913,6 +1919,7 @@ offcut/
 │   │           ├── phone-tokens.css            the phone's sizes under [data-device="phone"], loaded by its boot (App §7)
 │   │           ├── phone-shell.css             (App, P469; D-1035) what a web page does by itself and an app does not
 │   │           ├── pages.module.css
+│   │           ├── plans.module.css            (App, P525b) `/plans`, with and without the phone's screens
 │   │           ├── components.module.css
 │   │           ├── editor.module.css      the editor layout (v4implementation §17.6)
 │   │           ├── long.module.css        (V6.1) the long page's column, steps and transcript list
@@ -1947,6 +1954,7 @@ offcut/
 │       ├── helpers/phone-long.ts       (App, P508, P509; docs/app §9.6, M6) a long video by the finger: its gate, the list, a short opened and brought back, a join
 │       ├── helpers/phone-one-video.ts  (App, P518; docs/app §8.5a) one video by the finger, from the choice to a page loaded again; (P525) four minutes with its failures, to the saved file
 │       ├── helpers/phone-states.ts     (App, P492; docs/app §14.1) every state a phone's pages can be in, for the walks of `phone.spec.ts`
+│       ├── helpers/phone-plans.ts      (App, P525b; docs/app Â§6.8c) `/plans` in a phone's browser, inside the app and on a computer, with a merchant that is a fake
 │       ├── helpers/cuts.ts            (V6.3) the cut and stitched specs' helpers: the map and cuts through the dev hooks, an export saved, frames counted, white frames found, the ffmpeg reference for check 8 (P238)
 │       ├── helpers/shorts.ts          (V6.4) the fake Director's six shorts of long_12min.mp4 (two stitched across loops), the stored rows, a short's source spans, the prepared and opened snapshots, the picker stub, the posters (P268)
 │       ├── helpers/vision.ts          (V6.5) the vision specs' helpers: the hooks, a clip framed by the product's own pass, the crop at a time of the recording, each fixture's recipe, the face's own place read by the detector alone, the identity run and the long run on a build; (P287) the stored rows and paths of a list, a file of the browser's storage, a long job started, every short framed, the posters settled, the poster run

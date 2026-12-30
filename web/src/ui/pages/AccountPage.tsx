@@ -425,7 +425,7 @@ export function AccountPage({ homePath }: { homePath: string }) {
   }, [signedIn]);
 
   if (PhoneAccount !== null && phoneState().phone) {
-    return <PhoneBoundary><Suspense fallback={null}><PhoneAccount me={me} read={read} /></Suspense></PhoneBoundary>;
+    return <PhoneBoundary><Suspense fallback={null}><PhoneAccount me={me} read={read} returned={checkout} onRead={setMe} /></Suspense></PhoneBoundary>;
   }
   return (
     <main className={styles.page} data-theme="dark">

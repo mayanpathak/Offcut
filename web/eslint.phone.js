@@ -51,6 +51,10 @@ export function phonePolicies(to, fromFile) {
     },
     { from: fromFile("usecases", "one-video-plan.ts"), allow: { to: to("usecases", "request-plan.ts"), dependency: { specifiers: ["isPlanResponse", "musicOfResponse"] } } },
     { from: fromFile("usecases", "plan-sections.test.ts"), allow: [{ to: to("workers", "worker-test-files.ts") }, { to: to("wasm") }] },
+    // P525b: a page that comes back to the front reads the account as the account page does (D-1238).
+    { from: fromFile("usecases", "phone-front.ts", "phone-front.test.ts"), allow: { to: to("usecases", "confirm-checkout.ts"), dependency: { specifiers: ["readAccount"] } } },
+    // P525b: the page's test has the real guard, told what kind of visit it is.
+    { from: fromFile("ui", "pages/plans-page.test.ts"), allow: { to: to("platform", "phone.ts") } },
     // P477: a finished export asks first whether the phone keeps it (D-1030).
     { from: fromFile("usecases", "start-export.ts"), allow: { to: to("usecases", "phone-deliver.ts"), dependency: { specifiers: ["phoneTakes"] } } },
     // Filler words out by default, on every device (D-1257).

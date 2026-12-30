@@ -21,6 +21,7 @@ import { addOwnFromWord, addStockWhileWatching, changeAndRemove, makeClips, onTh
 import { CONTROLS, tab, walkControls } from "./helpers/phone-controls";
 import { brollAtTheJoin, busyAtHome, exportsAndReturns, hookTitleRow, keptOnesOut, listReady, openFirst, openForLong, partsAndBack, pickOne, tellsWhatItWants, thenAShortClip, toTheGate } from "./helpers/phone-long";
 import { walkFourMinutes, walkOneVideo } from "./helpers/phone-one-video";
+import { aComputer, billing, noPriceInTheApp, openAt, PAYS } from "./helpers/phone-plans";
 import { type Visit, walkClip, walkPages } from "./helpers/phone-states";
 import { LOOK_PLAN_ANSWER, PLAN_ANSWER } from "./helpers/plan-fixtures";
 
@@ -69,6 +70,20 @@ async function signIn(page: Page, api: FakeApi): Promise<void> {
   await expect(page.getByTestId("phone-sign-in")).toBeHidden({ timeout: 30_000 });
   await mail.close();
   await page.bringToFront();
+}
+
+/** The same on a page with today's form: the link opens beside it, and the page asks when it comes to the front. */
+async function signInHere(page: Page, api: FakeApi): Promise<void> {
+  await page.getByTestId("sign-in-email").fill("someone@example.com");
+  await page.getByRole("button", { name: "Send me a sign-in link" }).tap();
+  await expect(page.getByTestId("sign-in-sent")).toBeVisible();
+  const mail = await page.context().newPage();
+  await installFakeApi(mail, { account: api.account });
+  await mail.goto("/auth/callback?token=fake-good-link");
+  await expect.poll(() => api.account.session !== null).toBe(true);
+  await mail.close();
+  await page.bringToFront();
+  await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
 }
 
 async function waitForEditor(page: Page): Promise<void> {
@@ -410,4 +425,78 @@ test("a phone's ordinary Chrome keeps the landing page's prices", async ({ page 
     await expect(page.getByTestId("pricing")).toContainText("$15/month");
     await expect(page.getByTestId("capability-line")).toHaveText("Your browser can do this.");
   }
+});
+
+/** P525b (D-1235): the one page where a person who has only a phone pays and cancels. Its prices are the one exception to the walks above. */
+test.describe("the plans page", () => {
+  const NO_FAULTS = { wide: [], small: [], words: [] };
+  const plansHold = async (page: Page, screen: string): Promise<void> => {
+    await page.waitForTimeout(450);
+    const { wide, small, words, prices } = await faultsOf(page);
+    expect.soft({ wide, small, words }, screen).toEqual(NO_FAULTS);
+    expect.soft(prices.length > 0, `${screen}: its prices are read`).toBe(screen !== "Creator");
+    const looks = process.env.PHONE_LOOKS;
+    if (looks !== undefined) await page.screenshot({ path: path.join(looks, `plans-${screen.replaceAll(/\W+/gu, "-")}-${String(page.viewportSize()?.width)}.png`), fullPage: true });
+  };
+
+  SIZES.forEach(([width, height]) => {
+    test(`in a phone's Chrome at ${String(width)}: read signed out, bought signed in, and the way back`, async ({ page }) => {
+      await page.setViewportSize({ width, height });
+      const api = await openAt(page, "/plans", "chrome");
+      await expect(page.getByTestId("offer-creator_monthly")).toHaveText("$15/month");
+      await expect(page.getByTestId("offer-creator_annual")).toHaveText("$144/year");
+      await expect(page.getByTestId("offer-creator_monthly")).toBeDisabled();
+      await plansHold(page, "signed out");
+      await signInHere(page, api);
+      await expect(page.getByTestId("plans-plan")).toHaveText("Your plan: Free");
+      await expect(page.getByTestId("offer-creator_monthly")).toBeEnabled();
+      await plansHold(page, "Free");
+      await page.getByTestId("offer-creator_monthly").tap();
+      await expect(page).toHaveTitle("Fake checkout");
+      expect(billing(api).map(({ method, path: at, body }) => ({ method, at, body }))).toEqual([{ method: "POST", at: "/billing/checkout", body: { offer: "creator_monthly" } }]);
+      // Paid: the merchant sends the person to the account, and the server knows.
+      if (api.account.session !== null) Object.assign(api.account.session, PAYS);
+      await page.goto("/account?checkout=success", { waitUntil: "domcontentloaded" });
+      await expect(page.getByTestId("checkout-notice")).toHaveText("You are on Creator now. Go back to the app.", { timeout: 20_000 });
+      await expect(page).toHaveURL(/\/account$/);
+      await expect(page.getByTestId("account-plan-line")).toHaveText("Your plan: Creator");
+      await holds(page, "back from paying", new Set());
+    });
+  });
+
+  test("Creator manages or cancels with the merchant, and a phone whose screens did not load can pay too", async ({ page, context }) => {
+    const api = await openAt(page, "/plans", "chrome", { session: PAYS });
+    await expect(page.getByTestId("plans-period")).toContainText("It renews on 3 January 2030.");
+    await expect(page.getByTestId("plans-offers")).toHaveCount(0);
+    await plansHold(page, "Creator");
+    await page.getByTestId("plans-manage").tap();
+    await expect(page).toHaveTitle("Fake portal");
+    expect(billing(api).map(({ path: at }) => at)).toEqual(["/billing/portal"]);
+    const denied = await context.newPage();
+    const other = await openAt(denied, "/plans", "denied", { session: { plan: "free" } });
+    await denied.getByTestId("offer-creator_annual").tap();
+    await expect(denied).toHaveTitle("Fake checkout");
+    expect(billing(other)).toHaveLength(1);
+  });
+
+  test("a browser that cannot run Offcut sells all the same", async ({ page }) => {
+    await page.addInitScript(() => {
+      for (const name of ["VideoEncoder", "VideoDecoder", "OffscreenCanvas"]) Reflect.deleteProperty(window, name);
+      Object.defineProperty(navigator, "gpu", { value: undefined });
+    });
+    await openAt(page, "/plans", "chrome", { session: { plan: "free" } });
+    await expect(page.getByTestId("offer-creator_monthly")).toBeEnabled();
+  });
+
+  test("inside the app: the account, and no price for one frame; a return from paying says so there", async ({ page, context }) => {
+    await noPriceInTheApp(page);
+    const back = await context.newPage();
+    await openAt(back, "/account?checkout=success", "app", { session: PAYS });
+    await expect(back.getByTestId("checkout-notice")).toHaveText("You are on Creator now.", { timeout: 20_000 });
+    expect((await faultsOf(back)).prices).toEqual([]);
+  });
+
+  test("on a computer: the account's page, as it is", async ({ browser }) => {
+    await aComputer(browser);
+  });
 });

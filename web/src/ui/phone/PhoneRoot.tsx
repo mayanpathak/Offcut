@@ -10,6 +10,7 @@ import { RouterProvider } from "react-router";
 
 import { useAuthStore } from "../../state/auth-store";
 import { phoneState } from "../../state/phone-store";
+import { watchFront } from "../../usecases/phone-front";
 import { leaveCallback } from "../../usecases/phone-signin-return";
 import { PhoneBoundary } from "./PhoneBoundary";
 import { PhoneChrome } from "./PhoneChrome";
@@ -51,6 +52,8 @@ export function PhoneRoot({ router }: { router: DataRouter }) {
 
   // What an earlier load of this window left open is closed.
   useEffect(tidyBack, []);
+  // What was paid for on another page is there when this one comes back to the front (D-1238): the read keeps it itself.
+  useEffect(() => watchFront(() => undefined), []);
   const signedIn = useAuthStore((state) => state.status === "signed_in");
   const back = path === CALLBACK && signedIn;
   useEffect(() => {
