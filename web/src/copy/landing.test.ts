@@ -4,21 +4,25 @@
 
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { SOURCE_LIMITS, type StyleId } from "../gen/domain";
+import { LIMITS, SHORTS_LIMITS, SOURCE_LIMITS, type StyleId } from "../gen/domain";
 
-const m = vi.hoisted(() => ({ brand_kit: false, new_background: false, words_behind: false }));
+const m = vi.hoisted(() => ({ brand_kit: false, new_background: false, words_behind: false, shorts_control: false }));
 vi.mock("../config/features", async (actual) => {
   const real = await actual<typeof import("../config/features")>();
-  return { ...real, FEATURES: { ...real.FEATURES, get brand_kit() { return m.brand_kit; }, get new_background() { return m.new_background; }, get words_behind() { return m.words_behind; } } };
+  return { ...real, FEATURES: { ...real.FEATURES, get brand_kit() { return m.brand_kit; }, get new_background() { return m.new_background; }, get words_behind() { return m.words_behind; }, get shorts_control() { return m.shorts_control; } } };
 });
 const page = async (brand: boolean, background = false, title = false) => {
   Object.assign(m, { brand_kit: brand, new_background: background, words_behind: title });
   const { landingCopy, pricingCopy } = await import("./landing");
   return { soon: landingCopy.soon, features: landingCopy.features.cards, lead: landingCopy.beforeAfter.lead, prices: pricingCopy, all: JSON.stringify([landingCopy, pricingCopy]) };
 };
+const NODE_FS: string = "node:fs";
 const BRAND = "Your logo, colours and font";
 
-beforeEach(() => void vi.resetModules());
+beforeEach(() => {
+  vi.resetModules();
+  m.shorts_control = false;
+});
 
 describe.each([false, true])("the landing page's words, the brand's flag %s", (brand) => {
   it("name as live what is live, with the product's own limits", async () => {
@@ -80,4 +84,25 @@ it.each([
   // With nothing left to come, nothing says that something is.
   expect([/Coming soon"/.test(all.replace('"chip":"Coming soon"', "")), all.includes("In development")]).toEqual([coming.length > 0, coming.length > 0]);
   expect(all).not.toMatch(/looks? real|realistic|100%/iu);
+});
+
+// P611: Creator is for sale, so each card says the month's limits, and they are the server's.
+it("the price cards say the month's limits that the server holds a person to", async () => {
+  m.shorts_control = true;
+  const { prices, all } = await page(true);
+  const { METER_REQUESTS } = await import("./control");
+  // Not typed here: this project has no Node types (as in `helper-hosts.test.ts`).
+  const { readFileSync } = (await import(/* @vite-ignore */ NODE_FS)) as { readFileSync: (file: URL, encoding: string) => string };
+  const meter = readFileSync(new URL("../../../server/src/plan/meter.rs", import.meta.url), "utf8");
+  const pair = (name: string) => new RegExp(`${name}: \\(i64, i64\\) = \\((\\d+), (\\d+)\\);`, "u").exec(meter)?.slice(1);
+  const requests = pair("REQUESTS");
+  const hours = pair("AUDIO_HOURS");
+  expect(requests).toEqual([String(METER_REQUESTS.free), String(METER_REQUESTS.creator)]);
+  const lines = (at: number) => [
+    `${String(requests?.[at])} AI requests a month, each for up to ${String(SHORTS_LIMITS.MAX_SHORTS_PER_SOURCE)} shorts`,
+    `${String(hours?.[at])} hours of video transcribed a month`,
+  ];
+  expect(prices.free.features(LIMITS)).toEqual(["3 exports a month", "720p, with a small watermark", ...lines(0)]);
+  expect(prices.creator.features).toEqual(["Unlimited exports", "1080p, no watermark", ...lines(1), BRAND]);
+  expect(all).not.toMatch(/on sale|will handle/iu);
 });

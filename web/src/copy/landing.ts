@@ -11,7 +11,8 @@
 // (V6.11, DC-93): first "On the way", then under what Offcut does today.
 
 import { FEATURES } from "../config/features";
-import { type LIMITS, SOURCE_LIMITS } from "../gen/domain";
+import { PLAN_LIMITS } from "../config/pricing";
+import { type LIMITS, SHORTS_LIMITS, SOURCE_LIMITS } from "../gen/domain";
 
 const MS_PER_SECOND = 1000;
 const SECONDS_PER_MINUTE = 60;
@@ -46,6 +47,16 @@ function previewed(): string {
   }
   const list = seen.length === 0 ? last : `${seen.join(", ")} and ${last}`;
   return LIVE.length === 0 ? `Every feature above, ${list} in the preview` : `Every feature above; ${list} as a preview`;
+}
+
+/** A plan's monthly limits on its price card, for whoever buys it (P611; PS §11): with the meter's flag, as the limits are. */
+function monthly({ requests, hours }: { requests: number; hours: number }): string[] {
+  return FEATURES.shorts_control
+    ? [
+        `${String(requests)} AI requests a month, each for up to ${String(SHORTS_LIMITS.MAX_SHORTS_PER_SOURCE)} shorts`,
+        `${String(hours)} hours of video transcribed a month`,
+      ]
+    : [];
 }
 
 /** "00:07": a section's place on the page, written as a short's timecode (D-317). */
@@ -251,18 +262,19 @@ export const landingCopy = {
   },
 };
 
-// The landing page's prices (PS §11). Accounts are open, so Free is; Creator
-// goes on sale with the founding release (v6implementation D-303). Until then
-// the section has no way to buy, only a way in (D-329, option (a)).
+// The landing page's prices (PS §11). Free has a way in; Creator's button goes
+// to the account page, where its two offers are (P611: on sale since the
+// founding release, v6implementation D-303).
 export const pricingCopy = {
   heading: "Pricing",
-  notOnSale: "Start on Free with a free account. Creator goes on sale soon.",
+  lead: "Start on Free with a free account. Move to Creator any time, and cancel any time.",
   free: {
     name: "Free",
     price: (usd: number) => `$${String(usd)}`,
     features: (limits: Pick<typeof LIMITS, "FREE_EXPORTS_PER_MONTH">) => [
       `${String(limits.FREE_EXPORTS_PER_MONTH)} exports a month`,
       "720p, with a small watermark",
+      ...monthly(PLAN_LIMITS.free),
     ],
     everything: previewed(),
   },
@@ -272,11 +284,12 @@ export const pricingCopy = {
     features: [
       "Unlimited exports",
       "1080p, no watermark",
+      ...monthly(PLAN_LIMITS.creator),
       ...(FEATURES.brand_kit ? ["Your logo, colours and font"] : []),
       ...LIVE.map(({ title }) => title),
     ],
     tag: "For regular posting",
-    soon: "On sale soon",
+    buy: "Get Creator",
   },
-  merchant: "Prices are in US dollars. Dodo Payments, our merchant of record, will handle payment and tax.",
+  merchant: "Prices are in US dollars and include tax. Creator renews by itself until you cancel. Dodo Payments, our merchant of record, handles payment and tax, and may show the price in your own currency.",
 };
