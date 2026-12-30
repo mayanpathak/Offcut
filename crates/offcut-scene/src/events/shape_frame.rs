@@ -31,6 +31,10 @@ pub const SHAPE_WIDTH: f32 = 0.86;
 /// Where the square's centre is, as a share of the canvas' height (D-684:
 /// the upper two thirds).
 pub const SHAPE_CENTRE_Y: f32 = 0.40;
+/// How far down the shape's centre may go for a low head, as a share of the
+/// height (D-1229): the square it takes from the picture (9/16 of the height)
+/// then ends with the picture.
+pub const SHAPE_LOWEST_Y: f32 = 1.0 - 9.0 / 32.0;
 /// How long the frame takes to go into its shape, and to come back
 /// (D-684).
 pub const SHAPE_IN_MS: u32 = 200;
@@ -50,11 +54,19 @@ const ARC: f32 = 0.552_284_8;
 pub struct Track {
     pub span: OutSpan,
     pub shape: ShapeId,
+    /// How much lower than `SHAPE_CENTRE_Y` and `SHAPE_FACE_Y` the shape at
+    /// rest stands and is taken from the picture, as a share of the height:
+    /// 0.0 but for a low head on a new background (D-1229).
+    pub lower: f32,
 }
 
 /// The item's frame over its program span.
 pub fn layout(shape: ShapeId, span: OutSpan) -> Track {
-    Track { span, shape }
+    Track {
+        span,
+        shape,
+        lower: 0.0,
+    }
 }
 
 impl Track {
@@ -83,6 +95,19 @@ impl Track {
     #[must_use]
     pub fn not_before(mut self, open: OutMs) -> Track {
         self.span.start = self.span.start.max(open);
+        self
+    }
+
+    /// The frame round a head whose middle is at `centre` of the height
+    /// (V6.11.1, D-1229), never higher than any other. The shape is taken
+    /// from the same height that it stands at, and is smaller than what it
+    /// shows: what is above its centre goes down, so the hair never rises
+    /// into the captions over it.
+    #[must_use]
+    pub fn around(mut self, centre: Option<f32>) -> Track {
+        if let Some(centre) = centre {
+            self.lower = centre.clamp(SHAPE_FACE_Y, SHAPE_LOWEST_Y) - SHAPE_FACE_Y;
+        }
         self
     }
 }
@@ -180,8 +205,14 @@ pub fn apply(track: &Track, t: OutMs, cmds: &mut Vec<DrawCmd>, canvas: (f32, f32
         blur: true,
         plain,
     };
-    let place = placed(share, canvas);
-    *src = part(*src, place, share);
+    let mut place = placed(share, canvas);
+    let mut shown = part(*src, place, share);
+    if track.lower > 0.0 {
+        let (room, rows) = (canvas.1 - place.h, src.y + src.h - shown.h);
+        place.y = (place.y + (canvas.1 * track.lower * share).round()).min(room);
+        shown.y = (shown.y + src.h * track.lower * share).min(rows);
+    }
+    *src = shown;
     *dst = place;
     *masked = Some(mask(track.shape, place, share));
     cmds.insert(0, fill);
@@ -257,7 +288,7 @@ impl Scene {
         let open = OutMs::new(if self.reveals() { REVEAL_MS } else { 0 });
         for track in &self.tracks {
             if let EventTrack::ShapeFrame(shape) = track {
-                let shape = shape.not_before(open);
+                let shape = shape.not_before(open).around(self.low_head());
                 if shape.holds(t) {
                     apply(&shape, t, cmds, self.canvas, self.theme.panel);
                     return;
@@ -485,6 +516,40 @@ mod tests {
             let mut cmds = vec![video(), bar.clone()];
             apply(&track, OutMs::new(t), &mut cmds, CANVAS, PANEL);
             assert_eq!(cmds, [video(), bar.clone()], "{t}");
+        }
+    }
+
+    #[test]
+    fn round_a_low_head_the_shape_stands_and_is_taken_lower_and_nothing_over_its_middle_rises() {
+        let track = layout(ShapeId::Rounded, span(1_000, 3_000));
+        let at = |track: &Track, t: u32| {
+            let mut cmds = vec![video()];
+            apply(track, OutMs::new(t), &mut cmds, CANVAS, PANEL);
+            match cmds.pop() {
+                Some(DrawCmd::Video { src, dst, .. }) => (src, dst),
+                other => panic!("{other:?}"),
+            }
+        };
+        // No low head, or one that is higher: the list is what it was.
+        for centre in [None, Some(0.1), Some(SHAPE_FACE_Y)] {
+            assert_eq!(track.around(centre), track);
+        }
+        // The square may end with the picture, and never leaves it.
+        for centre in [0.6, 0.67, SHAPE_LOWEST_Y, 1.0] {
+            let low = track.around(Some(centre));
+            for t in (1_000..=3_000).step_by(20) {
+                let (src, dst) = at(&low, t);
+                let end = crop().y + crop().h;
+                assert!(src.y >= crop().y && src.y + src.h <= end + 1e-2, "{t}");
+                assert!(dst.y >= 0.0 && dst.y + dst.h <= CANVAS.1, "{t}");
+                // The top row that is shown: on the full picture, and in the shape.
+                let full = (src.y - crop().y) / crop().h * CANVAS.1;
+                assert!(dst.y >= full - 1.0, "{centre} {t}: {} {full}", dst.y);
+            }
+            let rest = at(&low, 2_000);
+            let middle = (rest.0.y + rest.0.h / 2.0) / crop().h;
+            assert!((middle - centre.min(SHAPE_LOWEST_Y)).abs() < 1e-3);
+            assert!((rest.1.y + rest.1.h / 2.0 - middle * CANVAS.1).abs() <= 1.0);
         }
     }
 

@@ -9,10 +9,10 @@
 
 set -u
 
-# main with V6.11 (#44), merged into app-build at B10's start (before it b328309, V6.10);
+# main with V6.11.1 (#45, #46), merged into app-build at B10b's start (before it f464686, V6.11);
 # app-build itself was made from 29a8993. Every file that exists there is
 # frozen, additive or closed.
-BASE=f464686
+BASE=7dedca7
 
 fails=0
 fail() {

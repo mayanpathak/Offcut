@@ -33,8 +33,8 @@ describe.each([false, true])("the landing page's words, the brand's flag %s", (b
       "Music",
       "B-roll and layouts",
     ]);
-    expect([SOURCE_LIMITS.MAX_SOURCE_DURATION, SOURCE_LIMITS.MAX_LINK_SOURCE_DURATION]).toEqual([45 * 60_000, 90 * 60_000]);
-    expect(soon.today.items[0]?.line).toBe("Shorts from one long video, up to 45 minutes, or 90 from a YouTube link.");
+    expect([SOURCE_LIMITS.MAX_SOURCE_DURATION, SOURCE_LIMITS.MAX_LINK_SOURCE_DURATION]).toEqual([90 * 60_000, 90 * 60_000]);
+    expect(soon.today.items[0]?.line).toBe("Shorts from one long video, up to 1.5 hours: a file or a YouTube link.");
   });
 
   it("promise nothing that was cut, and nothing untrue", async () => {

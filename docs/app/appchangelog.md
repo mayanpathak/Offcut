@@ -1358,3 +1358,17 @@ The founder's yes from B4. "Stop" in the first seconds of an export took 6 to 10
 **One test of the small copy waits long enough now** (`phone-copy.test.ts`, of B4). It gave a copy one second that takes about one second, and failed once in three runs alone, as in the suite after the merge (Entry 80). It checks the same. **Before the push:** the unit tests of everything changed since the merge, 4,618 of 4,619, that one being the other; the licence check green.
 
 **Owed:** P522 (the editor's feel at that length, on a phone), and one video made by the founder's hands: their phone offers it only if they say yes to two minutes (sheet `b10.html`).
+
+## Entry 88 - 2026-12-30 - B10b's start: V6.11.1 merged, the gate's base moved
+
+**CI of push 8** (`b87f114`, run 52634053109) was green on its first run; M8's last line is ticked.
+
+**`main` merged** (`7dedca7`: V6.11.1, pull requests 45 and 46), without a conflict. The gate compares with it from now on (`BASE`; the kit's `base.txt` beside it).
+
+- **What it brings to a phone too:** a visitor is no longer moved away from the landing page by the shorts' own work, and a slow line may load the tool.
+- **What it brings to a computer alone:** cards beside the face and the speaker's shape with a new background, which a phone does not offer (D-1262).
+- **A video may be 1.5 hours long.** A phone takes such a file too now, and says so where it refuses a longer one. Home on a phone still says "Up to 45 minutes": nobody has measured more than about 20 minutes on a phone, so the sentence promises no more than before. A question for CP B.
+
+**A computer:** the same as `main`, but for the filler switch (D-1257). **Not run again:** the comparison with a build of the base; the merge took both sides whole, and M9 compares before the merge into `main`.
+
+**Tests.** The engines built again and checked (`core: ok`). `offcut-types`, `offcut-scene`, `offcut-mp4`: 1,061 tests. The page's tests of every file V6.11.1 changed, with the copy, the settings and the pages: green, after V6.11.1's new 91-minute test file was put in this folder too. **Real calls:** none.

@@ -60,17 +60,23 @@ beforeAll(async () => {
 
 const FLAGS: RouteFlags = { long_video: true, high_res: true, hdr_ok: false };
 const OVER_45 = "rej_too_long_46min.mp4";
+const OVER_90 = "rej_too_long_91min.mp4";
 
-it("a file of 46 minutes is a long source from a link, and refused when it is dropped", async () => {
+it("a file of 46 minutes is a long source, from a link and when it is dropped", async () => {
   const given = { file: await file(OVER_45), flags: FLAGS };
-  expect(await call("routeFile", { ...given, entry: "long" })).toEqual({ rejected: "REJECT_DURATION" });
-  expect(await call("routeConvertFile", { ...given, entry: "long" })).toEqual({ rejected: "REJECT_DURATION" });
   const routed = (await call("routeLinkFile", given)) as { long: { duration: number; video_codec: string } };
   expect(routed.long.video_codec).toBe("h264");
   expect(routed.long.duration).toBeGreaterThan(45 * 60_000);
-  // Asking for a link leaves the dropped file's route as it was: the core is not changed by it.
-  expect(await call("routeFile", { ...given, entry: "long" })).toEqual({ rejected: "REJECT_DURATION" });
+  expect(await call("routeFile", { ...given, entry: "long" })).toEqual(routed);
+  expect(await call("routeConvertFile", { ...given, entry: "long" })).toEqual(routed);
   expect(await call("routeLinkFile", { ...given, flags: { ...FLAGS, long_video: false } })).toEqual({ rejected: "REJECT_DURATION" });
+});
+
+it("a file of 91 minutes is refused either way", async () => {
+  const given = { file: await file(OVER_90), flags: FLAGS };
+  expect(await call("routeFile", { ...given, entry: "long" })).toEqual({ rejected: "REJECT_DURATION" });
+  expect(await call("routeConvertFile", { ...given, entry: "long" })).toEqual({ rejected: "REJECT_DURATION" });
+  expect(await call("routeLinkFile", given)).toEqual({ rejected: "REJECT_DURATION" });
 });
 
 it("any other file gets the long page's own answer", async () => {

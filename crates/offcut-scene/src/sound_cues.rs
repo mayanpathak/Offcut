@@ -40,6 +40,7 @@ use crate::display_list::DrawCmd;
 use crate::events::{EventTrack, from_to, list_reveal, number_reveal};
 use crate::face_zones::in_zone;
 use crate::reveal::REVEAL_MS;
+use crate::staged::Place;
 use crate::{Scene, chunk_holding};
 
 /// One row of plan §9's table: the sound, how it meets its time, its level
@@ -311,6 +312,10 @@ impl Scene {
     fn hidden_at(&self, track: &EventTrack, t: OutMs) -> bool {
         if self.in_end_hold(t) {
             return !matches!(track, EventTrack::EndCard(_));
+        }
+        // V6.11.1 (P609): and one that found no room on the wall over a low head.
+        if self.wall_place(track) == Some(Place::NotDrawn) {
+            return true;
         }
         in_zone(track)
             && self.hooked(t)

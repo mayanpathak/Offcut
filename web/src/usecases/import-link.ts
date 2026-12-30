@@ -42,8 +42,8 @@ export const ALLOWANCE_WAIT_MS = 16_000;
 const BLOCKED_LOOK_MS = 1_000;
 
 /**
- * The longest video a link may give (D-809): 90 minutes when the server says that it takes them, and a dropped
- * file's 45 when it does not say so or does not answer. So the page and the server can be switched on in either order.
+ * The longest video a link may give (D-809): the link's limit when the server says that it takes links, and a dropped
+ * file's when it does not say so or does not answer. Since 2026-12-30 both are 90 minutes.
  */
 export async function linkLimitMs(): Promise<number> {
   const health = await checkHealth();
@@ -84,7 +84,7 @@ export type LinkImportDeps = {
   /** Whether the workers are taken by a clip, an export or another source. */
   blocked(): boolean;
   holdAwake(onLost: () => void): WakeHold;
-  /** `linkLimitMs`. Asked only for a video over 45 minutes: a shorter one is whole under either limit. */
+  /** `linkLimitMs`. Asked only for a video over a dropped file's limit: a shorter one is whole under either limit. */
   limitMs(): Promise<number>;
   /** Whether captions may be used at all: when not, YouTube is not asked for them. */
   captionsOn(): boolean;

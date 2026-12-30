@@ -1,6 +1,7 @@
 //! The route of a file that the Offcut Helper fetched from a pasted link
 //! (docs/link D-810): `route_probe_with` from the long page, which is called
-//! and not repeated here, with its last limit moved from 45 to 90 minutes.
+//! and not repeated here, with its last limit moved to 90 minutes. Since
+//! 2026-12-30 a dropped file has that limit too, and the two answer alike.
 
 use offcut_types::{
     Entry, MAX_LINK_SOURCE_DURATION, MAX_SOURCE_DURATION, ProbeInfo, RejectReason, Route,

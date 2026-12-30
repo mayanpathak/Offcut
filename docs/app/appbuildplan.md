@@ -138,7 +138,7 @@ A prompt marked "Milestone M<n>" ends by running that list and writing each line
 - [x] TE-79b: three runs, one through the real chooser; the limit set from them. *(All through the real chooser. **3 minutes did not hold:** no room for the sound; the music left out; stopped by the phone's heat guard. 1:54 held, once. So one video is not offered on a 32-bit phone, D-1267. 5 minutes on a 64-bit phone: never measured.)*
 - [ ] (phone) The founder's 5-minute recording → one video with the AI's plan through all of it → exported and saved. *(Owed, and not possible on their phone today: One video is not offered there, D-1267. The kit's 2:58 recording did it with the real server on the emulated phone; the 1:54 one on the real phone, with recorded answers.)*
 - [x] The price walk and the word scan over its screens. *(Eight screens, in the four-minute walk.)*
-- [ ] `gate: ok`; push 8. **Not green at the end of day 6: one video is hidden (AP-20).** *(The gate: ok. The push and its CI run: in the pull request.)*
+- [x] `gate: ok`; push 8. *CI run 52634053109, green on its first run. One video is hidden on 32-bit phones (D-1267).*
 
 **M8b (P525c)**
 

@@ -29,6 +29,8 @@ use crate::safe_area::{CANVAS_HEIGHT, SAFE_AREA};
 use crate::staged::{self, Place};
 use crate::{Scene, framing, hit};
 
+mod wall;
+
 /// The eyes band, above and below the eyes' line, in face heights.
 pub const EYES_ABOVE: f32 = 0.06;
 pub const EYES_BELOW: f32 = 0.06;
@@ -322,6 +324,9 @@ pub struct FaceText {
     /// order, and its moves (`None`: nothing of it moves).
     spans: Vec<(u32, Option<Moves>)>,
     pub report: Report,
+    /// V6.11.1 (P609): where each track stands on the wall of a new
+    /// background; none but above a made-up face (`wall`).
+    wall: Option<Vec<Place>>,
 }
 
 /// What is read of one stretch along the program.
@@ -412,7 +417,7 @@ impl Scene {
     /// Places every stretch's texts for the path the video follows: called
     /// when the path or the zoom changes.
     pub(crate) fn place_texts(&mut self) {
-        self.face = self.placed_texts();
+        self.face = self.on_the_wall(self.placed_texts());
     }
 
     /// V6.5 (D-642): what was moved off the face, by stretch; `None` for a
@@ -445,6 +450,8 @@ impl Scene {
         let place = |track: &EventTrack| {
             if matches!(track, EventTrack::HookTitle(_)) {
                 hook
+            } else if let Some(on_wall) = self.wall_place(track) {
+                if under_hook { Place::NotDrawn } else { on_wall }
             } else if let Some(fitted) = tall_card_place(track, zone, moves.zone_dy) {
                 // V6.6b: a tall card keeps to the zone, moved or not.
                 if under_hook { Place::NotDrawn } else { fitted }
@@ -667,7 +674,11 @@ impl Scene {
             let moved = moved || tall;
             spans.push((*from, moved.then_some(moves)));
         }
-        (report.stretches > 0).then_some(FaceText { spans, report })
+        (report.stretches > 0).then_some(FaceText {
+            spans,
+            report,
+            wall: None,
+        })
     }
 }
 

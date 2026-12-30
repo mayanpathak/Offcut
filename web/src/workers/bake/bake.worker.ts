@@ -30,13 +30,17 @@ export type DevCut = { type: "devCut"; tool: Tool; cutter: Cutter; picture: Imag
 export type DevCutAnswer = { type: "devCut"; png: Blob; ms: number[] };
 
 /** The cutter the ask names, or in a test build its stand-in. */
-export async function cutterFor(tool: Tool, cutter: Cutter, signal: AbortSignal): Promise<OpenCutter> {
+export async function cutterFor(tool: Tool, cutter: Cutter, signal: AbortSignal, onBytes: () => void = () => undefined): Promise<OpenCutter> {
   if (typeof __OFFCUT_DEV_FAULTS__ !== "undefined" && __OFFCUT_DEV_FAULTS__) {
     if (tool.fake === true) {
       return (await import("./fake-cutter")).openFakeCutter();
     }
   }
-  return openCutter(tool, cutter, { signal, onBytes: (done) => scope.postMessage({ type: "progress", stage: "download", done, total: tool.bytes }) });
+  const told = (done: number): void => {
+    onBytes();
+    scope.postMessage({ type: "progress", stage: "download", done, total: tool.bytes });
+  };
+  return openCutter(tool, cutter, { signal, onBytes: told });
 }
 
 /** Step 1 alone (P573's checks). */
@@ -59,7 +63,7 @@ async function cut({ tool, parts, cuts, cutter, intoCut }: Extract<BakeAsk, { jo
 /** The look that stays open for another wall or place, until it is cancelled. */
 let opened: OpenedLook | undefined;
 async function look(ask: Extract<BakeAsk, { job: "look" }>): Promise<Look> {
-  opened = await openLookJob(ask, { signal: stop.signal, core: loadCore, cutter: () => cutterFor(ask.tool, ask.cutter, stop.signal) });
+  opened = await openLookJob(ask, { signal: stop.signal, core: loadCore, cutter: (onBytes) => cutterFor(ask.tool, ask.cutter, stop.signal, onBytes) });
   return opened.look;
 }
 
@@ -92,7 +96,7 @@ function run(ask: BakeAsk): Promise<BakeResult | Look> {
   return emptyRoomJob(ask, {
     signal: stop.signal,
     core: loadCore,
-    cutter: () => cutterFor(ask.tool, ask.cutter, stop.signal),
+    cutter: (onBytes) => cutterFor(ask.tool, ask.cutter, stop.signal, onBytes),
     onProgress: (done, total) => scope.postMessage({ type: "progress", stage: "cut", done, total }),
   });
 }

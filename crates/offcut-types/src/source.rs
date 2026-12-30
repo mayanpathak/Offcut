@@ -14,8 +14,8 @@ use ts_rs::TS;
 use crate::media::{ClipInfo, Orientation, RejectReason, Rotation, VideoCodec};
 use crate::units::{Bytes, DurMs, FpsMilli, Hz, Px};
 
-/// The longest long source: 45 minutes (founder, 2026-11-08; TS §43.2).
-pub const MAX_SOURCE_DURATION: DurMs = DurMs::new(2_700_000);
+/// The longest long source: 90 minutes (founder, 2026-12-30; 45 before, TS §43.2).
+pub const MAX_SOURCE_DURATION: DurMs = DurMs::new(5_400_000);
 /// The longest side of an input with `high_res` on, or on the long page (TS §43.2).
 pub const MAX_INPUT_LONG_SIDE: Px = Px::new(3840);
 /// The clip page's file limit with `high_res` on (DC-3), MB read as 10^6 B as `MAX_FILE_SIZE` is.
@@ -25,10 +25,10 @@ pub const CLOUD_WINDOW_S: u32 = 90;
 /// What two windows share, in seconds. 10, not the plan's 5: TE-18's first
 /// read lost or doubled a word at 3 of 31 seams with 5 (P171, ON §6).
 pub const CLOUD_OVERLAP_S: u32 = 10;
-/// The most windows `X-Offcut-Window` may name: 45 minutes' count, plus one (D-411).
-pub const MAX_SOURCE_WINDOWS: u32 = 35;
+/// The most windows `X-Offcut-Window` may name: 90 minutes' count, plus one (D-411).
+pub const MAX_SOURCE_WINDOWS: u32 = 69;
 /// Link release (docs/link D-809): the longest source that came from a pasted
-/// link, 90 minutes. A dropped file keeps [`MAX_SOURCE_DURATION`] (L-5).
+/// link, 90 minutes. Since 2026-12-30 a dropped file may be as long.
 pub const MAX_LINK_SOURCE_DURATION: DurMs = DurMs::new(5_400_000);
 /// What `X-Offcut-Window` may name for such a source: its count, plus one, as
 /// [`MAX_SOURCE_WINDOWS`] is. The server reads it only with
@@ -157,15 +157,17 @@ mod tests {
         assert_eq!(window_count(DurMs::new(90_001)), 2);
         assert_eq!(window_count(DurMs::new(170_000)), 2);
         assert_eq!(window_count(DurMs::new(720_000)), 9);
-        assert_eq!(window_count(MAX_SOURCE_DURATION), 34);
-        // ⌈(2700 − 10) ÷ 80⌉ + 1: the 45-minute count with one to spare.
+        assert_eq!(window_count(DurMs::new(2_700_000)), 34);
+        assert_eq!(window_count(MAX_SOURCE_DURATION), 68);
+        // ⌈(5400 − 10) ÷ 80⌉ + 1: the 90-minute count with one to spare.
         assert_eq!(MAX_SOURCE_WINDOWS, window_count(MAX_SOURCE_DURATION) + 1);
     }
 
     /// Link release (D-809).
     #[test]
-    fn a_link_source_is_longer_than_a_dropped_one_and_its_windows_follow() {
-        assert!(MAX_LINK_SOURCE_DURATION > MAX_SOURCE_DURATION);
+    fn a_link_source_is_as_long_as_a_dropped_one_and_its_windows_follow() {
+        assert_eq!(MAX_LINK_SOURCE_DURATION, MAX_SOURCE_DURATION);
+        assert_eq!(MAX_LINK_SOURCE_WINDOWS, MAX_SOURCE_WINDOWS);
         assert_eq!(
             MAX_LINK_SOURCE_WINDOWS,
             window_count(MAX_LINK_SOURCE_DURATION) + 1

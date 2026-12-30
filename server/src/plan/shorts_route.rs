@@ -82,7 +82,7 @@ pub fn source_of(headers: &HeaderMap) -> Result<[u8; 32], BadSource> {
 }
 
 /// Whether the request reads as one long source's sentences: a duration of
-/// at most 45 minutes; 1 to 2,000 sentences, each with text (no line break:
+/// at most 90 minutes; 1 to 2,000 sentences, each with text (no line break:
 /// the user message's separator), its end not before its start nor past the
 /// duration, starts in order, and a finite energy.
 /// Link release (D-812): with `LINK_SOURCE_ENABLED` on, at most 90 minutes.
@@ -497,7 +497,7 @@ mod tests {
         let cases: [(&str, Change); 9] = [
             ("no sentences", |b| b.sentences.clear()),
             ("no duration", |b| b.duration = DurMs::new(0)),
-            ("over 45 minutes", |b| {
+            ("over 90 minutes", |b| {
                 b.duration = DurMs::new(MAX_SOURCE_DURATION.get() + 1)
             }),
             ("blank text", |b| b.sentences[0].text = "  ".to_owned()),

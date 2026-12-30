@@ -16036,3 +16036,77 @@ No test is changed.
 With both flags off nothing changes: a scene without a title behind gets the same session and source as before, so plan §15.1's lines of Entry 584 stand (read, not measured again).
 
 **Batch: B4.** Prompts: 48 and Setup.
+
+## Entry 587 - 2026-12-30 - V6.11.1 P606: A dropped video may be 1.5 hours long
+
+**The founder's order:** a dropped file may be 1.5 hours, as a pasted link already was (45 minutes since V6.1).
+
+**The change is one number, not a second path.** `MAX_SOURCE_DURATION` 2,700,000 to 5,400,000 ms and `MAX_SOURCE_WINDOWS` 35 to 69, the values the link has had since its release. The page, the worker's routing and the server read them. `route_probe_link` and `LINK_SOURCE_ENABLED` stay; the setting still decides a person's windows of a day and the health answer. No limit of a sample table changes: 90 minutes at 60.5 fps is 326,700 samples of 400,000.
+
+**Words:** the drop box "up to 1.5 hours", the refusal "This video is longer than 1.5 hours", the landing page's line "up to 1.5 hours: a file or a YouTube link", the README. The link box says "1 hour 30 minutes" from the start; before, it said 45 minutes until the server had answered.
+
+**Tests changed because the limit they name changed, none weakened:** `source.rs`, `lib.rs`, `route_probe.rs`, `route_opus.rs`, `route_link.rs`, `link_limits.rs` (unit and server), `shorts_route.rs`, `transcribe_route.rs`, `landing.test.ts`, `import-link.test.ts`, `media.worker.link.test.ts`, `route-long.spec.ts`, `link-source.spec.ts`. A new generated fixture, `rej_too_long_91min.mp4`, is the refused one; the one of 46 minutes is now a long source, and `manifest-long.json` says so.
+
+**Run here:** those files, all green (two server files and `route_probe.rs` were red first, on numbers of the old limit, and were corrected); the page's 170 tests of 13 files; both type checks, ESLint on the changed files, `cargo fmt`, clippy on the three crates, the file tree, the copy codes; on new builds two cases of `route-long.spec.ts` and the two-hour case of `link-source.spec.ts`. The whole suites are CI's.
+
+**Measured on this computer:** a real 1080p H.264 file of 89 min 25 s (1.53 GB), dropped, with a stand-in for transcription and AI: sound read in 49 s, 67 windows, shorts ready after 150 s; the largest browser process about 560 MB in four readings during the transcription (not a peak).
+
+**On the live site, before this change,** a link of 68 minutes in the founder's Chrome: 51 windows transcribed by the real service, five shorts from the AI, all prepared, one exported (1080x1920, 921 frames, 30.7 s). So the server's side of a source over 45 minutes is proven.
+
+**Known, not changed:** the AI's request takes at most 2,000 sentences; the longest talk of the Link release's study had 1,968 in its first 90 minutes, so a very fast talker may pass it; the page then makes the list without the AI, as after any refused request (read, not tried). A 96 kHz AAC track over about 71 minutes passes the sample table's limit. Not tried: 4K or HEVC over 45 minutes; a dropped file over 45 minutes against the live server.
+
+## Entry 588 - 2026-12-30 - V6.11.1 P607 and P608: Two faults found on the live site
+
+**P607. The landing page left for `/app` by itself** (the founder's report; seen again in their Chrome: `/` at 1.1 s, `/app` 0.16 s later). A brand-new browser stays on the landing page (two visits). It happens in a browser that holds shorts with a picture to draw again (`posterStale`, or another brand): at the start `upgradeShorts` loads such a short through the clip store, and `LandingPage` took the store's first step from `idle` for a clip dropped on the page. It dates from the pictures drawn again (V6.5), not from V6.11. **Cure:** a clip that is one of the list's shorts does not move the visitor; a dropped or tried clip does, as before.
+
+**P608. "Show me" failed on a slow line.** Seen once live: "Loading the tool... 45%", then "The background could not be made". The look job's watch (nothing finished for 30 seconds ends the work) held the whole download of the cut-out tool as one piece of work, so about 15 MB had to come in 30 seconds, about 4 Mbit/s, whatever came. **Cure:** every piece of the file counts as something finished (`loadCutter`, for the still picture and for the empty room; Apply and the title load the tool outside the watch). A line that brings nothing for 30 seconds ends as `weights`, whose words say to check the connection. Why the founder's line stopped that once is not known; the next try loaded the file in 3.5 seconds.
+
+**Tests:** `landing-page-arrival.test.ts` (new, 2) and one case in `look-job.test.ts`; each is red without its cure (tried). The 15 test files of the bake folder, both type checks, ESLint on what changed, the file tree. Not run: the browser suites.
+
+## Entry 589 - 2026-12-30 - V6.11.1 P609: Cards stand on the wall, not on the face
+
+**What the founder saw live:** with a new background on the sample clip, numbers, the comparison, the list and the big emojis lay on the eyes, although the wall above the head was free. The captions were right.
+
+**The cause, measured:** a head too low for captions under it gets one made-up face for the whole short (D-1226). `zone_move` gives the cards of a stretch one place, and there the stretch is the whole short. It needs 320 rows and 40 of air between row 250 and the highest line of **any** caption, so row 610 or lower. In the live export the two-line captions begin near row 590. In the test one caption with an emoji over it was enough: every card, up to 50 seconds away from it, then stood at rows 1,204 to 1,476; the eyes are at 1,231. P602's test had one number and short captions, and there it fitted.
+
+**The cure (D-1228), `face_zones/wall.rs`, new:** over the made-up face only, each card, list, number, comparison, icon and big emoji gets the rows that are free over the captions **shown in its own time**, and keeps that place. In a lower room it is made smaller; under half its size, or with words under 22 rows high, it is left out and makes no sound. The captions, the person's size and place, and backgrounds already made stay as they are. A few lines in `face_zones.rs` and `sound_cues.rs` call it. The wasm is 6 kB larger (10,330,989 bytes).
+
+**Nothing else changes:** 48 drawing lists of 300 pictures each, written by the old build and by the new one (own room and new room, a high head, two styles, captions at the bottom and moved): the same, byte for byte. In the 16 of a low head only the cards differ. No golden picture, snapshot or fixture changed.
+
+**Two small faults, a line each:** the page was 4,612 rows high after the still picture, because a slider's hidden label stood outside the panel's scroll box; Start moved down when a link's picture came, now its room is kept.
+
+**Tests:** `baked.test.ts`, seven new cases through the real wasm (number, both comparisons, list, big emoji, icon, little wall), red on the old build; three in `wall.rs`; one in `link-box.test.ts`.
+
+**Looked at, one picture a second:** two exports of the sample clip, made and exported on this computer with the real cut-out: one with a stand-in plan (definition card, list, big emoji, on the shelf wall), one with the cards the product finds by itself (two numbers, the comparison, the list, on the bright wall). Every card stands on the wall for its whole time, none on the face. Applying took 346 s and 338 s for the minute of video, with light work beside it.
+
+**In the browser, on new builds:** the case "with everything else in the editor" of `background.spec.ts`, `behind.spec.ts` whole, `background-off.spec.ts` whole: all green; each served page was the build's, by hash. The page is 900 rows high with the still picture, in a window of 900.
+
+**Known, not changed:** without the AI the cards have no panel, and the white bar of a comparison is pale on the bright wall. With captions that find no room above a head whose hair begins very high (row 477 in a test; no recording known), the captions stay low, as before, over the face; the cards do not. **Not run:** the older media suites, and the whole Rust and page suites (CI's).
+
+## Entry 590 - 2026-12-30 - V6.11.1 P606b: The window header's own test knows the 1.5 hours
+
+**Why:** the first CI run of pull request 45 was red at `cargo test`: `transcribe::route::tests::the_window_header_is_index_slash_total_within_the_45_minute_count`. P606 (Entry 587) raised `MAX_SOURCE_WINDOWS` from 35 to 69 and changed the route's test in `server/tests/`, but missed this one, which stands beside the code. The product was right: the route reads the constant, and "0/36" is a true window of a video over 45 minutes.
+
+**What:** `server/src/transcribe/route.rs`, its test only: the name says 90 minutes; "67/68" and "68/69" are taken, "69/69" and "0/70" are refused; every other refused word stays. No product code changed. A search for the old limit (45 minutes, 2,700,000, 35 and 36 windows) in the crates, the server, the page and the browser tests found no other test that holds it.
+
+**Tests, run here because CI stopped at the first red file and saw nothing after it:** `offcut-api`, `offcut-types` and `offcut-mp4` whole: 892 passed, 0 failed, 1 ignored. `offcut-scene` whole: 643 passed, 0 failed, 4 ignored. Clippy of `offcut-api`, format, file tree, copy codes: clean. The page's unit tests whole: 3,911 passed, 1 failed.
+
+**The one that failed, not changed:** `broll-ideas.test.ts`, "Find a clip on Pixabay" opens the picker: it gives a lazy tab one second to load. Red 5 times in 9 runs alone while the computer was busy (68 % load read once). Then our page code and `main`'s in turn, six rounds, at 0 to 45 % load: 6 of 6 green each, in the same time (about 1.6 s). So it comes from the load, not from this branch; the same test had a wait added in Entry 444. **Not run:** the golden frames, the wasm build and the browser suites, which are CI's.
+
+## Entry 591 - 2026-12-30 - V6.11.1 P610: The speaker in a shape is framed round the head, with a new background
+
+**Seen on the live site** after pull request 45 (main `66039ad`), in the exported sample clip with a new background: for two seconds the video goes into a rounded square, and the square cut the face off at the eyes. The export of the night before had it too; it was not noted then.
+
+**The cause, measured in the test:** a shape frame (D-684) takes its square from the picture, and stands on the canvas, round 40 % of the height, where a speaker's face usually is. A head too low for captions under it (D-1226) is much lower: in the test the hair begins at row 821 of 1,920 and the mouth is at 1,577, and the square ended at row 1,301. The plan is asked for a shape frame in every clip of 20 seconds or more, so a person who sits low meets it often.
+
+**The cure (D-1229):** for the made-up face of D-1226 only, the shape is taken from, and stands at, the middle of the head. Both move by the same share, so what is over the middle goes down and the hair never rises into the captions. `Scene::low_head` in `face_zones/wall.rs`, `Track::around` in `events/shape_frame.rs`. Any other scene has no low head and is drawn as before. A background already made is right without a new Apply. The wasm is 253 bytes larger (10,331,242).
+
+**Tests:** one in `baked.test.ts` through the real wasm (the square holds hair, mouth and chin and is under the captions; a high head's square stays), red on the old build; one in `shape_frame.rs`; two lines in `wall.rs`. No golden picture, snapshot, fixture or older test changed.
+
+**Run here:** `baked.test.ts` whole (28); the tests of `shape_frame` and `wall` (12), `cards.rs` (50), `catalog_complete.rs` (5), `staged_look.rs` (12); clippy, format, ESLint, type check, file tree, copy codes.
+
+**Looked at, one picture a second:** the sample clip on the shelf wall, made and exported on this computer with the real cut-out and a stand-in plan with a rounded square and a circle: the face is whole in both, the captions over it, the list on the wall. A circle's edge touches the chin when the head is nearest. Applied in 343 s.
+
+**The live checks of pull request 45, the same day, in the founder's Chrome:** the landing page stays; no second scrollbar; every card of the exported sample clip on the wall (P609 holds); the second wall and an own picture applied; own room and back. The first Apply took 495 s for 67 s of video on an idle computer, the next walls 96 s and 78 s.
+
+**Known, not changed:** a recording in its own room with a face that low is still framed at 40 %. "Try a sample" took about 11.5 minutes here: 35 MB from the asset host at 0.04 to 0.18 MB/s, while another host gave 4.7 MB/s; its first try went back to the start page after about five minutes without a message, while Offcut was in use in another tab, and was not explained. **Not run:** the browser suites and the golden frames (CI's); Free and signed out, live; a dropped file over 45 minutes, live.

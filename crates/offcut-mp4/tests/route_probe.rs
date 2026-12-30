@@ -270,7 +270,7 @@ fn each_rule_from_the_long_page_violated_alone_gives_its_reason() {
             RejectReason::FrameRate,
         ),
         (
-            with(|p| p.duration = DurMs::new(2_700_001)),
+            with(|p| p.duration = DurMs::new(5_400_001)),
             RejectReason::Duration,
         ),
         (
@@ -425,10 +425,10 @@ fn a_long_source_with_two_audio_tracks_reads_the_first() {
 }
 
 #[test]
-fn exactly_45_minutes_is_long_and_one_ms_more_is_refused() {
-    let at = with(|p| p.duration = DurMs::new(2_700_000));
+fn exactly_90_minutes_is_long_and_one_ms_more_is_refused() {
+    let at = with(|p| p.duration = DurMs::new(5_400_000));
     assert!(is_long(&route_probe(&at, &sdr(), true, Entry::Long, LONG)));
-    let over = with(|p| p.duration = DurMs::new(2_700_001));
+    let over = with(|p| p.duration = DurMs::new(5_400_001));
     assert_eq!(
         route_probe(&over, &sdr(), true, Entry::Long, LONG),
         rejected(RejectReason::Duration)
@@ -451,7 +451,7 @@ fn the_long_fixtures_route_as_their_manifest_says() {
     let text = std::fs::read_to_string(root().join("fixtures/manifest-long.json")).unwrap();
     let manifest: serde_json::Value = serde_json::from_str(&text).unwrap();
     let fixtures = manifest["fixtures"].as_array().unwrap();
-    assert_eq!(fixtures.len(), 4);
+    assert_eq!(fixtures.len(), 5);
     let outcome = |r: Result<Route, RouteReject>| -> String {
         match r {
             Ok(Route::Clip(_)) => "clip".to_owned(),

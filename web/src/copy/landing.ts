@@ -15,11 +15,11 @@ import { type LIMITS, SOURCE_LIMITS } from "../gen/domain";
 
 const MS_PER_SECOND = 1000;
 const SECONDS_PER_MINUTE = 60;
+const MINUTES_PER_HOUR = 60;
 const TWO_DIGITS = 10;
 
-// The long path's own limits: of a file, and of a video that came by a link.
-const LONG_VIDEO_MINUTES = SOURCE_LIMITS.MAX_SOURCE_DURATION / MS_PER_SECOND / SECONDS_PER_MINUTE;
-const LINK_VIDEO_MINUTES = SOURCE_LIMITS.MAX_LINK_SOURCE_DURATION / MS_PER_SECOND / SECONDS_PER_MINUTE;
+// The long path's own limit, of a file and of a video that came by a link.
+const LONG_VIDEO_HOURS = SOURCE_LIMITS.MAX_SOURCE_DURATION / MS_PER_SECOND / SECONDS_PER_MINUTE / MINUTES_PER_HOUR;
 
 // V6.11 (DC-93). Each is one card, on the way or live, and a line of the prices once it is live.
 const NEW_BACKGROUNDS = { title: "New backgrounds", line: "Put a clean room behind you, made on your computer." };
@@ -206,7 +206,7 @@ export const landingCopy = {
       items: [
         {
           title: "Long videos",
-          line: `Shorts from one long video, up to ${String(LONG_VIDEO_MINUTES)} minutes, or ${String(LINK_VIDEO_MINUTES)} from a YouTube link.`,
+          line: `Shorts from one long video, up to ${String(LONG_VIDEO_HOURS)} hours: a file or a YouTube link.`,
         },
         {
           title: "An edit plan from your words",
