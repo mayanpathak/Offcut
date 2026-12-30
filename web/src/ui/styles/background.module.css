@@ -273,7 +273,9 @@
   gap: var(--sp-2);
 }
 
+/* The slider's hidden label stays in the panel's scroll box: outside it, it made the whole page longer. */
 .slider {
+  position: relative;
   gap: var(--sp-1);
 }
 

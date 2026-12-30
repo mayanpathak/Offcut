@@ -210,6 +210,10 @@ enc long_12min $GLOBAL $(video 320 180 30 720) -stream_loop 8 -i "$TMP/period.wa
 enc rej_too_long_46min $GLOBAL $(video 160 90 1 2760) \
   -f lavfi -i "anoisesrc=color=pink:amplitude=0.001:sample_rate=16000:seed=7:duration=2760" $OUTF \
   $H264 -preset ultrafast -c:a aac -b:a 16k -ar 16000 -ac 1 $FS "$OUT/rej_too_long_46min.mp4"
+# The same over 90 minutes, a dropped file's limit since 2026-12-30; the one above is now taken.
+enc rej_too_long_91min $GLOBAL $(video 160 90 1 5460) \
+  -f lavfi -i "anoisesrc=color=pink:amplitude=0.001:sample_rate=16000:seed=7:duration=5460" $OUTF \
+  $H264 -preset ultrafast -c:a aac -b:a 16k -ar 16000 -ac 1 $FS "$OUT/rej_too_long_91min.mp4"
 enc rej_8k $GLOBAL $(src 7680 4320 1 1) $OUTF $H264 -preset ultrafast $AAC $FS "$OUT/rej_8k.mp4"
 # HLG must be set on the frames for x265 to signal it; the MOV muxer writes colr (nclc) when asked.
 enc rej_hdr_hlg $GLOBAL $(src 640 360 30 1) $OUTF \

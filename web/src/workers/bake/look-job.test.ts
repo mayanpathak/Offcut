@@ -3,12 +3,13 @@
 // looked at, what is let go of and when, the times, and the stills after the
 // first. The real ones are looked at in a browser, on real recordings.
 
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { TimeMs } from "../../gen/domain";
 import type { CoreApi } from "../../wasm/load-core";
 import type { BakePart, CutFiles, LookAsk, Place, WallAsk } from "./bake-protocol";
 import type { Standing } from "./compositor";
+import { type LoadCutter, TICK_MS, TICKS_MAX } from "./cut-frames";
 import { type OpenCutter, Trouble } from "./cutter";
 import { type From, openLookJob } from "./look-job";
 import type { PartReader, Taken } from "./read-part";
@@ -159,7 +160,7 @@ const ASK: LookAsk = {
   wall: WALL,
 };
 const PERSON: [number, number, number, number] = [180, 60, 120, 210];
-const open = (ask: Partial<LookAsk> = {}, o: { cutter?: () => Promise<OpenCutter>; signal?: AbortSignal; from?: From } = {}) =>
+const open = (ask: Partial<LookAsk> = {}, o: { cutter?: LoadCutter; signal?: AbortSignal; from?: From } = {}) =>
   openLookJob({ ...ASK, ...ask }, { signal: new AbortController().signal, core: () => Promise.resolve({} as CoreApi), cutter: cutter(), from: from(), ...o });
 
 beforeEach(() => {
@@ -301,6 +302,34 @@ describe("stopped", () => {
     };
     await expect(open({}, { signal: stop.signal, cutter: cutter({ cut }) })).rejects.toMatchObject({ why: "cancelled" });
     expect([alive, log.at(-1), log.includes("compositor")]).toEqual([0, "model let go", false]);
+  });
+
+  it("a slow line is waited for while it brings anything, and one that stands still is said as the connection (P608)", async () => {
+    vi.useFakeTimers();
+    try {
+      const { signal } = new AbortController();
+      let bytes: () => void = () => undefined;
+      let here: () => void = () => undefined;
+      const slow: LoadCutter = async (onBytes) => {
+        bytes = onBytes;
+        await new Promise<void>((resolve) => (here = resolve));
+        return cutter()();
+      };
+      const opened = open({}, { signal, cutter: slow });
+      for (let i = 0; i < 4; i += 1) {
+        await vi.advanceTimersByTimeAsync(TICK_MS * (TICKS_MAX - 1));
+        bytes();
+      }
+      here();
+      (await opened).close();
+
+      const still = open({}, { signal, cutter: () => new Promise(() => undefined) });
+      const said = expect(still).rejects.toMatchObject({ why: "weights" });
+      await vi.advanceTimersByTimeAsync(TICK_MS * TICKS_MAX);
+      await said;
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("a lost device is said as what it is", async () => {

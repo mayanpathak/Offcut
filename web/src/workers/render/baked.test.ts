@@ -346,3 +346,91 @@ describe("captions and cards on a finished picture (D-1175)", () => {
     expect(bakedKeys([], far)).toHaveLength(1);
   });
 });
+
+// P609 (D-1228): the words the sample clip says, and the plan with a card of every kind for them. One caption with an
+// emoji over it used to take the room above the captions from every card of the short: they stood on the eyes.
+describe("cards over a head too low for captions under it", () => {
+  type Item = { id: string; kind: string };
+  /** One command's rows, of the picture's 1,920; none for the picture itself. */
+  const rows = (cmd: Cmd): [number, number] | undefined => {
+    const [kind, value] = Object.entries(cmd)[0] as [string, { rect?: { y: number; h: number }; path?: unknown }];
+    if (kind === "GlyphRun") {
+      const { size, transform } = value as unknown as { size: number; transform: { m: number[] } };
+      return [2 * ((transform.m[5] ?? 0) - 0.73 * size), 2 * ((transform.m[5] ?? 0) + 0.05 * size)];
+    }
+    return value.rect === undefined ? undefined : [2 * value.rect.y, 2 * (value.rect.y + value.rect.h)];
+  };
+  const json = async (path: string): Promise<unknown> => JSON.parse(new TextDecoder().decode(await readTestFile(new URL(path, import.meta.url))));
+
+  /** Every picture of a tenth of a second: its captions' and its other visuals' rows; `hair` in rows of the recording. */
+  async function shown(items: readonly Item[], hair: number) {
+    const cloud = (await json("../../../tests-e2e/fixtures/cloud/speech_60s_portrait.json")) as { words: { text: string; start_ms: number; end_ms: number }[] };
+    const words = cloud.words.slice(0, 127).map((word) => ({ ...word, confidence: 1 }));
+    const ends = words.flatMap(({ text }, i) => (/[.]$/.test(text) ? [i + 1] : []));
+    const sentences = ends.map((end, i) => ({ words: { start: ends[i - 1] ?? 0, end }, start_ms: words[ends[i - 1] ?? 0]?.start_ms, end_ms: words[end - 1]?.end_ms }));
+    const number = (start: number, value: number, unit: string) => ({ words: { start, end: start + 2 }, quantity: { value, unit, display: `${value.toLocaleString("en-US")} ${unit}` } });
+    const transcript = { words, sentences, numbers: [number(23, 3_000, "hours"), number(55, 90, "minutes"), number(58, 10, "minutes")], model_version: "test" };
+    const baked: Baked = { ...BAKED, source: { w: 1280, h: 720 }, place: { s: 1.64, cx: 640, foot: 720, head: { top: hair, eyes: 300, mouth: 511, face: 379 } } };
+    const lists: Cmd[][][] = [];
+    for (const isOff of [false, true]) {
+      files.set("clips/c1/source", film).set(FILE, film);
+      expect((await open({ baked })).failure).toBeUndefined();
+      const event_overrides = Object.fromEntries(items.filter(({ kind }) => isOff && kind !== "punch_in").map(({ id }) => [id, false]));
+      const edit = { ...EDIT, look: { progress_bar: false, reveal: false, glass: true }, event_overrides };
+      const timeMap = { segments: [{ kind: "source", src: { start: 0, end: 60_000 } }] };
+      expect((await call("setScene", { transcript, plan: { ...PLAN, catalog: 4, items }, edit, timeMap, profile: "preview", frame: [key()] })).failure).toBeUndefined();
+      const { worker } = await import("../render.worker");
+      lists.push(Array.from({ length: 590 }, (_, n) => (worker.opened().session.frame_list((n * 100) as never) as { cmds: (Cmd | string)[] }).cmds.filter((cmd) => typeof cmd !== "string")));
+    }
+    const [all = [], plain = []] = lists;
+    return all.map((cmds, n) => {
+      const own = new Set((plain[n] ?? []).map((cmd) => JSON.stringify(cmd)));
+      const of = (list: Cmd[]) => list.map(rows).filter((pair) => pair !== undefined);
+      return { at: n * 100, captions: of(plain[n] ?? []), cards: of(cmds.filter((cmd) => !own.has(JSON.stringify(cmd)))) };
+    });
+  }
+
+  const point = (at: number, label: string) => ({ at, label });
+  const item = (id: number, kind: string, start: number, end: number, params: object) => ({ id: String(id), kind, anchors: { start, end }, params: { kind, params }, confidence: null });
+  const value = (start: number) => ({ words: { start, end: start + 2 } });
+  /** The caption that needs the most rows: an emoji over one of two lines. */
+  const EYES = item(1, "emoji", 13, 14, { word: 13, emoji: "eyes", place: "under" });
+  const KINDS = [
+    ["number", item(2, "number_moment", 23, 25, { value: value(23), form: "count", label: "editing by hand" })],
+    ["comparison", item(3, "versus", 50, 60, { left: "Rough cut before", right: "Rough cut now", left_value: value(55), right_value: value(58) })],
+    ["old comparison", item(3, "from_to", 54, 60, { from: value(55), to: value(58), label: null })],
+    ["list", item(4, "list_builder", 73, 95, { header: "Three reasons it worked", items: [point(81, "Captions write themselves"), point(86, "Numbers animate automatically"), point(90, "Everything runs on my laptop")] })],
+    ["big emoji", item(5, "emoji", 65, 66, { word: 65, emoji: "party_popper", place: "big" })],
+    ["icon", item(6, "icon_pop", 94, 95, { word: 94, icon: "laptop" })],
+  ] as const;
+  const ZOOM = [item(8, "punch_in", 20, 28, { scale: "strong", motion: "push" }), item(9, "punch_in", 50, 60, { scale: "strong", motion: "push" })];
+
+  it.each(KINDS)("a %s stands on the wall, over the captions, at the strongest zoom too", async (_kind, card) => {
+    const frames = await shown([EYES, ...ZOOM, card], 50);
+    // The emoji over its caption is gone by then.
+    const cards = frames.filter(({ at, cards }) => at >= 9_000 && cards.length > 0);
+    expect(cards.length).toBeGreaterThan(2);
+    for (const { captions, cards: drawn } of cards) {
+      const lowest = Math.max(...drawn.map(([, bottom]) => bottom));
+      expect(Math.min(...drawn.map(([top]) => top))).toBeGreaterThanOrEqual(249);
+      // The hair begins at row 821 and rises to 778 under the strongest zoom.
+      expect(lowest).toBeLessThan(Math.min(778, ...captions.map(([top]) => top)));
+    }
+  });
+
+  it("with little wall over the hair a list is made smaller, and never lower than the hair", async () => {
+    const list = KINDS[3][1];
+    const zoom = item(9, "punch_in", 79, 84, { scale: "strong", motion: "push" });
+    const heights = [];
+    for (const items of [[list], [list, zoom]]) {
+      const cards = (await shown(items, -160)).flatMap(({ cards }) => (cards.length > 0 ? [cards] : []));
+      expect(cards.length).toBeGreaterThan(100);
+      const [top, bottom] = [Math.min(...cards.flat().map(([from]) => from)), Math.max(...cards.flat().map(([, to]) => to))];
+      expect(top).toBeGreaterThanOrEqual(249);
+      // The hair begins at row 477, and a card may touch 80 rows of it; the eyes are at 1,231.
+      expect(bottom).toBeLessThan(560);
+      heights.push(bottom - top);
+    }
+    expect(heights[1]).toBeLessThan(0.8 * (heights[0] ?? 0));
+  });
+});

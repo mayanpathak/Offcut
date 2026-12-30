@@ -545,9 +545,9 @@ export const VISION_LIMITS = {
         }
         let v5_end = ts.find("\nexport type FailureStage = ").unwrap();
         assert!(ts.find("\nexport type Entry = ").unwrap() > v5_end);
-        assert!(ts.contains("\n  MAX_SOURCE_DURATION: 2700000 as DurMs,\n"));
+        assert!(ts.contains("\n  MAX_SOURCE_DURATION: 5400000 as DurMs,\n"));
         assert!(ts.contains("\n  CLOUD_OVERLAP_S: 10,\n"));
-        assert!(ts.contains("\n  MAX_SOURCE_WINDOWS: 35,\n"));
+        assert!(ts.contains("\n  MAX_SOURCE_WINDOWS: 69,\n"));
         assert!(ts.contains("\n  MAX_LINK_SOURCE_DURATION: 5400000 as DurMs,\n"));
         assert!(ts.contains("\n  MAX_LINK_SOURCE_WINDOWS: 69,\n"));
         assert!(

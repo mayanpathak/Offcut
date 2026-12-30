@@ -1,9 +1,8 @@
 //! The long path's two limits (docs/link D-812, DC-44). With
-//! `LINK_SOURCE_ENABLED` unset they are V6.1's, 45 minutes and 35 windows, and
-//! every answer of the server is as before, byte for byte. On, a video that
-//! came from a pasted link may be 90 minutes. The server cannot tell such a
-//! video from a dropped one, so the page keeps the 45 minutes of a dropped
-//! file (L-5).
+//! `LINK_SOURCE_ENABLED` unset they are a dropped file's, on they are a pasted
+//! link's: since 2026-12-30 both are 90 minutes and 69 windows (45 and 35
+//! before, for a dropped file). What the setting still decides is a person's
+//! windows of a day (D-828) and the health answer.
 //!
 //! The value is the process's, set once at boot, so that neither `Config` nor
 //! `AppState` gains a field that their existing constructions do not set.
@@ -106,9 +105,9 @@ mod tests {
     }
 
     #[test]
-    fn off_is_v6_1s_limits_and_on_is_the_links() {
+    fn off_is_a_dropped_files_limits_and_on_is_the_links() {
         let off = limits_for(false);
-        assert_eq!((off.max_duration.get(), off.max_windows), (2_700_000, 35));
+        assert_eq!((off.max_duration.get(), off.max_windows), (5_400_000, 69));
         assert_eq!(
             limits_for(true),
             LinkLimits {

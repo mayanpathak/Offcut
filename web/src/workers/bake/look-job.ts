@@ -9,7 +9,7 @@ import type { CoreApi } from "../../wasm/load-core";
 import type { BakePart, Fact, Light, Look, LookAsk, Place, WallAsk } from "./bake-protocol";
 import { type From as ComposeFrom, matteOf, own as ownCompose, SAMPLES, taking } from "./compose-short";
 import type { Compositor } from "./compositor";
-import { cutFrames, type Watch, watch } from "./cut-frames";
+import { cutFrames, loadCutter, type LoadCutter, type Watch, watch } from "./cut-frames";
 import { matteSize, smallSize, takenOf } from "./cut-short";
 import { type OpenCutter, openWithin, Trouble } from "./cutter";
 import { findFacts, isAgainst } from "./facts";
@@ -131,7 +131,7 @@ function bestOf(samples: readonly Sample[], keys: LookAsk["keys"]): Sample | und
 
 export async function openLookJob(
   { parts, spans, keys, textTop, cut, wall, place: given }: LookAsk,
-  o: { signal: AbortSignal; core: () => Promise<CoreApi>; /** Asked for only without a stored cut. */ cutter: () => Promise<OpenCutter>; from?: From },
+  o: { signal: AbortSignal; core: () => Promise<CoreApi>; /** Asked for only without a stored cut. */ cutter: LoadCutter; from?: From },
 ): Promise<OpenedLook> {
   const { signal, core: load, from = own() } = o;
   const { within, moved, end } = watch(signal);
@@ -180,7 +180,7 @@ export async function openLookJob(
 
     const times: number[] = [];
     if (cut === undefined) {
-      cutter = await within(o.cutter());
+      cutter = await loadCutter({ within, moved }, o.cutter);
       const open = cutter;
       for (const { part: n, n: at, last } of six) {
         const { part, file, taken } = all[n] as Read;

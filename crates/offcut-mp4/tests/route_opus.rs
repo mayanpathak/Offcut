@@ -330,7 +330,7 @@ fn opus_accepted_still_meets_every_other_rule_in_its_order() {
             RejectReason::FrameRate,
         ),
         (
-            with(|p| p.duration = DurMs::new(2_700_001)),
+            with(|p| p.duration = DurMs::new(5_400_001)),
             RejectReason::Duration,
         ),
         (

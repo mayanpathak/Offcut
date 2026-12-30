@@ -196,6 +196,18 @@ describe("the video", () => {
     expect(flow.cancelLink).toHaveBeenCalledOnce();
   });
 
+  // P609: Start moved down when the picture came, under a pointer that was about to press it.
+  it("keeps the picture's room until the picture is there", async () => {
+    await draw();
+    await set({ status: "details", details: DETAILS });
+    const room = () => find("link-details")?.querySelector('[aria-hidden="true"]');
+    const kept = room()?.className;
+    expect(kept).toBeTruthy();
+    await set({ status: "details", details: DETAILS, thumbnail: "blob:picture" });
+    expect(room()).toBeNull();
+    expect(find("link-details")?.querySelector("img")?.className).toBe(kept);
+  });
+
   it("keeps Start off while a check fails, with the gate's words", async () => {
     await draw();
     await set({ status: "details", details: DETAILS });

@@ -213,14 +213,15 @@ mod tests {
     }
 
     #[test]
-    fn the_window_header_is_index_slash_total_within_the_45_minute_count() {
+    fn the_window_header_is_index_slash_total_within_the_90_minute_count() {
         assert_eq!(window_of(&HeaderMap::new()), Ok(None));
         assert_eq!(window_of(&headers("0/34")), Ok(Some((0, 34))));
         assert_eq!(window_of(&headers("33/34")), Ok(Some((33, 34))));
-        assert_eq!(window_of(&headers("34/35")), Ok(Some((34, 35))));
+        assert_eq!(window_of(&headers("67/68")), Ok(Some((67, 68))));
+        assert_eq!(window_of(&headers("68/69")), Ok(Some((68, 69))));
         for bad in [
-            "34/34", "0/36", "a/b", "-1/3", "1", "/3", "3/", "0/0", " 1/3", "1/3 ", "+1/3",
-            "0001/3",
+            "34/34", "69/69", "0/70", "a/b", "-1/3", "1", "/3", "3/", "0/0", " 1/3", "1/3 ",
+            "+1/3", "0001/3",
         ] {
             assert_eq!(window_of(&headers(bad)), Err(BadWindow), "{bad}");
         }

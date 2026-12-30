@@ -12,7 +12,7 @@ export const longCopy = {
   makeShortsInstead: "Make shorts from it",
   /** V6.4 (D-600): on a transcribed source a V6.1-era job left (plan §13 `long.makeShorts`). */
   makeShorts: "Make shorts from it",
-  dropTitle: "Drop a video (up to 45 minutes, English, one speaker).",
+  dropTitle: "Drop a video (up to 1.5 hours, English, one speaker).",
   dropHint: "The video stays on your computer. Its sound is sent to write the transcript.",
   shortHandOver: "This one is short, so it opens as a clip.",
   gate: {
@@ -100,9 +100,9 @@ export const longRejections = {
   },
 } satisfies Record<"REJECT_HDR", Card>;
 
-/** `REJECT_DURATION` on the long page: its own words, above 45 minutes (§10.5). */
+/** `REJECT_DURATION` on the long page: its own words, above 90 minutes (§10.5; 45 until 2026-12-30). */
 export const longPageDuration: Card = {
-  title: "This video is longer than 45 minutes",
-  body: "This video is longer than 45 minutes.",
+  title: "This video is longer than 1.5 hours",
+  body: "This video is longer than 1.5 hours.",
   action: "Trim it, then drop it again.",
 };

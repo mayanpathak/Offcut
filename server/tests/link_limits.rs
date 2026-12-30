@@ -53,7 +53,7 @@ async fn health(app: &TestApp) -> String {
 }
 
 #[tokio::test]
-async fn the_limits_are_v6_1s() {
+async fn the_limits_are_a_dropped_files() {
     let limits = offcut_api::link_limits::current();
     assert_eq!(limits.max_duration, MAX_SOURCE_DURATION);
     assert_eq!(limits.max_windows, MAX_SOURCE_WINDOWS);
@@ -62,16 +62,16 @@ async fn the_limits_are_v6_1s() {
     let (user, token) = person(&app).await;
     // Another length is another long video, and a free plan has one a month.
     make_creator(&app, user).await;
-    assert_eq!(shorts(&app, &token, 2_700_000).await, [StatusCode::OK; 2]);
-    for over in [2_700_001, 46 * 60_000, 5_400_000] {
+    assert_eq!(shorts(&app, &token, 5_400_000).await, [StatusCode::OK; 2]);
+    for over in [5_400_001, 91 * 60_000, 10_800_000] {
         assert_eq!(
             shorts(&app, &token, over).await,
             [StatusCode::BAD_REQUEST; 2],
             "{over}"
         );
     }
-    assert_eq!(window(&app, &token, "34/35").await, StatusCode::OK);
-    for over in ["0/36", "0/68", "0/69"] {
+    assert_eq!(window(&app, &token, "68/69").await, StatusCode::OK);
+    for over in ["0/70", "0/71", "0/136"] {
         assert_eq!(
             window(&app, &token, over).await,
             StatusCode::BAD_REQUEST,

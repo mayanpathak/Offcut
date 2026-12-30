@@ -91,7 +91,7 @@ test("a pasted link becomes shorts, under the production headers", async ({ page
   await expect(page.getByTestId("link-work")).toHaveCount(0, { timeout: patient(120_000) });
   await expectShorts(page);
 
-  expect(helper.asks).toEqual([{ probe_id: expect.any(String) as unknown, height: 720, accept: ["avc1"], max_duration_ms: 2_700_000 }]);
+  expect(helper.asks).toEqual([{ probe_id: expect.any(String) as unknown, height: 720, accept: ["avc1"], max_duration_ms: 5_400_000 }]);
   expect(helper.requests.filter((call) => call.endsWith("/received"))).toHaveLength(1);
   expect(helper.requests.filter((call) => call.startsWith("DELETE"))).toEqual([]);
   expect(api.shortsSources).toHaveLength(1);
@@ -226,8 +226,8 @@ test("of a video of two hours the first part is asked for, as long as the server
     await expect(box(page)).toHaveAttribute("data-status", "idle");
   };
   await asks();
-  await expect(page.getByTestId("link-trim")).toHaveText(linkCopy.details.trim(7_200_000, 2_700_000));
-  await expect(page.getByTestId("link-trim")).toContainText("45 minutes");
+  await expect(page.getByTestId("link-trim")).toHaveText(linkCopy.details.trim(7_200_000, 5_400_000));
+  await expect(page.getByTestId("link-trim")).toContainText("1 hour 30 minutes");
   await start();
 
   await page.route("**/api/v1/healthz", (route) => route.fulfill({ json: { ok: true, version: "fake", cloud_transcribe: true, link_source: true } }));
@@ -235,7 +235,7 @@ test("of a video of two hours the first part is asked for, as long as the server
   await expect(page.getByTestId("link-trim")).toContainText("1 hour 30 minutes");
   await start();
   expect(helper.asks.map(({ max_duration_ms, part }) => ({ max_duration_ms, part }))).toEqual([
-    { max_duration_ms: 2_700_000, part: { start_ms: 0, end_ms: 2_685_000 } },
+    { max_duration_ms: 5_400_000, part: { start_ms: 0, end_ms: 5_385_000 } },
     { max_duration_ms: 5_400_000, part: { start_ms: 0, end_ms: 5_385_000 } },
   ]);
 });

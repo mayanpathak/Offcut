@@ -55,6 +55,21 @@ export function watch(signal: AbortSignal): Watch {
   };
 }
 
+/**
+ * The cutter, whose file may still have to be loaded (P608). Every piece of it counts as something finished, so a slow
+ * line is waited for as long as it brings anything; a line that brings nothing for 30 seconds ends as `weights`, whose
+ * words name the connection.
+ */
+export async function loadCutter({ within, moved }: Pick<Watch, "within" | "moved">, load: LoadCutter): Promise<OpenCutter> {
+  try {
+    return await within(load(moved));
+  } catch (thrown) {
+    throw thrown instanceof Trouble && thrown.why === "failed" ? new Trouble("weights", thrown.message) : thrown;
+  }
+}
+/** Makes the cutter; `onBytes` is called for every piece of its file that has come. */
+export type LoadCutter = (onBytes: () => void) => Promise<OpenCutter>;
+
 /** One picture and its cutout. Both are closed or drawn over after `onCut`: what is kept is copied there. */
 export type CutFrame = PartFrame & { cutout: OffscreenCanvas; isNewScene: boolean };
 

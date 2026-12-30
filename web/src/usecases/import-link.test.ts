@@ -31,7 +31,7 @@ const PASTED = "https://www.youtube.com/watch?v=PASTEDTEXT1";
 const TITLE = "A title that stays here";
 const CHANNEL = "A channel that stays here";
 const MINUTE = 60_000;
-const LIMIT = 45 * MINUTE;
+const LIMIT = 90 * MINUTE;
 const failed = (code: HelperCode | HelperPageCode): { failed: ReturnType<typeof helperFailure> } => ({ failed: helperFailure(code) });
 
 const TRACK: CaptionTrack = { language: "en", kind: "auto", word_timed: true, words_count: 0, sentence_ends_per_100_words: 5, covers_ms: [0, 1], longest_gap_ms: 0, words: [], lines: [] };
@@ -63,7 +63,7 @@ function setup() {
     emptyFails: false,
     metaFails: false,
     captionsOn: true,
-    limitMs: 45 * 60_000,
+    limitMs: 90 * 60_000,
     folderTaken: false,
     signedIn: true,
     available: "available" as "available" | "unavailable",
@@ -307,31 +307,31 @@ describe("the trim (D-794)", () => {
     }
   });
 
-  it.each([LIMIT, 90 * MINUTE])("cuts only a video over the limit, to the limit less the margin (%d ms)", (limit) => {
+  it.each([LIMIT, 120 * MINUTE - 60_000])("cuts only a video over the limit, to the limit less the margin (%d ms)", (limit) => {
     expect(usedPart(limit, limit)).toEqual({ usedMs: limit });
     const cut = { usedMs: limit - LINK_PART_MARGIN_MS, part: { start_ms: 0, end_ms: limit - 15_000 } };
     expect(usedPart(limit + 1_000, limit)).toEqual(cut);
     expect(usedPart(120 * MINUTE, limit)).toEqual(cut);
   });
 
-  it("asks the server only about a video over 45 minutes, and takes an hour whole when it may", async () => {
+  it("asks the server only about a video over a dropped file's limit, and takes it whole when it may", async () => {
     const short = setup();
     short.world.durationMs = LIMIT;
     await short.link.pasteLink(PASTED);
     expect(short.calls).not.toContain("limitMs");
 
     const hour = setup();
-    Object.assign(hour.world, { durationMs: 60 * MINUTE, limitMs: 90 * MINUTE });
+    Object.assign(hour.world, { durationMs: 100 * MINUTE, limitMs: 110 * MINUTE });
     await hour.link.pasteLink(PASTED);
-    expect(hour.state().details).toMatchObject({ trimmed: false, limitMs: 90 * MINUTE });
+    expect(hour.state().details).toMatchObject({ trimmed: false, limitMs: 110 * MINUTE });
     // What the card told is what is asked for, whatever the server says since, also when the details are read again.
     hour.world.limitMs = LIMIT;
     hour.world.starts = [failed("probe_expired")];
     await hour.link.startLink(1080);
-    expect(hour.asks.at(-1)).toEqual({ probe_id: "b".repeat(32), height: 1080, accept: ["avc1"], max_duration_ms: 90 * MINUTE });
+    expect(hour.asks.at(-1)).toEqual({ probe_id: "b".repeat(32), height: 1080, accept: ["avc1"], max_duration_ms: 110 * MINUTE });
 
     const silent = setup();
-    Object.assign(silent.world, { durationMs: 60 * MINUTE, limitMs: 0 });
+    Object.assign(silent.world, { durationMs: 100 * MINUTE, limitMs: 0 });
     await silent.link.pasteLink(PASTED);
     expect(silent.state().details).toMatchObject({ trimmed: true, limitMs: LIMIT });
   });
