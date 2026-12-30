@@ -330,6 +330,39 @@ describe("captions and cards on a finished picture (D-1175)", () => {
     }
   });
 
+  // P610 (D-1229): the shape took the picture's upper part, whoever sat there: this head was cut off at the eyes.
+  it("the speaker in a shape: the square holds such a head from the hair to the chin, under the captions; a high one's stays", async () => {
+    const shape = { id: "1", kind: "shape_frame", anchors: { start: 0, end: 8 }, params: { kind: "shape_frame", params: { shape: "rounded" } }, confidence: null };
+    const punch = { id: "2", kind: "punch_in", anchors: { start: 12, end: 20 }, params: { kind: "punch_in", params: { scale: "strong", motion: "push" } }, confidence: null };
+    type Shaped = Cmd & { Video?: { mask: unknown; dst: { y: number; h: number } } };
+    const at = async (baked: Baked, frame: FrameKey) => {
+      files.set("clips/c1/source", film).set(FILE, film);
+      expect((await open({ baked })).failure).toBeUndefined();
+      const timeMap = { segments: [{ kind: "source", src: { start: 0, end: 60_000 } }] };
+      const plan = { ...PLAN, catalog: 4, items: [shape, punch] };
+      expect((await call("setScene", { transcript: TRANSCRIPT, plan, edit: EDIT, timeMap, profile: "preview", frame: [frame] })).failure).toBeUndefined();
+      const { worker } = await import("../render.worker");
+      const cmds = (worker.opened().session.frame_list(2_000 as never) as { cmds: (Shaped | string)[] }).cmds.filter((cmd) => typeof cmd !== "string");
+      const video = cmds.find((cmd) => cmd.Video != null && cmd.Video.mask != null)?.Video;
+      if (video === undefined) {
+        throw new Error("no shape");
+      }
+      const lines = cmds.flatMap(({ GlyphRun: run }) => (run === undefined ? [] : [2 * ((run.transform.m[5] ?? 0) + 0.05 * run.size)]));
+      return { from: video.src.y, to: video.src.y + video.src.h, top: 2 * video.dst.y, bottom: 2 * (video.dst.y + video.dst.h), lines };
+    };
+    const low = await at(close, own);
+    // The hair begins at 821, the eyes are at 1,231, the mouth at 1,577; the chin about 180 under it.
+    expect(low.from).toBeLessThan(821);
+    expect(low.to).toBeGreaterThan(1_577 + 180);
+    expect(low.lines.length).toBeGreaterThan(0);
+    expect(low.top).toBeGreaterThan(Math.max(...low.lines));
+    expect(low.bottom).toBeLessThan(1_920);
+    const high = await at(BAKED, key());
+    expect([high.top, high.bottom]).toEqual([304, 1_232]);
+    // As ever round 40 % of the picture, which the slow camera has moved by a few rows.
+    expect(Math.abs((high.from + high.to) / 2 - 768)).toBeLessThan(10);
+  });
+
   it("the keys of such a head: one face for the whole short, whose times and cuts stay", () => {
     const keys = bakedKeys([own, key({ at: 900, cut: false, zone: null })], close);
     expect(keys.map(({ at, cut }) => [at, cut])).toEqual([[0, true], [900, false]]);
