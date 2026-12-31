@@ -1465,3 +1465,20 @@ The founder's yes from B4. "Stop" in the first seconds of an export took 6 to 10
 **Pictures** (in the kit): the page at 360 px as a phone, and at 1280 px as a computer.
 
 **Found, not fixed:** a request by mail has to be carried out by hand, in the database; there is no tool for it. `close.md` gets the steps (P533). **For CP B:** the page's words, and whether 30 days is the promise.
+
+## Entry 94 - 2026-12-31 - P529: the store kit (the screenshots wait for the phone)
+
+**The founder can fill the Play Console from one sheet.**
+
+- **`docs/app/store/listing.md`:** the name, the short and the full description (★; 77 and 1,871 characters, with no price and no "buy"), which phones work and which do not yet, the category, the privacy address; the Data safety answers row by row; the other forms (ads, content rating, target audience, app access); the deletion page's words as they stand on the site; the note to the reviewer (★).
+- **`docs/app/store/console-steps.md`:** twelve steps, each with what to click and what to paste: the app made; "take the USB app off first"; internal testing; Google's fingerprint to Claude; the device exclusions (under 4 GB, and Samsung's eight Xclipse chips by name); the listing; the forms; the reviewers' way in, both ways; the closed test with twelve testers for 14 days; production.
+- **The pictures** are outside the repository, in `C:/Users/Mayan/app-review/store/`: the 512 px icon and the 1024 x 500 feature picture are made (drawn from the package's own icon); the screenshots are taken from the full-screen app when the phone is on the cable.
+- **Decided unattended (reversible):** D-1273: Diagnostics declared too; 18 and over; the pictures outside the repository.
+
+**A computer:** nothing. Two documents.
+
+**Checked:** the full description against the words a listing must not hold (`$`, `/month`, `/year`, "Upgrade", "Buy", "Subscribe", "Creator"): none. Every field of plan §11.3 has its text.
+
+**Not verified:** the Console's menu names and the memory rule's number were not read in the founder's Play Console; the sheet says so where it matters.
+
+**Owed:** (phone) the six screenshots.
