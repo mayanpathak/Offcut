@@ -1530,3 +1530,32 @@ The founder's yes from B4. "Stop" in the first seconds of an export took 6 to 10
 **Not in it:** the decisions' own text (they stay in `docs/app/appimplementation.md`); V6.11's two features on a phone (hidden in version 1; nothing to copy back).
 
 **Gate:** `gate: ok`.
+
+## Entry 97 - 2026-12-31 - P530: the audit before the merge
+
+**One fresh agent read the whole release against the plan, read-only: `app-build` at `cf8ecf2` against the base `7dedca7`. Its report is saved as it came, in `sh2clips/reports/app-audit-before-merge.md` (outside the repository).** Nothing was built, run or tested by it; no device and no Google page was consulted. This entry holds no code.
+
+**25 findings: 1 blocker, 2 major, 7 minor, 15 notes.** Each has a severity, a file and a line.
+
+| | Finding | Where | Severity |
+|---|---|---|---|
+| 1.1 | The installed app on a tablet, a Chromebook or with Chrome's "Desktop site" on is no phone, so prices were not hidden and the checkout worked inside the app | `usecases/start-phone.ts:59` | **blocker** for the Play submission, not for the website |
+| 4.1 | One missed download of a late-loaded part (the B-roll picker, the brand panel, the bar's note) left phone mode and lost the open video | `ui/phone/PhoneBoundary.tsx:22` | **major** |
+| 5.1 | A screen lock let go while it was still being asked for stayed on; a long video opened again without its file meets it every time | `platform/wake-lock.ts:32` | **major** |
+| 1.2 | Two in-app sentences send the person to the website to upgrade; Google's wording not checked | `copy/phone-words.ts:163`, `:201` | minor, not verified |
+| 2.1 | The plan's table of phone files that old files import is behind the code | plan §6.3 | minor |
+| 3.1 | A ninth engine line (the filler words, D-1257) is not counted where the plan says 8 | `offcut-wasm-render/src/cuts_api.rs:226` | minor |
+| 5.2 | The lock is held while a finished short waits for a tap | `ui/phone/PhoneExportShorts.tsx:108` | minor |
+| 6.1 | The link file holds the upload key alone; Google's key is owed | `web/public/.well-known/assetlinks.json` | minor, owed at the Close |
+| 7.1 | Home says "Up to 45 minutes"; 1.5 hours is taken | `copy/phone-words.ts:10` | minor, the founder's |
+| 7.2 | The legal page says nothing can be bought yet, while `/plans` sells | `copy/messages.ts:370` | minor, `main` has newer words |
+
+The fifteen notes are in the report (1.3 to 1.5, 2.2 to 2.4, 3.2, 3.3, 4.2, 4.3, 6.2, 6.3, 7.3 to 7.5).
+
+**Found sound by it:** every removed line of an old file is on the gate's allow list and every changed old file is additive; no hook runs after a phone guard; every added top-level style rule in the 14 old style files is scoped to a phone; `server/`, `offcut-api-types`, `web/public`, `index.html` and `vercel.json` are untouched; the boot has no top-level `await`; the eight engine lines give equal answers up to 90,000 ms; back, reload and a second video keep what AP-26 promises (but for 4.1); the wrapper's manifest (no permission of ours, six addresses, Chrome pinned, no key in the repository); no banned word, no price in the listing or on the delete page.
+
+**Not checked by it:** anything that needs a build, a device or the network; most phone screens beyond the lines it cites; the tests themselves.
+
+**What became of each finding: P531's entry.**
+
+**Gate:** `gate: ok`.
