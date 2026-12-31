@@ -32,6 +32,8 @@ import { AlertTriangle } from "../icons";
 import { LongLayout } from "../layout/LongLayout";
 import { Button } from "../primitives/Button";
 import { Spinner } from "../primitives/Spinner";
+import { phoneState } from "../../state/phone-store"; // App (P503)
+import { PhoneBoundary } from "../phone/PhoneBoundary"; // App (P503)
 import styles from "../styles/components.module.css";
 import long from "../styles/long.module.css";
 
@@ -41,6 +43,9 @@ const LinkResume = FEATURES.link_source ? lazy(() => import("../components/LinkR
 
 // V6.8 (P397, D-856): the box of the person's own clips, a chunk of its own, which no build without the flag asks for.
 const AssetBox = FEATURES.layers ? lazy(() => import("../components/AssetBox").then((file) => ({ default: file.AssetBox }))) : null;
+
+// App (docs/app D-990): a phone's own frame, a chunk no build without the flag asks for and no computer fetches.
+const PhoneLongPage = FEATURES.phone ? lazy(() => import("../phone/PhoneLongPage").then((file) => ({ default: file.PhoneLongPage }))) : null;
 
 type Card = { title: string; body: string; action: string };
 
@@ -219,6 +224,10 @@ export function LongPage({ appPath, accountPath }: { appPath: string; accountPat
       void recheckGate();
     }
   }, [signedIn, waitsForSignIn]);
+
+  if (PhoneLongPage !== null && phoneState().phone) {
+    return <PhoneBoundary><Suspense fallback={null}><PhoneLongPage appPath={appPath} /></Suspense></PhoneBoundary>;
+  }
 
   let content;
   if (status === "gated" || status === "probing") {

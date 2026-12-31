@@ -74,6 +74,7 @@ import type { Align } from "../gen/domain";
 // V6.11 (P570, D-1172): a file of pictures only, and whether a recording is full range.
 import { avcc_full_range, PictureWriter } from "./pkg/core/offcut_core";
 import coreWasmUrl from "./pkg/core/offcut_core_bg.wasm?url";
+import { forThisDevice } from "./phone-engine";
 
 /** One compressed audio frame, with its place on the clip's timeline in microseconds. */
 export type AudioSample = { data: Uint8Array; ptsUs: number; durationUs: number };
@@ -352,7 +353,7 @@ let loaded: Promise<CoreApi> | undefined;
 
 /** Fetches and compiles the module, once. A failed attempt is forgotten, so a later call tries again. */
 function compile(): Promise<WebAssembly.Module> {
-  compiled ??= WebAssembly.compileStreaming(fetch(coreWasmUrl)).catch((error: unknown) => {
+  compiled ??= WebAssembly.compileStreaming(forThisDevice(fetch(coreWasmUrl))).catch((error: unknown) => {
     compiled = undefined;
     throw error;
   });

@@ -15,6 +15,7 @@ import { messages } from "../../copy/messages";
 import { stopBake } from "../../state/background-store";
 import { FEATURES } from "../../config/features";
 import { programLength, useClipStore } from "../../state/clip-store";
+import { phoneState } from "../../state/phone-store"; // App (P484)
 import { type PreviewState, usePreviewStore } from "../../state/preview-store";
 import { useUiStore } from "../../state/ui-store";
 import { attach, detach, pause, play, scrub, seekDone, seekStart } from "../../usecases/control-preview";
@@ -40,6 +41,8 @@ const SEEK_SPINNER_MS = 300;
 /** The scrub bar moves one output frame at a time. */
 const FRAME_MS = 1000 / 30;
 const CANVAS_WORDS_ID = "preview-canvas-words";
+// App (docs/app D-997, P484): the fingers on the video, for a phone only.
+const PhonePreviewTouch = FEATURES.phone ? lazy(() => import("../phone/PhonePreviewTouch").then((file) => ({ default: file.PhonePreviewTouch }))) : null;
 
 // An attach and a detach each take a moment, and a player that goes and
 // comes back at once would otherwise have both under way together.
@@ -191,6 +194,7 @@ export function PreviewPlayer() {
         {messages.preview.canvasWords}
       </span>
       <PreviewGestures />
+      {PhonePreviewTouch !== null && phoneState().phone ? <Suspense fallback={null}><PhonePreviewTouch /></Suspense> : null}
       {slow ? (
         <span className={styles.seekSpinner} aria-hidden="true">
           <Spinner />

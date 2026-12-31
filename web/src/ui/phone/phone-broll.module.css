@@ -1,0 +1,252 @@
+/* App (docs/app §7, §9.4, D-1088): the phone's own parts of B-roll. The picker they stand in, the box and the search are
+   the website's, at a phone's size (`broll.module.css`, its last block). */
+
+.choices {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-top: var(--ph-gap);
+}
+
+.choice {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--ph-side);
+  min-height: 96px;
+  padding: var(--ph-side);
+  overflow: hidden;
+  border: 0;
+  border-radius: var(--ph-r-card);
+  background: var(--ph-fill);
+  color: var(--ph-text);
+  font: inherit;
+  text-align: left;
+}
+
+.choice:focus-visible {
+  outline: 2px solid var(--ph-text);
+  outline-offset: 2px;
+}
+
+.choiceIcon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: var(--ph-pill);
+}
+
+.choiceWords {
+  display: flex;
+  flex-direction: column;
+  color: var(--ph-text-2);
+  font-size: var(--ph-fs-second);
+  line-height: var(--ph-lh-second);
+}
+
+.choiceWords b {
+  color: var(--ph-text);
+  font-size: var(--ph-fs-body);
+  font-weight: var(--ph-fw-title);
+  line-height: var(--ph-lh-body);
+}
+
+.chosen {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ph-side);
+  padding-top: var(--ph-gap);
+}
+
+.chosen:focus {
+  outline: none;
+}
+
+/* --- The second step: the clip, its words, its start (P499) --- */
+
+.start {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ph-side);
+  padding-top: var(--ph-gap);
+}
+
+.start:focus {
+  outline: none;
+}
+
+/* Smaller than the website's: the words and "Add" are on the screen with it. */
+.shows {
+  display: flex;
+  justify-content: center;
+  height: min(220px, 21dvh);
+}
+
+.start > .shows > div {
+  height: 100%;
+}
+
+.timing {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ph-gap);
+}
+
+.edge {
+  display: flex;
+  align-items: center;
+  min-height: var(--ph-tap);
+  border-radius: var(--ph-r-field);
+  background: var(--ph-fill);
+}
+
+.edgeName {
+  flex: none;
+  width: 60px;
+  padding-left: var(--ph-side);
+  color: var(--ph-text-2);
+  font-size: var(--ph-fs-second);
+}
+
+.edgeWord {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--ph-text);
+  font-size: var(--ph-fs-body);
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.step,
+.stepBack {
+  position: relative;
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 56px;
+  height: var(--ph-tap);
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: var(--ph-r-field);
+  background: none;
+  color: var(--ph-text);
+}
+
+.stepBack svg {
+  transform: scaleX(-1);
+}
+
+:is(.step, .stepBack):disabled {
+  opacity: 0.35;
+}
+
+:is(.step, .stepBack):focus-visible {
+  outline: 2px solid var(--ph-text);
+  outline-offset: -2px;
+}
+
+.lasts,
+.refused {
+  margin: 0;
+  color: var(--ph-text-2);
+  font-size: var(--ph-fs-second);
+  line-height: var(--ph-lh-second);
+  text-align: center;
+}
+
+.refused {
+  color: var(--ph-text);
+  text-align: left;
+}
+
+/* Always in reach, however long the title is. */
+.actions {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  gap: var(--ph-gap);
+  padding: var(--ph-gap) 0;
+  background: var(--ph-modal);
+}
+
+.actions > * {
+  flex: 1;
+}
+
+/* --- A row's times, and its sheet (P500) --- */
+
+.when {
+  display: flex;
+  margin-top: 4px;
+}
+
+.when > * {
+  flex: 1;
+}
+
+.when button > span {
+  flex: 1;
+}
+
+.whenWords {
+  display: flex;
+  flex: 1;
+  gap: var(--ph-gap);
+  align-items: center;
+  color: var(--ph-text-2);
+  font-size: var(--ph-fs-second);
+}
+
+.whenWords b {
+  margin-left: auto;
+  color: var(--ph-text);
+  font-weight: var(--ph-fw-title);
+}
+
+.edit {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ph-side);
+  padding: 0 var(--ph-side) var(--ph-side);
+}
+
+/* Always two lines, as in the picker: the steps under it stay where the finger is. */
+.editTitle {
+  display: -webkit-box;
+  min-height: 2lh;
+  margin: 0;
+  overflow: hidden;
+  font-size: var(--ph-fs-title);
+  font-weight: var(--ph-fw-title);
+  line-height: var(--ph-lh-title);
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.editActions {
+  --ph-fill: var(--ph-pill);
+
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--ph-gap);
+}
+
+.editActions > :last-child {
+  grid-column: 1 / -1;
+}
+
+/* The button of a tab without B-roll. */
+.first {
+  display: flex;
+  margin: var(--ph-side) 0;
+}
+
+.first > * {
+  flex: 1;
+}

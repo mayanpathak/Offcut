@@ -58,6 +58,8 @@ import { importOwnMusic } from "../usecases/dev-faults";
 // V6.8 (P391): a B-roll put in the open clip by hand.
 import { addBroll, slowAssets } from "../usecases/dev-faults";
 import { importAsset } from "../usecases/import-asset";
+// App (docs/app §6.2, D-1007): a test file taken in as a dropped one.
+import { importClip } from "../usecases/import-clip";
 
 type WorkerKind = Parameters<typeof crashWorker>[0];
 
@@ -204,7 +206,14 @@ export type DevHooks = {
   slowAssets: typeof slowAssets;
   /** V6.8 (P396): `file` taken into the box of the person's own clips (its item, or why it was refused); nothing without `layers`. */
   importClip: typeof importAsset;
+  /** App (docs/app §6.2): what a test seeded before the page loaded; `decidePhone` reads it. */
+  phoneSeed?: PhoneSeed | undefined;
+  /** App (D-1007, D-1046): `file`, which a script fetched from the kit's proxy, taken in as the person's own, without the phone's chooser. */
+  handFile(file: File): Promise<void>;
 };
+
+/** App (docs/app §6.2): `inApp` forces "inside the Android package". */
+export type PhoneSeed = { inApp?: boolean };
 
 /** The five kinds of V6.2, each on the word at that share of the transcript. */
 const FAKE_PLAN_KINDS: readonly [EventKind, number][] = [
@@ -280,6 +289,7 @@ function recordReady(): void {
 }
 
 export function installDevHooks(): void {
+  const phoneSeed = window.__offcutDev?.phoneSeed;
   recordReady();
   window.__offcutDev = {
     openWordField: (i) => {
@@ -371,5 +381,9 @@ export function installDevHooks(): void {
     addBroll,
     slowAssets,
     importClip: importAsset,
+    phoneSeed,
+    handFile: async (file) => {
+      await importClip(file, "user");
+    },
   };
 }

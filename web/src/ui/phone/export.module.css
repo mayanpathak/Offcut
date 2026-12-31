@@ -1,0 +1,244 @@
+/* App (docs/app §8.5, D-1088): an export on a phone. Every number is a token of phone-tokens.css. The picture and the
+   first line under it have one place in all three states. */
+
+.export {
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  min-height: 100%;
+  padding: var(--ph-safe-top) var(--ph-side) calc(var(--ph-side) + var(--ph-safe-bottom));
+  background: var(--ph-page);
+}
+
+.bar {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex: none;
+  height: var(--ph-appbar-h);
+  margin-right: calc(-1 * var(--ph-side));
+}
+
+.picture {
+  position: relative;
+  display: grid;
+  flex: none;
+  place-items: center;
+  align-self: center;
+  aspect-ratio: 9 / 16;
+  height: var(--ph-picture-h);
+  overflow: hidden;
+  border-radius: var(--ph-r-poster);
+  background: var(--ph-card);
+  color: var(--ph-outline);
+}
+
+.picture canvas,
+.picture img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.picture canvas:not([data-drawn]) {
+  visibility: hidden;
+}
+
+.title,
+.moment {
+  margin: var(--ph-side) 0 0;
+  font-weight: var(--ph-fw-title);
+  letter-spacing: -0.01em;
+  text-align: center;
+}
+
+.title {
+  font-size: var(--ph-fs-title);
+  line-height: var(--ph-lh-title);
+}
+
+.moment {
+  font-size: var(--ph-fs-moment);
+  line-height: var(--ph-lh-moment);
+}
+
+.facts,
+.large {
+  margin: 4px 0 0;
+  color: var(--ph-text-2);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.large {
+  margin-top: var(--ph-gap);
+}
+
+/* --- Working ---------------------------------------------------------------- */
+
+.how {
+  margin-top: var(--ph-side);
+}
+
+/* Each line has its height before it has its words. */
+.howLine,
+.small {
+  display: flex;
+  justify-content: space-between;
+  margin: 0;
+  min-height: var(--ph-lh-body);
+}
+
+.howLine {
+  margin-bottom: var(--ph-gap);
+  font-weight: var(--ph-fw-button);
+}
+
+.small {
+  margin-top: var(--ph-gap);
+  color: var(--ph-text-2);
+  font-size: var(--ph-fs-second);
+  line-height: var(--ph-lh-second);
+}
+
+.number {
+  font-variant-numeric: tabular-nums;
+}
+
+.track {
+  height: 4px;
+  overflow: hidden;
+  border-radius: 2px;
+  background: var(--ph-pill);
+}
+
+.track i {
+  display: block;
+  height: 100%;
+  border-radius: 2px;
+  background: var(--ph-how-far);
+  transform: scaleX(var(--far, 0));
+  transform-origin: 0 0;
+  transition: transform var(--ph-fx-ms) linear;
+}
+
+/* Nothing is known yet: the whole track breathes. It stands still once the frames come, whose work it would slow. */
+.track[data-waits] i {
+  animation: breathe 1.4s ease-in-out infinite alternate;
+  transform: none;
+}
+
+@keyframes breathe {
+  from {
+    opacity: 0.1;
+  }
+
+  to {
+    opacity: 0.5;
+  }
+}
+
+.keep {
+  margin: auto 0 0;
+  padding-top: var(--ph-side);
+  color: var(--ph-text-2);
+  font-size: var(--ph-fs-second);
+  line-height: var(--ph-lh-second);
+  text-align: center;
+}
+
+.foot {
+  display: grid;
+  flex: none;
+  justify-items: center;
+  margin-bottom: calc(-1 * var(--ph-gap));
+}
+
+/* --- Ready, failed ---------------------------------------------------------- */
+
+.actions,
+.choices {
+  --button-h: var(--ph-button-h);
+  --button-r: var(--ph-r-button);
+
+  display: grid;
+  flex: none;
+  gap: var(--ph-gap);
+  margin-top: var(--ph-side);
+}
+
+.choices {
+  margin-top: auto;
+  padding-top: var(--ph-group);
+}
+
+.said {
+  margin: 0;
+  min-height: var(--ph-lh-second);
+  color: var(--ph-text-2);
+  font-size: var(--ph-fs-second);
+  line-height: var(--ph-lh-second);
+  text-align: center;
+}
+
+.changed {
+  margin-top: var(--ph-gap);
+  padding: var(--ph-side);
+  border-radius: var(--ph-r-card);
+  background: var(--ph-card);
+}
+
+.head {
+  margin: 0 0 var(--ph-gap);
+  font-size: var(--ph-fs-body);
+  font-weight: var(--ph-fw-title);
+  line-height: var(--ph-lh-body);
+}
+
+.rows {
+  margin: 0 0 var(--ph-side);
+  padding: 0;
+  list-style: none;
+}
+
+.rows li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 36px;
+  color: var(--ph-text-2);
+}
+
+.rows svg {
+  flex: none;
+}
+
+/* --- Kept shorts (P507) ------------------------------------------------------ */
+
+/* At the thumb while something is kept, over the end of the list. */
+.keptBar {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  display: grid;
+  gap: 4px;
+  margin: var(--ph-side) calc(-1 * var(--ph-side)) calc(-1 * (var(--ph-side) + var(--ph-safe-bottom)));
+  padding: var(--ph-action-pad) var(--ph-side) calc(var(--ph-action-pad) + var(--ph-safe-bottom));
+  background: var(--ph-page);
+  box-shadow: 0 -1px 0 var(--ph-rim);
+}
+
+/* The screen that makes them stands over the list and its bar, which stay as they are. */
+.over {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  overflow: clip;
+  pointer-events: none;
+}
+
+.over > * {
+  pointer-events: auto;
+}

@@ -9,6 +9,7 @@
 
 import type { CutKey, EditState } from "../gen/domain";
 import { useClipStore } from "../state/clip-store";
+import { rememberFillers } from "./filler-default";
 import { update } from "./review-update";
 
 /** `edit` with `restores` as its restored cuts: sorted, each once, the field left out when there is none (D-541). */
@@ -51,9 +52,13 @@ export function removeCut(key: CutKey): Promise<void> {
 }
 
 /** "Remove filler words": the plan's `words` cuts apply while it is on (D-519); the same setting changes nothing. */
-export function setFillerCuts(on: boolean): Promise<void> {
+export async function setFillerCuts(on: boolean): Promise<void> {
   if ((useClipStore.getState().edit.filler_cuts === true) === on) {
-    return Promise.resolve();
+    return;
   }
-  return update((edit) => withFillers(edit, on), "scene", null);
+  await update((edit) => withFillers(edit, on), "scene", null);
+  // App (D-1257): once the clip shows it, it is the start of the next one.
+  if ((useClipStore.getState().edit.filler_cuts === true) === on) {
+    await rememberFillers(on);
+  }
 }

@@ -60,6 +60,13 @@ pub const AI_MOST: usize = 4;
 /// "How many" in all, the person's and the AI's together.
 pub const MOST_IN_ALL: usize = 12;
 
+/// (App, docs/app D-1017, D-1019) "How many" in all of a program whose end card, or end, comes at
+/// `until`: 12 up to a short's 90 seconds, as ever, and 12 more for every further 90 of one video.
+pub fn most_in_all(until: u32) -> usize {
+    let nineties = until.saturating_sub(1) / offcut_types::MAX_SHORT_DURATION.get() + 1;
+    MOST_IN_ALL.saturating_mul(nineties as usize)
+}
+
 /// How many B-rolls of the AI's a short of `duration` may hold (W-4).
 pub fn ai_most(duration: u32) -> usize {
     let at_least = usize::from(duration >= AI_ONE_FROM_MS);
@@ -108,5 +115,81 @@ mod tests {
                 "{duration}"
             );
         }
+    }
+
+    /// (App, docs/app P512) 14 clips by hand on words 5 s apart, on a program whose end card, or end, comes at `until`:
+    /// how many stand, how many are refused, and whether a fifteenth would find room.
+    fn fourteen(until: u32, duration: u32) -> (usize, usize, bool) {
+        use super::super::{place, screen::Screen};
+        use offcut_types::{
+            AssetRef, Broll, BrollAt, BrollFit, Confidence, DurMs, PlacedBy, Px, Rotation, TimeMap,
+            TimeMs, Word, WordIdx,
+        };
+        let screen = Screen {
+            duration,
+            until,
+            ..Screen::default()
+        };
+        let words: Vec<Word> = (0..duration / 500)
+            .map(|i| Word {
+                text: "word".to_owned(),
+                start_ms: TimeMs::new(i * 500),
+                end_ms: TimeMs::new(i * 500 + 400),
+                confidence: Confidence::new(1.0).unwrap(),
+            })
+            .collect();
+        let at = |n: u32| BrollAt::Words {
+            start: WordIdx::new(10 + n * 10),
+            end: WordIdx::new(14 + n * 10),
+        };
+        let rows: Vec<Broll> = (0..14)
+            .map(|n| Broll {
+                id: format!("{n:016x}"),
+                at: at(n),
+                asset: AssetRef {
+                    id: format!("{:016x}", n + 1_000),
+                    picture: false,
+                    width: Px::new(1080),
+                    height: Px::new(1920),
+                    rotation: Rotation::R0,
+                    duration: DurMs::new(60_000),
+                    start: DurMs::new(0),
+                },
+                fit: BrollFit::Cover,
+                by: PlacedBy::Person,
+                off: false,
+            })
+            .collect();
+        let map = TimeMap::identity(DurMs::new(duration));
+        let (kept, refused) = place::place(&screen, &map, &words, &rows);
+        let room = place::room(&screen, &map, &words, at(15), &kept).is_ok();
+        (kept.len(), refused.len(), room)
+    }
+
+    /// Engine lines 7 and 8: written and green on the unchanged lines. With an end card the
+    /// program is 92.5 s long and still counts as 90.
+    #[test]
+    fn a_short_up_to_90_seconds_holds_12_with_or_without_an_end_card() {
+        for (until, duration) in [
+            (88_000, 88_000),
+            (88_000, 90_500),
+            (90_000, 90_000),
+            (90_000, 92_500),
+        ] {
+            assert_eq!(
+                fourteen(until, duration),
+                (12, 2, false),
+                "{until} of {duration}"
+            );
+        }
+    }
+
+    /// Engine lines 7 and 8, the other side of the edge.
+    #[test]
+    fn one_video_holds_12_for_every_90_seconds() {
+        assert_eq!(fourteen(90_001, 92_501), (14, 0, true));
+        let counts = [0, 1, 90_000, 90_001, 180_000, 180_001, 270_001, 300_000].map(most_in_all);
+        assert_eq!(counts, [12, 12, 12, 24, 24, 36, 48, 48]);
+        assert!(most_in_all(u32::MAX) > 48);
     }
 }

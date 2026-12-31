@@ -8,6 +8,7 @@ import type { Offer, PromptPlacement } from "../gen/api";
 import type { ErrorCode } from "../gen/domain";
 import { createCheckout, getPortal } from "../net/api-client";
 import { forCheckout } from "../state/blockers";
+import { payingOpen, pricesHidden } from "../platform/phone"; // App (P492, P525b; D-996, D-1236)
 
 export type CheckoutOutcome = { ok: true } | { ok: false; code: ErrorCode };
 
@@ -16,6 +17,7 @@ export type CheckoutOutcome = { ok: true } | { ok: false; code: ErrorCode };
  * page is already on its way to the merchant: nothing after it runs for long.
  */
 export async function startCheckout(offer: Offer, from?: PromptPlacement, onWaking?: () => void): Promise<CheckoutOutcome> {
+  if (pricesHidden() && !payingOpen()) return { ok: false, code: "E_BILLING_UNAVAILABLE" }; // App (D-996): nothing is counted, asked or opened
   if (from !== undefined) {
     track({ name: "upgrade_prompt", props: { placement: from, action: "clicked" } });
   }

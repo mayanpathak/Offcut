@@ -389,3 +389,140 @@
   line-height: calc(var(--sp-4) + var(--sp-1));
   text-align: center;
 }
+
+/* --- App (docs/app §7, D-1088): on a phone --------------------------------- */
+
+/* A finger's size, fully round, solid instead of outlined, nothing that stays
+   after a tap. The tint of a press is phone-shell.css's; here the corner
+   tightens with it. */
+:global([data-device="phone"]) .button {
+  border-color: transparent;
+  border-radius: var(--button-r, calc(var(--ph-tap) / 2));
+  font-weight: var(--ph-fw-button);
+  transition: border-radius var(--ph-fx-ms) var(--ph-fx);
+}
+
+:global([data-device="phone"]) .button[data-press="on"] {
+  border-radius: var(--ph-r-button-pressed);
+}
+
+:global([data-device="phone"]) .md {
+  min-height: var(--button-h, var(--ph-tap));
+  padding: 0 var(--ph-group);
+  font-size: var(--ph-fs-body);
+  line-height: var(--ph-lh-body);
+}
+
+/* Drawn 40 high, 48 for a finger. */
+:global([data-device="phone"]) .sm {
+  min-height: var(--ph-small-button-h);
+  padding: 0 var(--ph-side);
+  border-radius: var(--ph-r-small);
+  font-size: var(--ph-fs-second);
+  line-height: var(--ph-lh-second);
+}
+
+:global([data-device="phone"]) .sm[data-press="on"] {
+  border-radius: var(--ph-r-small-pressed);
+}
+
+:global([data-device="phone"]) .sm::before {
+  position: absolute;
+  inset: calc((var(--ph-small-button-h) - var(--ph-tap)) / 2) 0;
+  content: "";
+}
+
+:global([data-device="phone"]) .primary,
+:global([data-device="phone"]) .primary:is(:hover, :active):not(:disabled, [aria-disabled="true"]) {
+  background: var(--ph-main);
+  color: var(--ph-on-main);
+}
+
+:global([data-device="phone"]) .secondary,
+:global([data-device="phone"]) .secondary:is(:hover, :active):not(:disabled, [aria-disabled="true"]) {
+  background: var(--ph-fill);
+  color: var(--text);
+}
+
+:global([data-device="phone"]) .ghost,
+:global([data-device="phone"]) .ghost:is(:hover, :active):not(:disabled, [aria-disabled="true"]) {
+  background: transparent;
+  color: var(--text);
+}
+
+:global([data-device="phone"]) .danger:is(:hover, :active):not(:disabled, [aria-disabled="true"]) {
+  background: var(--danger);
+}
+
+:global([data-device="phone"]) .iconButton {
+  position: relative;
+  width: var(--ph-tap);
+  height: var(--ph-tap);
+  border-radius: 50%;
+  color: var(--text);
+}
+
+:global([data-device="phone"]) .iconButton svg {
+  width: var(--ph-icon);
+  height: var(--ph-icon);
+}
+
+:global([data-device="phone"]) .iconButton:is(:hover, :active):not([aria-pressed="true"], :disabled, [aria-disabled="true"]) {
+  background: transparent;
+}
+
+:global([data-device="phone"]) .iconButton[aria-pressed="true"] {
+  background: var(--ph-pill);
+}
+
+/* Switched off: the words at 38%, on a fill that stays seen. */
+:global([data-device="phone"]) :is(.button, .iconButton):is(:disabled, [aria-disabled="true"]) {
+  opacity: 0.38;
+}
+
+:global([data-device="phone"]) .hint {
+  font-size: var(--ph-fs-second);
+  line-height: var(--ph-lh-second);
+}
+
+:global([data-device="phone"]) .tooltip {
+  max-width: calc(100vw - 2 * var(--ph-side));
+  padding: var(--ph-gap) var(--sp-3);
+  border-radius: var(--ph-r-inner);
+  background: var(--ph-pill);
+  box-shadow: none;
+  font-size: var(--ph-fs-second);
+  line-height: var(--ph-lh-second);
+}
+
+/* A part of a panel: its title as words, not as small capitals. */
+:global([data-device="phone"]) .panelSection {
+  padding: 12px var(--ph-side);
+}
+
+:global([data-device="phone"]) .panelBody {
+  margin-top: 4px;
+}
+
+:global([data-device="phone"]) .panelTitle {
+  color: var(--ph-text);
+  font-size: var(--ph-fs-body);
+  font-weight: var(--ph-fw-title);
+  line-height: var(--ph-lh-body);
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+:global([data-device="phone"]) .toast {
+  max-width: none;
+  border-radius: var(--ph-r-field);
+  background: var(--ph-pill);
+}
+
+:global([data-device="phone"]) .toastMessage {
+  display: -webkit-box;
+  flex: 1;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}

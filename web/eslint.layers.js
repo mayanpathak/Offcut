@@ -6,6 +6,7 @@ import { backgroundPolicies } from "./eslint.background.js";
 import { brandPolicies } from "./eslint.brand.js";
 import { controlPolicies } from "./eslint.control.js";
 import { LINK_FETCH_FILES as FETCH_FILES_BEFORE } from "./eslint.link.js";
+import { phonePolicies } from "./eslint.phone.js";
 import { soundPolicies as policiesBefore } from "./eslint.sound.js";
 
 /** P402 (D-864, DC-49): the one file that asks Pixabay's file host. V6.11, from our own address: the cutout tool's file (P569, D-1181), the two ready walls (P582, D-1193). */
@@ -21,6 +22,8 @@ export function soundPolicies(to, fromFile) {
     ...brandPolicies(to, fromFile),
     // V6.11 (§4): the background's edges are `eslint.background.js`'.
     ...backgroundPolicies(to, fromFile),
+    // App (docs/app §4): the phone's edges are `eslint.phone.js`'.
+    ...phonePolicies(to, fromFile),
     // P396 (D-879): taking a clip in runs a worker of its own.
     { from: fromFile("usecases", "import-asset.ts", "import-asset.test.ts"), allow: { to: to("workers", "asset-protocol.ts") } },
     // P397: the box on screen adds its files through the one door.

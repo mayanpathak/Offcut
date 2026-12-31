@@ -2,6 +2,7 @@
 //! refusal, also on read; touching and out-of-order parts; the round trip;
 //! the time conversions; INV-26 for `whole`; `OpfsPath`.
 
+use offcut_types::ONE_VIDEO_MAX;
 use offcut_types::{
     Assembly, AssemblyError, AssemblyPos, DurMs, MAX_PARTS_PER_SHORT, MAX_SHORT_DURATION, OpfsPath,
     Part, PartRole, SourceMs, SourceSpan, TimeMs,
@@ -142,7 +143,7 @@ fn every_refusal_runs_on_read() {
             "parts 0 and 1 overlap",
         ),
         (
-            r#"{"source_duration":600000,"parts":[{"src":{"start":0,"end":90001},"role":"body"}]}"#,
+            r#"{"source_duration":600000,"parts":[{"src":{"start":0,"end":300001},"role":"body"}]}"#,
             "at most 90000 ms",
         ),
     ];
@@ -167,6 +168,105 @@ fn every_refusal_runs_on_read() {
     // A field missing or unknown is refused too.
     assert!(read(r#"{"parts":[{"src":{"start":0,"end":10},"role":"body"}]}"#).is_err());
     assert!(read(r#"{"source_duration":60,"parts":[],"extra":1}"#).is_err());
+}
+
+/// (App, docs/app D-1017, engine line 1; written and green on the unchanged
+/// line) At and below a short's limit, reading gives what `from_parts` made.
+#[test]
+fn a_short_is_read_as_it_was_made_up_to_90_seconds() {
+    for len in [2, 15_000, 60_000, 89_999, 90_000] {
+        let half = len / 2;
+        let lists = [
+            vec![body(0, len)],
+            vec![body(300_000, 300_000 + len - half), body(0, half)],
+        ];
+        for parts in lists {
+            let made = Assembly::from_parts(parts, SOURCE).unwrap();
+            assert_eq!(made.duration(), DurMs::new(len));
+            let json = serde_json::to_string(&made).unwrap();
+            assert_eq!(read(&json).as_ref(), Ok(&made), "{json}");
+        }
+    }
+}
+
+/// (App, docs/app D-1016, D-1017) The read door takes one video of up to 5
+/// minutes; the making door keeps a short's 90 seconds.
+#[test]
+fn one_video_is_read_up_to_5_minutes_and_still_not_made_by_from_parts() {
+    assert_eq!(ONE_VIDEO_MAX, DurMs::new(300_000));
+    let one = |end: u32| {
+        format!(
+            r#"{{"source_duration":600000,"parts":[{{"src":{{"start":0,"end":{end}}},"role":"body"}}]}}"#
+        )
+    };
+    for end in [90_001, 300_000] {
+        let assembly = read(&one(end)).unwrap();
+        assert_eq!(assembly.duration(), DurMs::new(end));
+        let written = serde_json::to_string(&assembly).unwrap();
+        assert_eq!(read(&written), Ok(assembly));
+        let parts = vec![body(0, end)];
+        assert_eq!(
+            Assembly::from_parts(parts.clone(), SOURCE),
+            Err(AssemblyError::TooLong)
+        );
+        assert!(Assembly::with_limit(parts, SOURCE, ONE_VIDEO_MAX).is_ok());
+    }
+    assert!(
+        read(&one(300_001))
+            .unwrap_err()
+            .contains("at most 90000 ms")
+    );
+}
+
+/// (App, docs/app D-1017) `with_limit` is `from_parts` with the limit as a
+/// value: at a short's limit both answer the same, refusal by refusal.
+#[test]
+fn with_limit_at_a_shorts_limit_is_from_parts() {
+    let max = MAX_SHORT_DURATION.get();
+    let many = |n: u32| {
+        (0..n)
+            .map(|i| body(i * 1_000, i * 1_000 + 500))
+            .collect::<Vec<Part>>()
+    };
+    let cases = [
+        vec![],
+        many(MAX_PARTS_PER_SHORT),
+        many(MAX_PARTS_PER_SHORT + 1),
+        vec![body(0, 1_000), body(5_000, 5_000)],
+        vec![body(0, 1_000), body(6_000, 5_000)],
+        vec![body(0, 1_000), body(599_000, 600_001)],
+        vec![body(599_000, 600_000)],
+        vec![body(700_000, 701_000)],
+        vec![body(10_000, 20_000), body(19_999, 30_000)],
+        vec![body(19_999, 30_000), body(10_000, 20_000)],
+        vec![body(0, 1_000), body(12_000, 13_000), body(10_000, 20_000)],
+        vec![body(10_000, 20_000), body(20_000, 30_000)],
+        vec![body(0, max)],
+        vec![body(0, max + 1)],
+        vec![body(0, max / 2), body(300_000, 300_001 + max - max / 2)],
+        vec![body(0, 300_000), body(300_000, 600_000)],
+    ];
+    let mut refusals = Vec::new();
+    for parts in cases {
+        let made = Assembly::from_parts(parts.clone(), SOURCE);
+        assert_eq!(
+            Assembly::with_limit(parts.clone(), SOURCE, MAX_SHORT_DURATION),
+            made,
+            "{parts:?}"
+        );
+        refusals.extend(made.err());
+    }
+    // Every kind of refusal was among them.
+    for kind in [
+        AssemblyError::NoParts,
+        AssemblyError::TooManyParts,
+        AssemblyError::EmptyPart { part: 1 },
+        AssemblyError::OutsideSource { part: 1 },
+        AssemblyError::Overlap { a: 0, b: 1 },
+        AssemblyError::TooLong,
+    ] {
+        assert!(refusals.contains(&kind), "{kind:?}");
+    }
 }
 
 #[test]

@@ -337,3 +337,120 @@
   clip-path: inset(50%);
   white-space: nowrap;
 }
+
+/* --- App (docs/app §7, D-1088): on a phone --------------------------------- */
+
+:global([data-device="phone"]) .switchRow {
+  position: relative;
+  min-height: var(--ph-row-h);
+  font-size: var(--ph-fs-body);
+  line-height: var(--ph-lh-body);
+}
+
+:global([data-device="phone"]) .switchRow:is(:hover, :active):not(:disabled, [aria-disabled="true"]) {
+  background: transparent;
+}
+
+:global([data-device="phone"]) .switchHint,
+:global([data-device="phone"]) .sliderValue {
+  font-size: var(--ph-fs-second);
+  line-height: var(--ph-lh-second);
+}
+
+/* The track 52 x 32; its knob 16 when off, 24 when on, 28 under the finger. Always drawn at 28 and only scaled. */
+:global([data-device="phone"]) .switchTrack {
+  width: 52px;
+  height: 32px;
+  border-radius: 16px;
+  background: var(--ph-pill);
+  box-shadow: inset 0 0 0 2px var(--ph-outline);
+  transition: background-color var(--ph-fx-ms) var(--ph-fx);
+}
+
+:global([data-device="phone"]) .switchThumb {
+  width: 28px;
+  height: 28px;
+  background: var(--ph-outline);
+  scale: 0.571;
+  transition:
+    translate var(--ph-st-ms) var(--ph-st),
+    scale var(--ph-st-ms) var(--ph-st),
+    background-color var(--ph-fx-ms) var(--ph-fx);
+}
+
+:global([data-device="phone"]) .switchRow[aria-checked="true"] .switchTrack {
+  background: var(--ph-how-far);
+  box-shadow: none;
+}
+
+:global([data-device="phone"]) .switchRow[aria-checked="true"] .switchThumb {
+  background: var(--ph-card);
+  scale: 0.857;
+  translate: 20px 0;
+}
+
+:global([data-device="phone"]) .switchRow[data-press="on"] .switchThumb {
+  scale: 1;
+}
+
+:global([data-device="phone"]) .segmented {
+  gap: 0;
+  padding: 4px;
+  border-radius: 28px;
+  background: var(--ph-fill);
+  box-shadow: none;
+}
+
+:global([data-device="phone"]) .segment {
+  position: relative;
+  min-width: 0;
+  min-height: var(--ph-tap);
+  padding: 0 var(--ph-gap);
+  border-radius: 24px;
+  font-size: var(--ph-fs-second);
+  line-height: var(--ph-lh-second);
+}
+
+:global([data-device="phone"]) .segment[aria-checked="true"],
+:global([data-device="phone"]) .segment[aria-checked="true"]:hover:not(:disabled, [aria-disabled="true"]) {
+  background: var(--ph-how-far);
+  box-shadow: none;
+  color: var(--ph-card);
+}
+
+/* Compose's slider: a thick track, a thin upright handle, a gap on each side of it. 48 high for a finger. */
+:global([data-device="phone"]) .range {
+  height: var(--ph-tap);
+}
+
+:global([data-device="phone"]) .range::-webkit-slider-runnable-track {
+  height: 16px;
+  border-radius: 8px;
+  background: linear-gradient(
+    to right,
+    var(--ph-how-far) calc(var(--fill, 0%) - 8px),
+    transparent calc(var(--fill, 0%) - 8px) calc(var(--fill, 0%) + 8px),
+    var(--ph-pill) calc(var(--fill, 0%) + 8px)
+  );
+}
+
+:global([data-device="phone"]) .range::-webkit-slider-thumb {
+  width: 4px;
+  height: 44px;
+  margin-top: -14px;
+  border-radius: 2px;
+  background: var(--ph-text);
+  box-shadow: none;
+}
+
+:global([data-device="phone"]) .range:is(:hover, :active):not(:disabled, [aria-disabled="true"])::-webkit-slider-thumb {
+  scale: 1;
+}
+
+:global([data-device="phone"]) .range:active:not(:disabled, [aria-disabled="true"])::-webkit-slider-thumb {
+  scale: 0.5 1;
+}
+
+:global([data-device="phone"]) :is(.switchRow, .segment, .range):is(:disabled, [aria-disabled="true"]) {
+  opacity: 0.38;
+}

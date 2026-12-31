@@ -20,6 +20,7 @@ import { makeShortsFrom } from "../../usecases/continue-source";
 import { reasonNotToAsk } from "../../usecases/request-plan";
 import { ASK_SUMMARY, type BeforeLine, holdsBack, PICK_MYSELF, readClock, shownLabels, typeLine, type WishLabel, wishRest } from "../../usecases/wish-text";
 import { MeterLine } from "./MeterLine";
+import { phoneState } from "../../state/phone-store"; // App (P504, D-1049)
 import { Button } from "../primitives/Button";
 import control from "../styles/control.module.css";
 
@@ -147,6 +148,7 @@ export function Tell({ sourceId, draft, durationMs, tooShort, first }: TellProps
           className={control.input}
           type="text"
           inputMode="numeric"
+          {...(phoneState().phone && { inputMode: "text" as const })} // App (P504): a phone's number keys have no ":"
           autoComplete="off"
           placeholder={clock(0)}
           value={fromText}
@@ -166,6 +168,7 @@ export function Tell({ sourceId, draft, durationMs, tooShort, first }: TellProps
           className={control.input}
           type="text"
           inputMode="numeric"
+          {...(phoneState().phone && { inputMode: "text" as const })} // App (P504): a phone's number keys have no ":"
           autoComplete="off"
           placeholder={durationMs > 0 ? clock(durationMs) : undefined}
           value={toText}

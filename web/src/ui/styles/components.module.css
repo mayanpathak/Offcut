@@ -578,3 +578,82 @@
   clip-path: inset(50%);
   white-space: nowrap;
 }
+
+/* --- App (docs/app §7, D-1088): on a phone --------------------------------- */
+
+/* The export's progress and what it brought: solid cards. */
+:global([data-device="phone"]) .pill {
+  width: auto;
+  padding: 12px 4px 12px var(--ph-side);
+  border: 0;
+  border-radius: var(--ph-r-card);
+  background: var(--ph-modal);
+}
+
+:global([data-device="phone"]) :is(.pillLine, .outcomeRows, .outcomeAsk, .outcomeThanks, .exportDone) {
+  font-size: var(--ph-fs-second);
+  line-height: var(--ph-lh-second);
+}
+
+:global([data-device="phone"]) .cardCompact {
+  align-items: stretch;
+  padding: var(--ph-side);
+  border: 0;
+  background: var(--ph-modal);
+}
+
+:global([data-device="phone"]) .exportDone {
+  color: var(--ph-text);
+}
+
+:global([data-device="phone"]) .outcome {
+  margin: 0;
+  border-radius: var(--ph-r-card);
+  background: var(--ph-modal);
+}
+
+:global([data-device="phone"]) .outcomeRow > svg {
+  color: var(--ph-text);
+}
+
+/* P490: what mends it is in sight without scrolling, on the smallest phone too: the sign goes, the last advice comes last. */
+:global([data-device="phone"]) .cardCompact > .cardIconDanger {
+  display: none;
+}
+
+:global([data-device="phone"]) .cardCompact > :is(.cardHint, .cardDetails) {
+  order: 1;
+}
+
+/* P503: a long video's screens lie on the page itself. What is to be done stands at the bottom, at the thumb. */
+:global([data-device="phone"] [data-phone-long]) .cardActions {
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--ph-gap);
+  margin-top: auto;
+}
+
+:global([data-device="phone"] [data-phone-long]) .cardTitle {
+  font-size: var(--ph-fs-title);
+  font-weight: var(--ph-fw-title);
+  line-height: var(--ph-lh-title);
+}
+
+:global([data-device="phone"] [data-phone-long]) :is(.cardText, .cardHint) {
+  max-width: none;
+  color: var(--ph-text-2);
+  font-size: var(--ph-fs-body);
+  line-height: var(--ph-lh-body);
+}
+
+:global([data-device="phone"] [data-phone-long]) .cardText[role="status"] {
+  display: flex;
+  align-items: center;
+  gap: var(--ph-action-pad);
+  color: var(--ph-text);
+}
+
+:global([data-device="phone"] [data-phone-long]) .meter {
+  width: 100%;
+  background: var(--ph-fill);
+}

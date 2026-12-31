@@ -265,6 +265,7 @@ Both paths share everything after the short exists. There is no timeline, no pro
 | Cloud transcription (audio upload) | **Built in the cloud transcription release** for signed-in people, chosen in the drop zone's card (§12.6); the video is never sent. **v1.4: always on the long path** (§12.9). The cloud **LLM over transcript text** is in from V6.2 (§12.8) |
 | Languages other than English (including Hindi/Hinglish) | (f) separate accuracy testing, font shaping and caption rules per language; (e) not needed by the primary ICP |
 | Phones and tablets (browser) | (f) memory limits, WebCodecs/WebGPU variance; *reach is a known risk*, measured by E-8 |
+| ~~Android phones~~ (in with the App release, 2026-12) | With the build flag `phone`, an Android phone is let in: through the Android app, and in the phone's own Chrome (DC-73). Tablets, iPhones and every other phone browser stay out, for the reasons of the row above |
 | Safari, Firefox | (f) test matrix and encoder/GPU differences; P1 gated on E-8 |
 | Linux desktop | (f) reported lack of AAC encoding in browsers on desktop Linux (*general-market knowledge, re-verify*) |
 | 4K output | (f) memory and time budgets; (e) vertical shorts do not require it. **4K input is in (v1.3):** a face-tracked vertical crop from it is sharper |
@@ -274,7 +275,7 @@ Both paths share everything after the short exists. There is no timeline, no pro
 | YouTube-link import | (c) a server that downloads video breaks "not uploaded" and platform terms; creators have the file |
 | Virality score | (c) unverifiable and doubted by reviewers; each short shows its reason instead |
 | Three or more people on screen at once; finding speakers by voice | (f) a second tracking and diarization product. **v1.5 (founder, 2026-11-09): two people on screen are in (V6.5):** the frame follows whoever is speaking, found by matching faces to speech on the device, with a split screen when unsure (§12.10). *(v1.3: one speaker at launch.)* |
-| HDR video (the iPhone default) | Founder decision 2026-11-09 (v1.5): rejected with advice to record or export SDR. The browser's own HDR mapping crushed saturated colours in TE-21, and our own tone mapping is not worth its cost before launch (§21 item 22) |
+| HDR video (the iPhone default) | Founder decision 2026-11-09 (v1.5): rejected with advice to record or export SDR. The browser's own HDR mapping crushed saturated colours in TE-21, and our own tone mapping is not worth its cost before launch (§21 item 22) **On a phone (App release, DC-74, AP-23):** an HDR recording is accepted and shown in normal colour, converted by us; a short HEVC clip is accepted too (DC-75). A computer still rejects both. |
 | Chapter markers, lower third | Founder decision 2026-11-02: moved post-launch; made for longer videos, rarely useful in a short (§21 item 15) |
 | Multi-brand, teams, shared styles | (d)(e) not needed by solo creators. One brand kit per account is **built** (V6.10) |
 | Social scheduling, analytics integrations | (d) |
@@ -304,7 +305,7 @@ Inside a clip's recording, Offcut does **not**: remove whole sentences or retake
 - **Supported:** desktop Chrome and Edge (current stable) on Windows and macOS. ASSUMPTION: these cover most of the primary ICP's laptops; E-8 measures.
 - **Detection:** feature detection, not user-agent string parsing. On page load the capability check requires: `VideoEncoder`/`VideoDecoder` with `isConfigSupported` true for H.264 decode and for H.264 encode at 1080×1920, and AAC audio decode and encode; WebGPU adapter available; WebAssembly SIMD and threads (cross-origin isolation); both OPFS and IndexedDB storage (large files and metadata); at least 4 GB device memory where reported; a desktop form factor (the structured `navigator.userAgentData.mobile` hint, since phones and tablets are out of scope, §9.2). Tests run in under 3 seconds and the result is logged as an allowlisted event (§17). (V6, founder's decision of 2026-11-03: a storage check that has not answered is asked once more, so on a slow disk the check can take up to 4 seconds rather than wrongly telling a capable browser it cannot keep files.)
 - **Unsupported users see:** a plain page stating the exact missing capability ("Your browser cannot encode H.264 video here"), the supported list ("Chrome or Edge on Windows or macOS"), a link to the demo video so they still see the product, and an email field "Tell me when Safari/Firefox/mobile is supported." Counted as `unsupported_reason`.
-- **Deferred and why:** Safari, Firefox, Linux, mobile (see §9.2). WebCodecs reportedly reached full cross-browser support only in 2026 (Safari 26.x) and Firefox for Android lacks it, with patchy audio-encode support (*general-market knowledge, re-verify before launch*); that makes a Chromium-first launch the lowest-risk way to test H1-H3.
+- **Deferred and why:** Safari, Firefox, Linux, mobile (see §9.2). WebCodecs reportedly reached full cross-browser support only in 2026 (Safari 26.x) and Firefox for Android lacks it, with patchy audio-encode support (*general-market knowledge, re-verify before launch*); that makes a Chromium-first launch the lowest-risk way to test H1-H3. **App release (2026-12):** Android phones are in, through the Android app (§9.2, §9.4).
 
 ### 9.4 Hard input/output constraints
 
@@ -315,7 +316,7 @@ Inside a clip's recording, Offcut does **not**: remove whole sentences or retake
 | Where it comes from | A file on this computer | A file on this computer, or **a pasted YouTube link (the Link release)**: the Offcut Helper, a program on the person's own Windows computer, downloads the video at 1080p or 720p. Any public YouTube video that is not live, age-restricted or for members | Links on macOS and Linux; other sites |
 | File size | Up to 16 GB with 4K input on (v1.3; 500 MB with it off) | **No limit** (v1.4): the file is read where it is, never copied whole; a small disk check covers the extracted sound and the chosen parts | |
 | Resolution | Up to 3840 px on the long side (v1.3; 1920 with the flag off) | Same | Above 4K (f) |
-| HDR | Rejected with advice (founder, 2026-11-09, v1.5) | Same | HDR input (§21 item 22) |
+| HDR | Rejected with advice (founder, 2026-11-09, v1.5) | Same | HDR input (§21 item 22) (accepted on an Android phone since the App release) |
 | Frame rate | Up to 60 fps input; 30 fps output | Same | 60 fps output (f) |
 | Orientation | Portrait passes through; landscape: face-tracked 9:16 crop (V6.5), with a draggable offset | Same | |
 | Speakers | One, or two on screen at once (v1.5, V6.5): the frame follows whoever speaks | Same | Three or more on screen; speakers by voice (f) |
@@ -328,6 +329,15 @@ Inside a clip's recording, Offcut does **not**: remove whole sentences or retake
 **Two constraints are stated, not detected.** At most two people on screen (v1.5; v1.3: one speaker) and English are shown at the drop zone (J2) but are not checked at import: a clip of more people is processed as it is, and non-English speech usually ends in "no English speech found" or poor captions. A clip with fewer than 3 transcribed words is rejected as having no speech. Fragmented MP4 files are rejected as an unsupported container at MVP.
 
 **(V6.4, as built: TS §15.2-§15.3.)** With `opus_audio` on, an MP4 whose audio is Opus (one or two channels) is accepted on both pages where the browser says it can decode it; otherwise it is refused as before, with the same words: "This audio format is not supported. Offcut reads AAC audio, and this file uses another format. Export the clip with AAC audio, then drop it again." Those words change, statically, in the release that turns `opus_audio` on (the founder's AQ-1, 2026-11-26). *(Was: AAC audio only.)*
+
+**(App release, 2026-12: on an Android phone, with the build flag `phone`; `docs/app/`.)** The constraints above hold on a computer as they were. On a phone:
+
+- **Sign-in comes before the first video, and captions always come from the cloud** (DC-76): "On this device" is not offered, and a cloud failure never loads the on-device speech model; the clip ends with words and "Try again" (DC-84).
+- **One video (DC-80, DC-82):** a recording of 90 seconds to 3 minutes can stay one edited video, made on the long path; the person chooses "One video" or "Shorts". The engine reads up to 5 minutes; the first release offers 3 (the founder, 2026-12-31), and none where the phone's Chrome is a 32-bit program. It may hold more visuals and more B-rolls than a 90-second clip, counted by its length. A clip on a computer is still at most 90 seconds.
+- **B-roll (DC-81):** a B-roll button is always under the video; a placed B-roll's start and end are set, and changed later, by words of the transcript. (V6.8 left "placing on a time" out; a computer keeps V6.8's way.)
+- **The export (DC-78, DC-85):** a finished video is not downloaded by itself. The person taps Save or Share. Kept shorts are saved or shared one at a time: no folder choice, no "Save all". A phone that refuses upright Full HD exports 720p, and the app says so.
+- **No price (DC-77):** inside the app there is no price, no buy button and no billing portal. `/plans`, in the phone's own browser, is where a person with only a phone pays and cancels (AP-27).
+- **HDR and HEVC (DC-74, DC-75):** accepted on a phone, §9.2.
 
 ### 9.5 Feature table
 
@@ -371,7 +381,7 @@ Inside a clip's recording, Offcut does **not**: remove whole sentences or retake
 | **A new background, and the opening title behind the head:** a clean room behind the person, from two ready ones or their own picture; the title stands behind the head where it stays readable. Free sees one still picture, Creator exports | P0 (V6.11). **Built (2026-12-29), behind the flags `new_background` and `words_behind`** | §12.15. The founder's answers AC-22 to AC-43, CP 1 to CP 3 |
 | **Quality pass** against the founder's benchmark (Submagic-made shorts and caption references, kept outside the public repository) | P0, after V6.11 (v1.4) | Founder, 2026-11-08: build every feature first, then inspect and improve against the benchmark (`buildplan.md` §8A.12) |
 | Safari/Firefox support | P1 | Promoted when E-8 shows > 25% of visitors blocked by browser |
-| Mobile browsers | P1 | Same trigger as above plus a viable WebGPU/WebCodecs path |
+| Mobile browsers | P1 | Same trigger as above plus a viable WebGPU/WebCodecs path **Android: in with the App release (2026-12), through the app.** |
 | Pro plan ($29) | P1 | Promoted when two P1 features exist that are worth a higher tier (§21) |
 | Pause-subscription option | P1 | Promoted when churn reasons cite "stopped posting" > 30% |
 | Cloud transcription (signed-in default, the card's choice) | **Built** (cloud transcription release) | The founder brought it forward on 2026-11-06: about 13× faster than the device on a minute of speech (TE-C4) |
@@ -1257,7 +1267,7 @@ All thresholds are TARGETS. Measure from public launch (planned as Mon 21 Dec 20
 | 5 | Pause-subscription option (P1) | "Stopped posting" cited in > 30% of cancellations | Churn survey in place |
 | 6 | ~~Face-tracking reframe~~ | Moved into launch scope (V6.5, v1.3) | |
 | 7 | Pro plan ($29) with three versions per recording and brand presets (P1) | At least two Pro-worthy features exist and ≥ 20 paid users | Active paid ≥ 20; retention ≥ 35% |
-| 8 | Mobile browser support (P1) | E-8 shows mobile is the largest blocked group and a viable path exists | Memory and encode budgets proven on mid-range phones |
+| 8 | Mobile browser support (P1) | E-8 shows mobile is the largest blocked group and a viable path exists | Memory and encode budgets proven on mid-range phones **Android done in the App release (2026-12):** measured on one mid-range Android phone, the founder's (docs/app/experiments.md). |
 | 9 | Cloud transcription | **Built** (cloud transcription release) | A lawyer's review of its wording before launch (§17) |
 | 10 | Style DNA (P2); brand kit moved into launch scope (V6.10, v1.2) | Retention evidence that style consistency drives usage | Pro plan live |
 | 11 | Local LLM producer of the edit plan (P2) | Provider cost or terms (TE-15), or privacy-led messaging wins E-6 | Device capability data shows adequate hardware share |

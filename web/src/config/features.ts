@@ -89,6 +89,11 @@ export type FeatureFlags = {
    * `new_background`: it works on a short's own room. Off: nothing of it is fetched, computed, written or offered.
    */
   readonly words_behind: boolean;
+  /**
+   * App: Offcut on an Android phone, in its own screens (docs/app/appimplementation.md D-986). It needs ten
+   * others, named in `PHONE_NEEDS`. Off, and on a computer: nothing of it is fetched, computed, written or offered.
+   */
+  readonly phone: boolean;
 };
 
 export type FeatureName = keyof FeatureFlags;
@@ -113,7 +118,22 @@ export const DEFAULTS: FeatureFlags = Object.freeze({
   brand_kit: false,
   new_background: false,
   words_behind: false,
+  phone: false,
 });
+
+/** App (D-986): what the phone's screens are made of; a build with `phone` and without one of these stops. */
+const PHONE_NEEDS = [
+  "high_res",
+  "director",
+  "long_video",
+  "cuts",
+  "finished_look",
+  "music",
+  "cloud_transcribe",
+  "shorts_control",
+  "layers",
+  "stock_broll",
+] as const satisfies readonly (keyof FeatureFlags)[];
 
 const NAMES = Object.keys(DEFAULTS) as readonly FeatureName[];
 
@@ -182,6 +202,11 @@ export function featureFlags(on: string | undefined, off: string | undefined): F
       throw new Error(`${name} needs finished_look: a build that turns ${name} on must have finished_look on (D-1160)`);
     }
   }
+  // App (D-986): the phone's screens stand on ten flags; the first one missing is named.
+  const missing = value("phone") ? PHONE_NEEDS.find((name) => !value(name)) : undefined;
+  if (missing !== undefined) {
+    throw new Error(`phone needs ${missing}: a build that turns phone on must have ${missing} on (D-986)`);
+  }
   return {
     cloud_transcribe: value("cloud_transcribe"),
     long_video: value("long_video"),
@@ -201,6 +226,7 @@ export function featureFlags(on: string | undefined, off: string | undefined): F
     brand_kit: value("brand_kit"),
     new_background: value("new_background"),
     words_behind: value("words_behind"),
+    phone: value("phone"),
   };
 }
 

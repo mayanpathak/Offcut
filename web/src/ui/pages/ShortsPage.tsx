@@ -147,6 +147,7 @@ export function ShortsPage({ appPath }: { appPath: string }) {
         <Button
           variant="secondary"
           disabled={busy}
+          data-testid="shorts-start-over"
           onClick={() => {
             if (working) {
               void cancelSource().finally(() => {

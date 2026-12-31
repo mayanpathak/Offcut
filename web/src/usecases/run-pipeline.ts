@@ -26,6 +26,9 @@ import { useAuthStore } from "../state/auth-store";
 import { useCloudStore } from "../state/cloud-store";
 import { useModelStore } from "../state/model-store";
 import { pool } from "../workers/pool";
+import { WorkerCallError } from "../workers/pool"; // App (P472)
+import { phoneState } from "../state/phone-store"; // App (P472)
+import { holdAwake } from "../platform/wake-lock"; // App (P473)
 import type { AppFailure } from "../workers/protocol";
 import { failureShown, signalFor } from "./cancel-job";
 // V6.5 (§11): the vision worker, warmed when a clip's run starts.
@@ -47,6 +50,7 @@ import { restartShort } from "./prepare-short";
 import { startLook } from "./look-defaults";
 // V6.7 (P349b): a new clip's sound.
 import { startSound } from "./sound-defaults";
+import { isNewEdit, startFillers } from "./filler-default";
 import { isV5, startEnhance } from "./set-enhance";
 import { transcribeInCloud } from "./transcribe-cloud";
 
@@ -240,6 +244,10 @@ async function steps(clipId: ClipId, startedAt: number, run: Run, signal: AbortS
   //      same way: both switches as last left (both on by default), no track
   //      (the suggestion). A run that starts again keeps the clip's own.
   //      Without the flag no sound is set and the edit is V6.6b's (D-726).
+  // App (D-1257): and a new clip's filler words leave it, unless the person turned that off.
+  if (isNewEdit(clipStore.useClipStore.getState().edit)) {
+    await startFillers();
+  }
   if (clipStore.useClipStore.getState().edit.sound === undefined) {
     const sound = await startSound();
     if (sound !== undefined) {
@@ -253,6 +261,10 @@ async function steps(clipId: ClipId, startedAt: number, run: Run, signal: AbortS
 
   // 1b. Cloud or device, once for this run (D-368).
   const mode = chooseMode();
+  // App (D-1031): a phone never loads the speech model. Nothing has started yet: the clip ends here, with "Try again".
+  if (mode === "device" && phoneState().phone) {
+    throw new WorkerCallError({ code: "E_MODEL_DOWNLOAD", stage: "asr", retryable: true, detail: "CloudOnly" });
+  }
   clipStore.setAsrMode(mode);
 
   // 2. The model, beside the audio (C-3). The clip waits for it at step 6.
@@ -298,6 +310,11 @@ async function steps(clipId: ClipId, startedAt: number, run: Run, signal: AbortS
       throw new RunCancelled();
     }
     if ("fallback" in cloud) {
+      if (phoneState().phone) {
+        // App (D-1031): nor after the cloud failed. The voice chain settles first, as on every path that throws (D-90).
+        await chain;
+        throw new WorkerCallError({ code: cloud.fallback === "limited" ? "E_API_RATE_LIMITED" : "E_MODEL_DOWNLOAD", stage: "asr", retryable: true, detail: "CloudOnly" });
+      }
       clipStore.cloudFellBack(cloud.fallback);
       model = modelReady();
       if (useModelStore.getState().status !== "ready") {
@@ -382,6 +399,7 @@ export async function runPipeline(clipId: ClipId): Promise<void> {
   warmVision();
   const signal = signalFor("pipeline");
   const run: Run = { stage: "probe_audio", sessionOpened: false, audioStarted: false };
+  const awake = phoneState().phone ? holdAwake(() => undefined) : undefined; // App (D-1000, D-1038)
   try {
     await steps(clipId, startedAt, run, signal);
   } catch (error) {
@@ -405,5 +423,7 @@ export async function runPipeline(clipId: ClipId): Promise<void> {
       // A fault of this file. The clip is shown as failed, and the fault is not hidden behind that.
       throw error;
     }
+  } finally {
+    awake?.release();
   }
 }

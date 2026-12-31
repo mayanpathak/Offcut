@@ -1,0 +1,135 @@
+/* App (docs/app §7 "Transport", D-1080; P480): the two rows under the video. Every number is a token or a part of one. */
+
+.transport {
+  height: 100%;
+}
+
+.first {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: var(--ph-scrub-h);
+  padding: 0 var(--ph-side);
+}
+
+.time {
+  flex: none;
+  min-width: 36px;
+  color: var(--ph-text-2);
+  font-size: var(--ph-fs-second);
+  font-variant-numeric: tabular-nums;
+  line-height: var(--ph-lh-second);
+}
+
+.time:last-child {
+  text-align: end;
+}
+
+/* 48 px to hit, 8 of them over the video's lower edge. */
+.scrub {
+  position: relative;
+  flex: 1;
+  align-self: flex-end;
+  height: var(--ph-tap);
+  padding: 0 var(--ph-gap);
+  outline: none;
+  touch-action: none;
+}
+
+.line {
+  position: absolute;
+  inset: auto var(--ph-gap) calc(var(--ph-scrub-h) / 2 - 2px);
+  height: 4px;
+  border-radius: 2px;
+  background: var(--ph-pill);
+  transition: transform var(--ph-st-ms) var(--ph-st);
+}
+
+.line i {
+  position: absolute;
+  inset: 0;
+  border-radius: 2px;
+  background: var(--ph-text);
+  transform: scaleX(var(--at, 0));
+  transform-origin: 0 50%;
+}
+
+.line b {
+  position: absolute;
+  top: calc(50% - 10px);
+  left: calc(var(--at, 0) * 100% - 2px);
+  width: 4px;
+  height: 20px;
+  border-radius: 2px;
+  background: var(--ph-text);
+  transition: transform var(--ph-st-ms) var(--ph-st);
+}
+
+.scrub[data-held] .line {
+  transform: scaleY(2);
+}
+
+/* Against the line's own stretch: 1.5 times as tall, twice as wide. */
+.scrub[data-held] .line b {
+  transform: scale(2, 0.75);
+}
+
+/* One ring, on the line: not the page's own square one as well. */
+.scrub:focus-visible {
+  outline: none;
+}
+
+.scrub:focus-visible .line {
+  outline: 2px solid var(--ph-text);
+  outline-offset: 6px;
+}
+
+.scrub[aria-disabled="true"] .line b {
+  visibility: hidden;
+}
+
+.second {
+  display: flex;
+  align-items: center;
+  gap: var(--ph-gap);
+  height: var(--ph-transport-row-h);
+  padding: 0 4px;
+}
+
+.step {
+  position: relative;
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: var(--ph-tap);
+  height: var(--ph-tap);
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--ph-text);
+}
+
+.step:disabled {
+  color: var(--ph-text-3);
+}
+
+.back svg {
+  transform: scaleX(-1);
+}
+
+.place {
+  flex: none;
+  width: 72px;
+}
+
+/* B-roll's button fills its place; drawn 40 high, 48 for a finger, as every small button. */
+.place button {
+  width: 100%;
+  padding: 0;
+  white-space: nowrap;
+}
+
+.place button > span {
+  gap: 4px;
+}

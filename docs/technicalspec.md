@@ -38,7 +38,7 @@
 
 - **Added.** Motion by rules on every talking-head shot and bezier easing curves (§47.2, flag `motion`); caption glow, punch words, emoji under the keyword and the hook lockup in V6.2, then four display fonts, six presets and word pages in V6.6b (§47.3, TE-28); following the speaker in two-person shots, with a split when unsure (§46.6, DC-17, TE-27, flag `speaker_framing`); the blur pass and an automatic per-shot grade with camera matching, face light and vignette (§47.4, DC-18, TE-29, flag `picture`); synthesized sound effects placed by rules and voice tuning by measured need (§47.1, DC-19, flag `voice_tune`); the Enhance panel, with a switch per enhancement and `Enhance::v5()` as the identity (§47.5, DC-16, INV-33); the quality check with rules fixes (§47.6); `ZoomIn` and `ZoomOut` join transitions (§48.3).
 - **Changed.** V6.6 is built as V6.6a "Picture" and V6.6b "Graphics" (§42); `HookTitle` moves to V6.2; DC-8's widening starts in V6.5; the founding release moves to after V6.8; §46 no longer rejects all speaker detection.
-- **Closed.** TE-16 (music is the person's own track; sound effects need no licence) and TE-21 (HDR stays rejected with advice).
+- **Closed.** TE-16 (music is the person's own track; sound effects need no licence) and TE-21 (HDR stays rejected with advice; on an Android phone it is accepted since the App release, §54.4).
 - **Unchanged.** The clip path with flags off, the compatibility contract (§41), the release numbers, and the Tooscut rule (§53.4): ideas only, in our own code.
 
 **v1.4 (founder decisions of 2026-11-08, `docs/v6/v6changelog.md` Entries 21 and 22) reshapes the long path before any of it is built.**
@@ -243,7 +243,7 @@ Version strategy for every row: exact versions pinned in `pnpm-lock.yaml` / `Car
 | WASM threads | ASR WASM path | `crossOriginIsolated === true` and `SharedArrayBuffer` defined | `UNSUPPORTED_THREADS` |
 | OPFS and IndexedDB | Clips, models, state | `navigator.storage.getDirectory()` resolves and `indexedDB.open` succeeds | `UNSUPPORTED_STORAGE` |
 | Device memory | Memory budget (§31) | `navigator.deviceMemory >= 4` where reported; absent value passes | `UNSUPPORTED_LOW_MEMORY` |
-| Desktop form factor | PS §9.2 excludes phones/tablets | `navigator.userAgentData?.mobile !== true` (assumption, §39: structured client hint, not UA-string parsing) | `UNSUPPORTED_MOBILE` |
+| Desktop form factor | PS §9.2 excludes phones/tablets. **App release:** in a build with `phone` on, an Android phone passes this line (§54.1) | `navigator.userAgentData?.mobile !== true` (assumption, §39: structured client hint, not UA-string parsing) | `UNSUPPORTED_MOBILE` |
 | WebCodecs presence | All of the above | `"VideoEncoder" in globalThis` | `UNSUPPORTED_WEBCODECS` |
 
 **Why (one line each)**
@@ -320,6 +320,7 @@ offcut/
 │   │   │   ├── sound.rs               (V6.7) Sound (none, defaults), TrackRef, MusicTrackId and OwnTrackId (checked on read), SoundBed, SpeechSignals, MusicAnswer (1 to 3 different ids), SuggestedBy, MusicSuggestion, CueSound, Align, SoundCue; `Sound::none()` is left out of `EditState`'s JSON (v6.7 D-748, DC-35)
 │   │   │   ├── wish.rs                (V6.9, P430) ShortsWish, WishKind, WishLength (four wire names), the five WISH_ limits, check_wish; ShortsRequest.wish, left out when absent (v6.9implementation D-920, §6.1)
 │   │   │   ├── media.rs               ProbeInfo, ClipInfo, RejectReason, Orientation, Rotation
+│   │   │   ├── one_video.rs                (App, P511; docs/app D-1016, D-1017) ONE_VIDEO_MAX: the longest recording that may stay one video
 │   │   │   ├── transcript.rs          Word, Sentence, Transcript, NormalizedSpan, Quantity, Unit
 │   │   │   ├── events.rs              EventKind, EventParams, DetectedEvent
 │   │   │   ├── plan.rs                EditPlan, the plan's wire format, PLAN_FORMAT = 1 (v4implementation D-119, D-120)
@@ -519,7 +520,9 @@ offcut/
 │   │   │   ├── timemap.rs             [ONLY] (V6.3) build: validated cuts -> TimeMap on the 30 fps grid, CUT_SNAP, quiet over the fade (P236a), word cuts into the pause beside them (P239a); the only caller of from_segments (v6.3implementation §8, D-511); V6.7 P358 (F8a): with_open_at_speech, OPEN_LEAD_MAX 150 ms, OPEN_STEP_MS 100: opened_at_speech reports what the open removed as the lead cut (so set_scene's length check holds); a short with the look starts within 150 ms of its first word, by whole 100 ms steps
 │   │   │   ├── timemap/removals.rs    (V6.4) build_with_removals, removed_parts: a short's removed parts as forced removals (`CutKind::Part`, `part:<index>`), each edge from the join toward the part, the quietest allowed point when none is quiet; build untouched (v6.4implementation D-587, P264)
 │   │   │   ├── heard.rs               (V6.3) heard_words: the words' edges at the silence profile's quiet stretches; quiet_db, the level every join must be under (P236a, the founder's CP 2b answer)
+│   │   │   ├── fillers.rs                  (App, D-1257) which filler words leave a clip while the switch is on, and the breath that stays
 │   │   │   ├── part_edges.rs          (V6.4) part_span: a sentence range's source span, its edges in the quiet by heard_words over 3 s either side and the whole-source SilenceProfile; the one tight-gap rule (v6.4implementation §9, D-571)
+│   │   │   ├── one_video.rs                (App, P513; docs/app D-1015, D-1017) pick_one_video: the whole recording as one part, or why not
 │   │   └── tests/
 │   │       ├── catalog_snapshot.rs    the prompt and the schema, version-named snapshots
 │   │       ├── catalog_music_snapshot.rs  (V6.7, P347) prompt 4m's five snapshots (system_prompt@v4m, output_schema@v4m, each with -cuts; user_message@v4m, the signals block); prompt 4's are not touched (v6.7 D-749)
@@ -533,6 +536,7 @@ offcut/
 │   │       ├── plan_from_rules.rs
 │   │       ├── rules_cuts.rs          (V6.3) D-518's rules cuts over the labelled set and the pause fixture; F-11's backfill (v6.3implementation §7.3, §7.4)
 │   │       ├── timemap_build.rs       (V6.3) §8's cases: grid, drift, kept words, filler, restore, NoQuietJoin, TooShort, the from_segments grep
+│   │       ├── fillers.rs                  (App, D-1257) which words are fillers and which only look like one; the breath, the spacing, a pause cut that gives way
 │   │       ├── heard_cuts.rs          (V6.3) on late, stretched recogniser times a join never lands in the voice; on the heard words the trim ends before it and the pause is shortened (P236a)
 │   │       ├── timemap_hold.rs        (V6.6b) with_end_hold: the duration plus the hold, Held on the last played ms, to_src/to_out/joins unchanged before it, an empty hold refused (D-685, D-686, P314)
 │   │       ├── timemap_open.rs        (V6.7, P358, F8a) with_open_at_speech: a late first word brought within 150 ms by whole 100 ms steps; later joins stay on the grid; a map opening on its word, on a hold or with no word in its first segment as built; opened_at_speech: the open reported as the lead (an unplaced lead placed, a placed lead grown), the program the clip less what was removed, a kept lead as built
@@ -794,7 +798,8 @@ offcut/
 │           ├── behind_api.rs                (V6.11, P600; D-1196, D-1200, D-1203) the opening title behind the person in a session: the grid read from the edit on its own, none on Free, for a poster and a style card; where the title stands or why not; `render_behind`; the pass made with the fill's
 │           ├── brand_api.rs           (V6.10, P538, P541; v6.10implementation §6.1) the person's brand, read from `set_scene`'s input on its own: `given` (none on Free, none when it cannot be read), `dress` (the theme and the faces), `texts_of` (every text that is drawn: a letter the brand's font lacks keeps Offcut's for the whole short)
 │           ├── sound_api.rs           (V6.7, P332) music_library_ids: the library's ids for the page's manifest to match; later the cue list (P339) and the choice of track (P346) (v6.7implementation D-732)
-│           └── mux_api.rs             Mp4MuxerHandle
+│           ├── mux_api.rs             Mp4MuxerHandle
+│           └── one_video_api.rs            (App, P513; docs/app D-1015) pick_one_video: the door of a recording that stays one video
 ├── server/
 │   ├── Cargo.toml
 │   ├── Dockerfile
@@ -943,6 +948,7 @@ offcut/
 │   ├── eslint.control.js              (V6.9, P440, P442; v6.9implementation §4) the lint edges of the control's files (`controlPolicies`): `ask-shorts.ts` to the three helpers of `request-shorts.ts`, to `reasonNotToAsk`, `meterOn`, `readMeter`, `wishRest` and `sentenceRange`; `direct-source.ts` to `ask-shorts.ts`. Handed on by eslint.layers.js, so eslint.config.js does not change
 │   ├── eslint.brand.js                (V6.10, P544 on; v6.10implementation §15.2) the lint edges of the brand's files (`brandPolicies`), spread into the layer policies by eslint.layers.js, each added by its prompt
 │   ├── eslint.background.js           (V6.11, P565 on; v6.11implementation §15.2) the lint edges of the background's files (`backgroundPolicies`), spread into the layer policies by eslint.layers.js, each added by its prompt
+│   ├── eslint.phone.js             (App, P458; docs/app §4) the lint edges of the phone's files (`phonePolicies`), handed on by `eslint.layers.js`; empty until a file needs one
 │   ├── vercel.json                    [ONLY] response headers and /api rewrite
 │   ├── LICENSES.md                    licences of shipped assets: Inter (OFL-1.1), Lucide icons (ISC) (v4implementation D-180)
 │   ├── public/
@@ -956,8 +962,10 @@ offcut/
 │   │   └── ort/                       ONNX Runtime .wasm files copied at build by vite.config.ts
 │   ├── src/
 │   │   ├── main.tsx
+│   │   ├── main.test.ts                (App, P458; docs/app D-1050) the start's order: today's at once on a computer, after the boot on a phone, after a boot that failed; no top-level `await` in `main.tsx` or the boot
 │   │   ├── App.tsx
 │   │   ├── routes.tsx
+│   │   ├── routes-plans.test.ts        (App, P525b) `/plans` is an address of a build with `phone` on alone
 │   │   ├── gen/
 │   │   │   ├── domain.ts              generated from offcut-types (never edited)
 │   │   │   └── api.ts                 generated from offcut-api-types (never edited)
@@ -972,6 +980,7 @@ offcut/
 │   │   │   ├── features.ts            [ONLY] FeatureFlags from a Vite define (§41.3): five flags, each with a default (V6.2 adds `ai_plan` and `motion`, off: v6.2implementation D-443); `featureFlags(on, off)` for vite.config.ts (v6.1implementation D-393)
 │   │   │   ├── helper-hosts.ts        (Link release, docs/link D-784 to D-786) the Offcut Helper's three addresses on the person's own computer, its start link, the oldest version the page works with; the CSP (DC-41) and check-hosts.mjs name the same three (helper-hosts.test.ts)
 │   │   │   ├── helper-hosts.test.ts
+│   │   │   ├── pricing-readers.test.ts     (App, P492; D-1029) the five files that read a price, each with its guard; a sixth fails
 │   │   │   ├── features.test.ts       (V6.1) the defaults, OFFCUT_FEATURES_ON and _OFF, an unknown name and a name in both lists
 │   │   │   ├── sound/library-v1.json  (V6.7, P332) library version 1: each track's file (path, bytes, sha256), timing, body loudness and origin; the pack of 8 sounds and each sound's place in it; the licence note (F-10) (v6.7implementation D-732, D-733)
 │   │   │   └── entitlement-public-key.ts
@@ -993,6 +1002,13 @@ offcut/
 │   │   │   ├── link.ts                (Link release, docs/link §10, §11) the link box's words, its cards', and one sentence for each of the 34 reasons a link can fail (a code without one does not compile)
 │   │   │   ├── link.test.ts
 │   │   │   ├── privacy-link.ts  (Link release, docs/link DC-43) the privacy page's section on YouTube links, shown only with link_source; held by messages.ts
+│   │   │   ├── phone-overlay.ts            (App, P459; docs/app §6.9, D-1036, D-1053) the words that are wrong on a phone, with their phone wording, and `layPhoneWords`, which the boot calls
+│   │   │   ├── phone-legal-pay.ts          (App, P531; D-1274) the Refund Policy's one sentence that names buying, and its words where prices are hidden
+│   │   │   ├── phone-overlay.test.ts       (App, P459) the words laid over a copy of the copy: a string, a function, every entry, the three spread copies, no entry that would not be reached
+│   │   │   ├── phone-banned.ts             (App, P493; docs/app §12.5) the words that never stand on a phone screen; read by the copy's test and the drawn scan, loaded by no page
+│   │   │   ├── phone-banned.test.ts        (App, P493) no such word in any string or function a phone can draw; the texts in lists land under their own heading and keep who receives what
+│   │   │   ├── phone-words.ts              (App, P469; docs/app §12) the words of the phone's own screens
+│   │   │   ├── delete-account.ts           (App, P529a; D-1272) the words of `/delete-account`
 │   │   │   ├── privacy-link.test.ts
 │   │   │   ├── broll.ts               (V6.8, P396) the B-roll's words: one sentence per refusal of a clip, and the note where a browser may clear what is kept
 │   │   │   ├── look.ts                (V6.6b, P308) the six caption styles' names and one line each (Punch, Solo, Comic, Editorial, Neon, Type; v6.6b D-678, CP 2), held by messages.ts as `messages.look`
@@ -1019,10 +1035,19 @@ offcut/
 │   │   ├── platform/
 │   │   │   ├── capability.ts
 │   │   │   ├── capability.test.ts
+│   │   │   ├── capability-phone.test.ts    (App, P458; D-988) the gate's one changed line: a phone passes the first check and no other
+│   │   │   ├── phone.ts                    (App, P458; docs/app Â§6.2, D-1027, D-1051) what an Android phone is, whether the page is inside the app, `phoneAllowed` (the gate's one line) and `pricesHidden`; set once by `start-phone.ts`
+│   │   │   ├── phone-encode.ts             the gate's answer about the encoder on a phone: 720 x 1280 where upright Full HD is refused (App, D-1084)
+│   │   │   ├── phone-encode.test.ts        who is asked, who is let in, who exports at 720p; the export start's one line
+│   │   │   ├── phone-share.ts              (App, P477; docs/app Â§6.6, D-999) Android's share sheet for one file: at most 50 MiB, only from a tap
+│   │   │   ├── phone-share.test.ts         (App, P477) exactly 50 MiB and one byte more; shared, closed, refused; begun inside the tap
+│   │   │   ├── phone.test.ts               (App, P458) `phone.ts`: the hints, each sign of the app, what is withdrawn and what is not
 │   │   │   ├── simd-probe.ts
 │   │   │   ├── wake-lock.ts           (V6.1) the screen wake lock and the title while a long source works (D-418)
+│   │   │   ├── wake-lock-phone.test.ts     (App, P531; D-1274) a lock that arrives after it was let go: released on a phone, as it was on a computer
 │   │   │   ├── save-folder.ts         (V6.4) chooseFolder (showDirectoryPicker, feature-detected: Chrome and Edge, PS §9.3), saveInto; a cancel or refusal is no folder (v6.4implementation D-590, P265)
 │   │   │   ├── save-folder.test.ts    (V6.4) no picker, chosen, cancelled or refused, a write closed, a failed write aborted
+│   │   │   ├── save-folder.phone.test.ts   (App, P507) no folder on a phone, the folder as before on a computer
 │   │   │   └── broadcast.ts           BroadcastChannel "offcut-auth"
 │   │   ├── sound/
 │   │   │   ├── library.ts             (V6.7, P332) the library manifest's types and reads: SOUND_LIBRARY, libraryTrackIds, libraryTrack, librarySound (v6.7implementation D-732)
@@ -1062,6 +1087,9 @@ offcut/
 │   │   │   ├── background-store.ts     (V6.11, P577; §6.6) the background that is being made in this tab
 │   │   │   ├── brand-store.test.ts
 │   │   │   ├── meter-store.ts         (V6.9, P442; v6.9implementation §12, D-930, D-935) the month's meter as the page last read it: whether the server meters (`on`), the numbers of `GET /ai/usage` (`usage`, `null` without them), and whether the last failed request left the count where it was (`unused`; `null` when not known); `leftOf` (never below zero) and `meterHolds` (none left, or the money stop)
+│   │   │   ├── phone-store.ts              (App, P458; docs/app Â§6.2) `phoneState()`: a phone, inside the app; set once before the first render, off on a computer
+│   │   │   ├── phone-intake-store.ts   (App, P471; D-1089) a chosen video on its way in, as Home shows it, and its first picture
+│   │   │   ├── phone-ready-store.ts        (App, P477; D-999) the one finished short that waits for Share or Save
 │   │   │   ├── meter-store.test.ts    (V6.9, P442) what is left is never below zero; the limit and the money stop hold; no numbers hold nothing back
 │   │   │   ├── more-store.ts          (V6.9, P437, P444, P445) AskNote: what one request for shorts gave back, as numbers and one reason; MorePhase, MoreFailure and the small store of a later batch (where it stands, whether it waits for the short in hand, the file the person gave again for a later batch: kept in memory only), nothing of the source's machine (v6.9implementation §6.4, D-927, D-939)
 │   │   │   ├── entitlement-store.ts
@@ -1085,9 +1113,31 @@ offcut/
 │   │   │       └── auth-machine.test.ts
 │   │   ├── usecases/
 │   │   │   ├── start-app.ts
+│   │   │   ├── start-phone.ts              (App, P458; docs/app Â§6.2, D-1027, D-1052) `decidePhone` before the first render, `denyPhone`, the marks of the visit, the phone's root
+│   │   │   ├── start-phone.test.ts         (App, P458) every mix of hint, platform, display mode and mark
+│   │   │   ├── phone-no-paying.test.ts     (App, P492; D-996) on a phone the two paying functions ask, count and open nothing
+│   │   │   ├── phone-video.ts              App (D-1039, D-1087): `hdrOk`; whether this phone's video hardware can play the file, asked before anything is paid for; `soundFirst` makes the sound engine first on a 32-bit phone (D-1085)
+│   │   │   ├── phone-video.test.ts         (App, P476)
+│   │   │   ├── phone-intake.ts         (App, P471; §6.5, D-992, D-1075, D-1089) the way in on a phone: held until signed in, a short one handed on, a hidden list brought back, the lost recording
+│   │   │   ├── phone-intake.test.ts    (App, P471) every refusal and every busy state, a list and then a short clip, nothing taken twice
+│   │   │   ├── phone-picture.ts        (App, P471) a chosen video's first picture, small
+│   │   │   ├── phone-marks.ts          (App, P472) what a phone's window remembers across a page that is loaded again
+│   │   │   ├── phone-waiting.ts        (App, P472; D-1089) the copy of a chosen video that lives through the sign-in: its size, its room, its day, one page at a time
+│   │   │   ├── phone-waiting.test.ts   (App, P472) two pages, a page closed in between, every way the copy goes
+│   │   │   ├── phone-deliver.ts            (App, P477; D-1030) a finished export is kept on a phone in place of the download, while a screen shows it; saved from a tap; let go of with its file
+│   │   │   ├── phone-deliver.test.ts       (App, P477) a computer, a phone, no screen; every way it is let go of
+│   │   │   ├── phone-batch.ts              (App, P507; D-1254, D-1255) the kept short that waits: copied, saved, shared or left out; and how the rest is stopped
+│   │   │   ├── filler-default.ts           (App, P510c; D-1257) a new clip starts with "Remove filler words" on, or as last left
+│   │   │   ├── filler-default.test.ts      (App, P510c; D-1257) on at the start, off remembered, a short the same, nothing without `cuts`
+│   │   │   ├── phone-signin-return.ts  (App, P472; D-995) the session asked for as the page comes forward; from the link's page to Home
+│   │   │   ├── phone-front.ts              (App, P525b; D-1238) the account read again when a phone's page comes back to the front: what was paid for elsewhere is there
+│   │   │   ├── phone-front.test.ts         (App, P525b) read once however many watch; not after a short look away, not without a session
+│   │   │   ├── plans-page.ts               (App, P525b; D-1236, D-1243) whether `/plans` may stand here, the paying it opens, and whether the clock is India's
+│   │   │   ├── phone-signin-return.test.ts  (App, P472)
 │   │   │   ├── import-clip.ts
 │   │   │   ├── import-clip.test.ts    (V6.4) the sweep, Start over and a cancelled import, each with the current source's shorts and without (today's calls, spied) (v6.4implementation D-581)
 │   │   │   ├── run-pipeline.ts
+│   │   │   ├── run-pipeline.phone.test.ts  (App, P472; D-1031) captions from the cloud or not at all; the model's loader is never called
 │   │   │   ├── run-pipeline.test.ts
 │   │   │   ├── pipeline-steps.ts      (V6.3) steps 11 to 14 as `processPrepared`, moved from run-pipeline.ts (v6.3implementation D-550); V6.7 P359: withShortHook before setPlan; V6.7 P358/P362b: openAtSpeech, and P359's short hook (`withShortHook`), for a short whose edit has the look (`effectiveLook`)
 │   │   │   ├── opened-as.ts           (V6.11, P578; §6.5) the doors' only way to a new background: what fails or does not load opens the clip as today; the second try without a damaged file
@@ -1132,6 +1182,7 @@ offcut/
 │   │   │   ├── import-source.ts       (V6.1) route in place, gate, Start, the hand-over of a short file (D-421)
 │   │   │   ├── import-source.test.ts
 │   │   │   ├── import-source.link.test.ts  (Link release, P379) the route of a pasted link's file, and that a dropped file keeps its own
+│   │   │   ├── import-phone.test.ts        (App, P476) both ways in, on a phone and on a computer
 │   │   │   ├── import-link.ts         (Link release, docs/link D-792 to D-800) a pasted link: the look-up, the gate's checks, the helper's job, the stored file, then today's dropSource and startSource
 │   │   │   ├── import-link.test.ts
 │   │   │   ├── import-asset.ts        (V6.8, P396; v6.8implementation D-857 to D-859) a clip or a picture into the box: what kind it is, the limits, the room, one at a time, the lock held until the row is written
@@ -1164,6 +1215,10 @@ offcut/
 │   │   │   ├── edit-broll.test.ts
 │   │   │   ├── plan-broll.ts          (V6.8, P405; v6.8implementation §6.6, D-868, D-871 to D-873, D-880) the B-roll ask on the AI plan's request: the person's own labelled clips under aliases, stock with `stock_broll`; the answer's rows to the AI's B-rolls and suggestions; withAiBroll keeps the person's rows; reached by a dynamic import behind `layers`
 │   │   │   ├── broll-ask.ts           (V6.8, P408; experiments.md TE-62) `ASK_BROLL`: whether the page asks the AI for B-roll; off in this release, as TE-62 failed twice
+│   │   │   ├── broll-at-time.test.ts       (App, P497) which word is meant: in a word, a gap, before the first, in a cut, in a hold, on the end card
+│   │   │   ├── retime-broll.ts             (App, P499; D-1023, D-1247) a B-roll's words, one at a time: the steps, the room of a new one, a placed one written, checked and written back
+│   │   │   ├── retime-broll.test.ts        (App, P499) the steps, the length, the newest answer; each refusal leaves the edit, undo and redo as they were
+│   │   │   ├── broll-at-time.ts            (App, P497; D-1022, D-1245) `brollAtWatch`: stops the video, finds the word being said, then today's `brollHere`
 │   │   │   ├── plan-broll.test.ts     (P405) planForLook against a fake server: all accepted, `broll` refused, `broll` and music refused, the catalog too; today's body without a labelled clip
 │   │   │   ├── plan-broll-steps.test.ts  (P405) the pipeline after choosePlan: a new short, one in the background, one prepared again, the rules' plan, a stored plan
 │   │   │   ├── regenerate-broll.test.ts  (P406) "Regenerate plan" and the late plan with the AI's B-rolls: swaps and keeps, saved before the scene, a failed save, a failed scene after the save, an edit made meanwhile, undo, at once and by the button
@@ -1230,6 +1285,7 @@ offcut/
 │   │   │   ├── redraw-poster.ts       (V6.5, P286; D-644, F-6) a poster drawn before its short's path came (`posterStale`) drawn again: the short loaded silently, the poster drawn at the path's time, let go of, the mark taken off, the card told; a failure of any step leaves the poster as it was
 │   │   │   ├── redraw-poster.test.ts  (V6.5, P286) the calls in order and the clip store empty after; nothing while a clip is at work or without a record; a failed load, a stop and a failed draw keep the mark; which rows are stale
 │   │   │   ├── cancel-job-vision.test.ts  (V6.5) a cancel of the pipeline's scope asks the vision worker too, only in a build with `vision`
+│   │   │   ├── cancel-job-phone.test.ts    (App, B5a; D-1095) an export that gets ready is stopped on a phone, by its signal alone; on a computer nothing happens
 │   │   │   ├── short-poster.ts        (V6.4) a short's poster: the first spoken word + 0.5 s on the program's clock, 360 px, JPEG 0.8, `sources/<id>/thumbs/<shortId>.jpg` (D-586); (V6.5, P286; D-644) with `vision` on and a stored path with keys: the first time the path found a face from that time to `POSTER_FACE_WITHIN_MS` (3 s) after it
 │   │   │   ├── short-poster.test.ts   (V6.4) the time, the width, the path, drawn then written; nothing when not ready or cancelled; (V6.5, P286) the time with a path's found times
 │   │   │   ├── short-poster-framed.test.ts  (V6.5, P286) the poster drawn where the stored path found a face; the time of V6.4 with no face in time, no key, no path, an unreadable file, or `vision` off; the first-run note's state with a slow fetch: on from the worker's word to the call's end (D-647)
@@ -1237,6 +1293,7 @@ offcut/
 │   │   │   ├── open-short.test.ts     (V6.4) the calls in order, `lvl48` given back by `takeLevel`, no plan request, no chain, nothing written, no clip event; Back to all shorts
 │   │   │   ├── continue-source.ts     (V6.1; V6.5 P287: a finished list restored after a reload starts `upgradeShorts`) Continue after a pause, a failure or a reload; the same file dropped again (D-419)
 │   │   │   ├── run-source-pipeline.test.ts
+│   │   │   ├── run-source-pipeline.phone.test.ts  (App, P503; D-1038) the phone kept awake through the later stages, and let go of
 │   │   │   ├── transcribe-source.ts   (V6.1) a source's cloud windows to its master transcript; the second use-case that sends audio (v6.1implementation §8.1)
 │   │   │   ├── transcribe-source.test.ts
 │   │   │   ├── transcribe-source.quota.test.ts  (V6.9, P429) `audio_quota` handed on, no window tried again
@@ -1326,6 +1383,13 @@ offcut/
 │   │   │   ├── start-checkout.ts
 │   │   │   ├── confirm-checkout.ts
 │   │   │   ├── open-billing-portal.ts
+│   │   │   ├── one-video.ts                (App, P513, P515 to P517; docs/app D-1016, D-1041) one video: the limits, the choice and what it is bound to, the one row in place of the Director's list
+│   │   │   ├── one-video.test.ts           (App, P513 to P517) the limits, the choice, the row with every ending, the copy made again
+│   │   │   ├── one-video-plan.ts           (App, P520; docs/app D-1264) what the phone keeps of one video's plan: sections without one, answers of a try that was stopped
+│   │   │   ├── plan-sections.ts            (App, P519; docs/app D-1018, D-1263) a long transcript cut into sections, and their plans made one
+│   │   │   ├── plan-sections.test.ts       (App, P519) every length, the server's rules, every kind of item, the engine's limits
+│   │   │   ├── plan-in-sections.test.ts    (App, P520) what is asked, what a failure costs, a stop between two sections
+│   │   │   ├── plan-in-sections-asked.test.ts  (App, P520) a clip's one request, byte for byte; a longer video's, one a section
 │   │   │   ├── answer-post-export.ts
 │   │   │   ├── submit-notify-me.ts
 │   │   │   ├── clear-local-data.ts
@@ -1348,6 +1412,7 @@ offcut/
 │   │   │   ├── db.ts                  open + migrations
 │   │   │   ├── schema.ts              [ONLY] IndexedDB store names, keys, version
 │   │   │   ├── opfs.ts                [ONLY] OPFS path layout; (V6.7 P361) `clipText`
+│   │   │   ├── waiting-video.ts        (App, P472; D-1089) where the waiting copy lies, written in pieces
 │   │   │   ├── link-opfs.ts           (Link release, docs/link D-798) [ONLY] the `link/` folder: the one video that came from a link, its captions, its meta (six fields, nothing of the link)
 │   │   │   ├── link-opfs.test.ts
 │   │   │   ├── quota.ts
@@ -1391,7 +1456,9 @@ offcut/
 │   │   │   │                          (V6.6b, QT29) convertibleVideo, convertPlan, newConvertedVideo, convertRange
 │   │   │   ├── look-catalog.ts        (V6.6b, P295) `atCatalog`: the render module's inputs name catalog 4 in a build with `finished_look`, and are the objects of before without it (v6.6bimplementation D-664, D-691)
 │   │   │   ├── look-catalog.test.ts   (V6.6b) without the flag the same object with no new member; with it a copy naming catalog 4
-│   │   │   └── load-render.ts         [ONLY] instantiate offcut_render.wasm
+│   │   │   ├── load-render.ts         [ONLY] instantiate offcut_render.wasm
+│   │   │   ├── phone-engine.ts             App (D-1085): on a 32-bit Android phone an engine file is given a maximum of memory; the name of the face detector's smaller runtime, whose translation Chrome does not keep there
+│   │   │   └── phone-engine.test.ts        App (D-1085): its tests
 │   │   ├── workers/
 │   │   │   ├── bake/longpipe/         (V6.11, P568; D-1180) the cutter's code, taken in at a pinned commit (MIT): 74 files, only what its two sizes use on WebGPU; `ORIGIN.md` says from where and which changes are ours (`OFFCUT:`); not linted, not tidied
 │   │   │   ├── bake/bake-protocol.ts      (V6.11, P569; §6.1) the bake worker's messages, `CutFiles`, `Grid`, `TitleRecord`; `runBake`: one job in a worker made for it, ended after it, rejects never; `openLook`: a look that stays open for another wall or place
@@ -1432,6 +1499,7 @@ offcut/
 │   │   │   ├── protocol.ts            [ONLY] message types for all the workers (four; with `vision` on, five: DC-25)
 │   │   │   ├── protocol-sound.ts      (V6.7, P332) the sound's worker entries, merged into protocol.ts' interfaces (new entries only; protocol.ts is at its size limit, D-724): musicLibraryIds
 │   │   │   ├── protocol-control.ts    (V6.9, P433, P436, P440) the types of the control's worker entries (Asked, AskedRequest, AskedCheck, LeftOut and the two inputs; PickInput, PickCheck, PickRefused); protocol.ts holds one method line a door and re-exports them (v6.9implementation §6.3); `sentenceRange`: two places in the master's sentences as the range a wish's part is, the one cast to `SentenceIdx` for a wish
+│   │   │   ├── protocol-one-video.ts       (App, P513; docs/app D-1015) what the render worker's pickOneVideo takes
 │   │   │   ├── rpc.ts                 request/response/progress/cancel plumbing (the page side)
 │   │   │   ├── rpc-worker.ts          serveWorker, the worker side of rpc.ts (v4implementation D-150, D-151)
 │   │   │   ├── link.worker.ts         (Link release, docs/link D-797) the download worker: [ONLY] fetch of the helper's file, written in place through a sync access handle
@@ -1443,13 +1511,17 @@ offcut/
 │   │   │   ├── asset-protocol.test.ts
 │   │   │   ├── asset.worker.ts        (V6.8, P396) takes one item in: copies it, reads its size, rotation, length and colours, decodes the first frame, draws the thumbnail; a picture is drawn again upright on white
 │   │   │   ├── asset.worker.test.ts
+│   │   │   ├── asset.worker.phone.test.ts  (App, P476) an HDR video as B-roll: the same
 │   │   │   ├── asset-index.ts         (V6.8, QT1) a film saved in pieces (a fragmented MP4) gets the one index `offcut-mp4` reads, after the end of the stored copy; its picture is not touched (D-885)
 │   │   │   ├── asset-index.test.ts
 │   │   │   ├── rpc.test.ts
 │   │   │   ├── pool.ts                worker lifecycle; typed clients; (V6.5, DC-25) the vision row, only with `vision` on, ended after 60 s idle
+│   │   │   ├── plan-units.ts               (App, P519) a number as a word's place, a time, a length; for the sections of one video
 │   │   │   ├── pool-vision.test.ts    (V6.5) without `vision` no vision worker is made, nothing is fetched and every call is refused; with it, made on the first call and ended after 60 s idle
+│   │   │   ├── pool-phone.test.ts        (App, P476) how long a call waits for a busy worker: longer on a phone, as before on a computer
 │   │   │   ├── vision.worker.ts       (V6.5, DC-25) the vision worker: warm (the model checked, the session made) and, in development builds, detect
 │   │   │   ├── vision/vision-runtime.ts  (V6.5, DC-27) the one other file that imports onnxruntime-web: one detector session on the processor, one thread, the copied /ort/ files
+│   │   │   ├── vision/phone-runtime.test.ts  App (D-1085): which runtime the face detector loads
 │   │   │   ├── vision/face-model.ts   (V6.5) the model's bytes, a same-origin GET, used only when their length and SHA-256 are the manifest's (INV-20)
 │   │   │   ├── vision/face-model.test.ts  (V6.5) one changed byte is refused; the manifest names the file in the build
 │   │   │   ├── vision/face-detect.ts  (V6.5) the detector's arithmetic: its picture's size, the tensor, the faces read from its outputs
@@ -1464,6 +1536,7 @@ offcut/
 │   │   │   ├── media.worker.ts
 │   │   │   ├── media.worker.test.ts   (V6.3) remuxRange and sourceInfo through serveWorker on the real core module, a file read in place
 │   │   │   ├── media.worker.link.test.ts  (Link release, P379) routeLinkFile through serveWorker on the real core module
+│   │   │   ├── media.worker.phone.test.ts  (App, P476) a short HEVC clip: taken on a phone, refused on a computer
 │   │   │   ├── worker-test-files.ts   (V6.3) the worker tests' file reader (the real .wasm, generated fixtures); tests only
 │   │   │   ├── media/import.ts
 │   │   │   ├── media/audio-decode.ts
@@ -1472,6 +1545,8 @@ offcut/
 │   │   │   ├── media/audio-region.ts  (V6.1) decodeAudioRegion, writeWholePcm16, the level histogram (§7.2, D-402 to D-404)
 │   │   │   ├── media/audio-region.test.ts  (V6.1) placement, resume equals a run from 0, rate change, level, cancel
 │   │   │   ├── media/route-link.ts    (Link release, docs/link D-810) routeLinkFile: routeFile's own steps with the core's link route
+│   │   │   ├── media/phone-hevc.ts         App (D-1058, AP-23): HEVC and HDR recordings are taken on a phone; the one constant
+│   │   │   ├── media/phone-hevc.test.ts    (App, P476)
 │   │   │   ├── media/source-silence.ts  (V6.4) silenceOfPcm16: the whole source's 10 ms profile from pcm16.f32, read 10 s at a time (D-571, P254)
 │   │   │   ├── media/source-silence.test.ts  (V6.4) reads in 10 s pieces join up into the whole file's profile; a short read fails
 │   │   │   ├── media/convert.ts       (V6.6b, QT29) convertSpan: a span of an AV1 or VP9 source decoded (VideoDecoder) and encoded as H.264 (VideoEncoder, hardware then software, High then Main then Baseline, at the coded size, a key frame every 2 s), then written by convert_range; canDecode; ConvertError (decode_unsupported, encode_unsupported, cancelled, codec)
@@ -1499,6 +1574,13 @@ offcut/
 │   │   │   ├── render/late-us.ts            lateOf: the part of a millisecond a frame asks the source with (v6.9implementation D-908)
 │   │   │   ├── render/late-us.test.ts       the helper, and a 30 fps file through the source over the offsets 0 to 99 ms (v6.9implementation D-908)
 │   │   │   ├── render/frame-decoder.ts      the VideoDecoder's management, out of video-source.ts (v4implementation D-150)
+│   │   │   ├── render/phone-hdr.ts         App (D-1086): an HDR frame on an Android phone made normal colour as the engine takes it in; how this device's hardware reads HDR, by one known picture
+│   │   │   ├── render/phone-hdr.test.ts    (App, P476) the arithmetic on known colours, the table, how a device is told apart; which copies are drawn in normal colour, and which stay the browser's own
+│   │   │   ├── render/phone-copy.ts        App (D-1099): on a phone, the clip as a small VP8 video in memory, written while the worker is free; what a play reads
+│   │   │   ├── render/phone-broll-copy.ts  App (D-1251): on a phone, the seconds each B-roll shows, copied by `phone-copy.ts` while nothing plays; what a play over a B-roll reads
+│   │   │   ├── render/phone-copy.test.ts   (App, B5) its size, when it is written, where a play goes over to the clip itself, every frame closed; none for HDR
+│   │   │   ├── render/phone-broll-copy.test.ts  (App, P501b) only the stretch, once, never beside a play or a call; let go in the middle; none on a computer
+│   │   │   ├── render/frame-decoder-hdr.test.ts  (App, P476) the first HDR frame of a phone: decoding stops, starts again, shows that frame, leaves none open
 │   │   │   ├── render/source-position.ts  (V6.3) recording time → source time, through the Assembly (INV-27)
 │   │   │   ├── render/source-position.test.ts  (V6.3) the session's position asked; cuts and stitches as recording joins
 │   │   │   ├── render/baked.ts              (V6.11, P577; §6.5) the facts and the files of a short with a new background, in the form of today's short; a dropped clip as one part
@@ -1539,6 +1621,11 @@ offcut/
 │   │       │   ├── UnsupportedPage.tsx
 │   │       │   ├── AuthCallbackPage.tsx
 │   │       │   ├── AccountPage.tsx
+│   │       │   ├── PlansPage.tsx               (App, P525b; D-1235, Â§6.8c) `/plans`: a person who has only a phone pays and cancels, in the phone's own browser; elsewhere it is the account's address
+│   │       │   ├── DeleteAccountPage.tsx       (App, P529a; D-1272) `/delete-account`: asking for an account to be deleted without the app; no sign-in, no request
+│   │       │   ├── plans-page.test.ts          (App, P525b) each row of docs/app Â§6.8c's table; no price for one frame inside the app
+│   │       │   ├── delete-account-page.test.ts  (App, P529a) what the store asks of that address; no price on it
+│   │       │   ├── legal-page-charged.test.ts  (App, P531) that sentence on a computer, where prices are hidden, and laid twice
 │   │       │   ├── SettingsPage.tsx
 │   │       │   ├── ShortsPage.tsx     (V6.4) the list of shorts (§45.8)
 │   │       │   ├── landing-page-arrival.test.ts  (V6.11.1, P607) the queue's own work on a listed short does not move a visitor from the landing page
@@ -1578,6 +1665,112 @@ offcut/
 │   │       │   └── landing/           the landing clips' WebP posters, one per slot, emitted hashed (designimplementation §9.4)
 │   │       ├── icons.tsx              inline SVG icons (D-181)
 │   │       ├── dev-hooks.ts           `__offcutDev`: the page's development hooks, never in a production build (v4implementation D-155, v4changelog Entry 21)
+│   │       ├── phone/                      (App; docs/app §4) the phone's own screens, fetched on a phone only
+│   │       │   ├── PhoneBoundary.tsx     (App, P459; D-1028, D-1052) a phone's screen that fails: the mark, then one reload
+│   │       │   ├── late.ts                     (App, P531; D-1274) a late-loaded part asked for three times before its failure is told; the editor fetches its late parts when it opens
+│   │       │   ├── BottomSheet.tsx       (App, P469; §6.4, D-1088) the editor's sheet: three heights, dragged by a finger, settled by a spring; the video above gets smaller with it
+│   │       │   ├── ModalSheet.tsx        (App, P469) a sheet over a screen, for whatever asks or lists
+│   │       │   ├── PhoneAsk.tsx          (App, P469; D-1034) the four questions only a phone asks
+│   │       │   ├── PhoneAccount.tsx            (App, P491; docs/app §8.7, D-1230) the account: the plan as a word, the month's numbers, the person's data; no price
+│   │       │   ├── PhoneChrome.tsx             (App, P491; D-1052, D-1231) the bar over the plain pages, and where back leads
+│   │       │   ├── PhoneChoice.tsx             (App, P515; docs/app §8.5a) "One video" or "Shorts", at the gate's place
+│   │       │   ├── account.module.css          (App, P491) the bar and the account
+│   │       │   ├── phone.module.css      (App, P469) the phone's own screens
+│   │       │   ├── press.ts              (App, P470; D-1088) how a press is answered: a tint from the finger, on the reused controls too
+│   │       │   ├── press.test.ts         (App, P470)
+│   │       │   ├── tooltip-touch.test.ts  (App, P470; D-1032) why a control is switched off, by a tap
+│   │       │   ├── sheet-drag.ts         (App, P469) what moves a sheet: a finger, a spring, and which stop it goes to
+│   │       │   ├── sheet-drag.test.ts    (App, P469)
+│   │       │   ├── sheets.test.ts        (App, P469) focus, what lies under a sheet, the questions, the handle
+│   │       │   ├── stay-open.test.ts           (App, P496) the picker stays when the chooser is left without a file, closes on back, and is as today without a phone's screens
+│   │       │   ├── stay-open.ts                (App, P496; D-1244) a file field's own `cancel` closes no dialog on a phone
+│   │       │   ├── spring.ts             (App, P469; D-1088) a spring worked out as a curve, and a finger's speed
+│   │       │   ├── spring.test.ts        (App, P469)
+│   │       │   ├── use-back.ts           (App, P469; D-991, D-1034) one history entry for whatever is open
+│   │       │   ├── use-back.test.ts      (App, P469) back, a tap, two at once, two quickly, strict mode, the router
+│   │       │   ├── use-insets.ts         (App, P469) the cut-out, the gesture bar and the keyboard, in px
+│   │       │   ├── use-leave.ts            (App, P475; D-991, D-1034) back from a clip: Home, the question, the list, or not while an export runs
+│   │       │   ├── use-stylings.ts             (App, P524; D-1020, D-1266) how many stylings one video uses, or nothing without the person's own numbers
+│   │       │   ├── use-rest.ts             (App, B3; D-1090) the video rests while the sheet moves, and plays on where it stopped
+│   │       │   ├── use-rest.test.ts        (App, B3; D-1090) rests once, plays on once, never starts what was not playing
+│   │       │   ├── use-leave.test.ts       (App, P475) with the browser's history and the real router, also twice quickly
+│   │       │   ├── PhoneEditorPage.tsx     (App, P471; §6.3) `/app` on a phone: Home, and the clip's screen over it
+│   │       │   ├── PhoneHome.tsx           (App, P471; §8.1) Record, Choose, the large card, the month's counter
+│   │       │   ├── PhoneLongPage.tsx           (App, P503; §8.6) a long video from its gate to its list: the website's screens in the phone's frame
+│   │       │   ├── PhoneOneVideo.tsx           (App, P517, P518; docs/app D-1041, D-1074) one video at work, opened by itself, or its card when it failed
+│   │       │   ├── long-video.module.css       (App, P503) that page's frame
+│   │       │   ├── PhoneExportShorts.tsx       (App, P507; D-1056) the kept shorts, one after the other: Save, Share or skip
+│   │       │   ├── phone-export-shorts.test.ts  (App, P507) a tap each, a share, a skip, a stop, Free's question and limit, one tried again
+│   │       │   ├── use-poster-file.ts          (App, P471, P507) a short's own picture, by its file
+│   │       │   ├── phone-long.test.ts          (App, P503) each screen by its state, the way Home, the phone kept awake
+│   │       │   ├── phone-no-background.test.ts  (App, P518c) V6.11's two sections: neither on a phone, both on a computer
+│   │       │   ├── phone-one-video.test.ts     (App, P518) the choice, no list, opened once, the failed card
+│   │       │   ├── phone-one-export.test.ts    (App, P523) one video's export: the time before it starts, its words, too large to share, started again
+│   │       │   ├── phone-one-count.test.ts     (App, P524) the stylings one video uses, before the start and at a new plan; the missing part
+│   │       │   ├── IntakeSheets.tsx        (App, P471) why a video was not taken
+│   │       │   ├── PhoneSignIn.tsx         (App, P472; §8.2) signing in, over Home with the video's picture
+│   │       │   ├── PhoneWork.tsx           (App, P473; §8.3) a clip on its way: its picture, the true steps, Cancel; cancelled, refused, failed
+│   │       │   ├── PhoneWordSheet.tsx          (App, P483; D-1055) a word fixed by touch, above the keyboard, through the editor's own field; the nearest word to a tap
+│   │       │   ├── PhoneSays.tsx           (App, P473; §9.8) the live region, the toasts and the sign-in they open, for the phone's screens
+│   │       │   ├── PhoneShorts.tsx             (App, P505; D-1077) the list of shorts, whose "Start over" is asked about first
+│   │       │   ├── PhoneEditor.tsx         (App, P474; §8.4) the editor: the video above, two rows, the sheet with the five tabs and today's panels
+│   │       │   ├── PhoneTabs.tsx           (App, P474) the tabs on the sheet's edge
+│   │       │   ├── PhoneStyle.tsx              (App, P485, P486) the Style tab: the chosen card in sight, the surface of the track list
+│   │       │   ├── PhoneBrand.tsx              (App, P488b; D-1096) the row "Your brand" and the top of its surface
+│   │       │   ├── PhoneBrollButton.tsx        (App, P497; D-1021) "B-roll" under the video: the picker for the words being said, or a message that says why not
+│   │       │   ├── PhoneBrollRow.tsx           (App, P500; D-1024, D-1248) under a B-roll's row on a phone: its times, and the sheet with its words, fit, clip and Remove
+│   │       │   ├── PhoneBrollSources.tsx       (App, P498; D-1021, D-1246) the picker's first step on a phone: Stock or My clips, large; then the website's box and search
+│   │       │   ├── PhoneBrollStart.tsx         (App, P499; D-1247) the picker's second step on a phone: the clip, its words, its start and fit, Add or Done
+│   │       │   ├── PhoneBrollTiming.tsx        (App, P499; D-1023) "From" and "To", one word at a time, the length, or why not
+│   │       │   ├── PhoneVisuals.tsx            (App, P487; D-1034, D-1077) the Visuals tab: the question before a new plan
+│   │       │   ├── PhoneAppBar.tsx         (App, P474; P475) back, whether the work is saved, Export
+│   │       │   ├── PhoneExportButton.tsx   (App, P474; plan §21) Export with its blockers, its counter and its gates, as sheets
+│   │       │   ├── PhoneLimitNote.tsx          (App, P490) a used-up month: what is used, when it comes back; no price
+│   │       │   ├── PhoneTransport.tsx          (App, P480; §8.4, D-1080) the two rows under the video: the times and the scrub bar; play, one frame back and forward, undo, redo, the B-roll button's place
+│   │       │   ├── PhoneScrub.tsx              (App, P480) the scrub bar: taken anywhere, the newest place wins
+│   │       │   ├── PhoneVideo.tsx              (App, P480) the preview, a tap that plays and pauses, the first picture until the video has drawn
+│   │       │   ├── PhonePreviewTouch.tsx       (App, P484; D-997) the fingers on the video: captions up and down, a wide video sideways, a word, play and pause
+│   │       │   ├── use-play.ts                 (App, P480) Play and Pause answered at once; a tap that comes too early is remembered
+│   │       │   ├── PhoneExport.tsx             (App, P478; §8.5, D-999) an export's whole screen: working, ready with Share and Save, failed; back in each; keeps the phone awake
+│   │       │   ├── PhoneUndo.tsx           (App, P475; D-1088) undo and redo, in the row under the video
+│   │       │   ├── phone-editor.test.ts    (App, P474) one canvas through every tab, the notices, Export's gates
+│   │       │   ├── phone-work.test.ts      (App, P473) every state and its ways on
+│   │       │   ├── phone-word.test.ts          (App, P483) each button's edit and toast equal to the desktop's key; leaving changes nothing
+│   │       │   ├── phone-panels.test.ts        (App, P485 to P487) what the phone adds around the reused panels
+│   │       │   ├── phone-refusals.test.ts      (App, P490) a phone that cannot run Offcut; the used-up month
+│   │       │   ├── phone-says.test.ts          (App, P489) messages: said once, over sheets and buttons, sign-in
+│   │       │   ├── see-plans.test.ts           (App, P525c) under each used-up limit: the sentence in the app, the link in Chrome, a computer as today
+│   │       │   ├── phone-shorts.test.ts        (App, P505) No keeps the list, Yes runs the website's code once
+│   │       │   ├── phone-brand.test.ts         (App, P488b) the row, its ways out, the bar's line on Free
+│   │       │   ├── phone-account.test.ts       (App, P491) every state of the account, one read, and the visit without phone screens
+│   │       │   ├── phone-broll-button.test.ts  (App, P497) every tap on "B-roll" has an answer; two quick taps are one; off during an export, with the reason
+│   │       │   ├── phone-broll-row.test.ts     (App, P500) the rows and their sheet, the empty tab's button, and a computer without them
+│   │       │   ├── phone-broll.test.ts         (App, P498) one picker from each of the four ways in, on any tab; the two choices; a computer's two mounts as before
+│   │       │   ├── phone-broll-timing.test.ts  (App, P499) the second step: a refusal beside the steps, Add only where there is room, Done only when it stands there
+│   │       │   ├── phone-broll.module.css      (App, P498) the phone's own parts of B-roll: the two choices, the timing
+│   │       │   ├── phone-chrome.test.ts        (App, P491) the page's name; back by the bar and by Android, also from a page opened directly
+│   │       │   ├── phone-batch-prices.test.ts  (App, P492) a finished batch with shorts left out for the month's limit: no offer on a phone
+│   │       │   ├── phone-preview-touch.test.ts  (App, P484) hit rules, snaps, one change a drag, what drops it
+│   │       │   ├── phone-export.test.ts        (App, P478) every state, the wake lock, back, Share and Save from the tap
+│   │       │   ├── phone-doors.test.ts         (App, P479) the five starts of an export, each ends on the ready screen; the used-up limit
+│   │       │   ├── phone-transport.test.ts     (App, P480) the controls, with a video that takes its time
+│   │       │   ├── phone-signin.test.ts    (App, P472) typed letter by letter, not sent, sent, closed
+│   │       │   ├── SampleVideo.tsx         (App, P471; AP-25) the finished short a new person sees
+│   │       │   ├── ScreenLayer.tsx         (App, P471; D-1088) one screen, and how it slides in and out
+│   │       │   ├── SeePlans.tsx                (App, P525c; D-1239) the way to `/plans`: a link in a phone's Chrome, one sentence inside the app
+│   │       │   ├── home-card.ts            (App, P471) what the large card shows: what is really there
+│   │       │   ├── home.module.css         (App, P471) Home, and the screens' slide
+│   │       │   ├── editor.module.css       (App, P474) the phone's editor: its bar, the video's box, the tabs
+│   │       │   ├── work.module.css         (App, P473)
+│   │       │   ├── export.module.css           (App, P478)
+│   │       │   ├── transport.module.css        (App, P480)
+│   │       │   ├── phone-home.test.ts      (App, P471)
+│   │       │   ├── phone-icons.tsx         (App, P471; D-1088) Material Symbols Rounded, as inline SVG
+│   │       │   ├── PhoneRoot.tsx         (App, P459; docs/app §6.3, D-990, D-1051, D-1052) the root of a phone's page: `data-device` and the viewport while the address is not `/`, `/` to `/app` inside the app
+│   │       │   ├── phone-root.test.ts    (App, P459) the page dressed and undressed by address, no landing page inside the app, the boundary's mark and its one reload
+│   │       │   ├── late.test.ts                (App, P531) three tries, the last failure told, the fetch at the editor's start silent
+│   │       │   ├── boot.ts               (App, P458, P459; docs/app §6.3) the first of the phone's files, fetched by `main.tsx` before the start: the words laid over the copy, the root stored; on `/app` it has the sound engine made first (D-1085)
+│   │       │   └── boot.test.ts          (App, P460c; D-1085) the sound engine made at the start of `/app`, and on no other page
 │   │       ├── hooks/
 │   │       │   ├── use-own-import.ts  (V6.7, P353) the Music list's "Your own music file…": the hidden file input, the import (never the file's name), the track chosen, or the refusal's words (v6.7 §12, D-761, D-762)
 │   │       │   ├── use-blob-url.ts    (V6.8, P397) an address for a picture or a clip held in memory, released with the component that shows it
@@ -1709,6 +1902,7 @@ offcut/
 │   │       │   ├── WishCard.tsx           (V6.9, P438, P439, P440, P442; v6.9implementation §1.4, §6.4, §8.1, §12, D-923, D-924, D-935) the wish card: way 1 "Best moments" (chosen already), way 2 "Tell us what you want" (From, To, How many, How long with five choices, About, the line to type in with its labels and their ✕), way 3 only while `PICK_MYSELF` is true; "Make shorts"; a click or a key inside it makes the draft touched (heard in the bubble phase, in the same turn as the control's change); the limits of §8.1 hold the button back; when the AI cannot be asked (its switch off, signed out, offline: `reasonNotToAsk`; with the meter on also none left this month or the money stop) way 2 is disabled; the counter beside the button, "This uses 1 of your requests." only with the meter on and a request left, and with a topic that the request is used even when the video never talks about it; loaded by `lazy()` only
 │   │       │   ├── WishCardSlot.tsx       (V6.9, P438; §15.1 point 1) where an old screen shows the wish card: `lazy()` and its Suspense, and nothing else of the control
 │   │       │   ├── wish-card.test.ts
+│   │       │   ├── time-keys.test.ts           (App, P504; D-1049) a time's keys on a phone, with ":"; a computer's as before
 │   │       │   ├── wish-card-summary.test.ts  (V6.9, P448; D-936) the card's choice of one summary short, with `ASK_SUMMARY` true in the test only: not there while not offered; chosen, the kind is `summary` and "How many" and "How long" are not asked
 │   │       │   ├── MoreCard.tsx           (V6.9, P441, P442; v6.9implementation §12, D-930, D-939) the block above the list of shorts with `shorts_control` on: the last request's note in words (`noteText`), read from the wish's entry so it is there after a reload, and the list's three buttons ("Ask for more shorts", "Pick a short yourself", "Best moments without AI" only while the list holds no short the rules chose), drawn and disabled until P444 and P447; with the meter on an answer with nothing in it says "This request was used.", a failed request says "Nothing was used." only when the count was read and did not move, and the limit's note holds the month's number or the money stop's words; loaded by `lazy()` only
 │   │       │   ├── more-card.test.ts      (V6.9, P441) each note in its words; the note after a reload; the buttons; a ready list with no short is the list page with the control on and today's empty screen with it off
@@ -1732,7 +1926,10 @@ offcut/
 │   │       │   └── NotifyMeForm.tsx
 │   │       └── styles/
 │   │           ├── tokens.css
+│   │           ├── phone-tokens.css            the phone's sizes under [data-device="phone"], loaded by its boot (App §7)
+│   │           ├── phone-shell.css             (App, P469; D-1035) what a web page does by itself and an app does not
 │   │           ├── pages.module.css
+│   │           ├── plans.module.css            (App, P525b) `/plans`, with and without the phone's screens
 │   │           ├── components.module.css
 │   │           ├── editor.module.css      the editor layout (v4implementation §17.6)
 │   │           ├── long.module.css        (V6.1) the long page's column, steps and transcript list
@@ -1761,6 +1958,13 @@ offcut/
 │       ├── helpers/fixtures.ts
 │       ├── helpers/ssim.ts            (V6.2) the golden frames' SSIM, a copy of offcut-render/tests/common/ssim.rs (D-474)
 │       ├── helpers/plan-fixtures.ts   (V6.2) the AI plan's fixtures: the cloud answer with marker words planted, the recorded plan, the regenerated one (D-468)
+│       ├── helpers/phone.ts            (App, P481) the four checks every phone screen is held to
+│       ├── helpers/phone-controls.ts   (App, P494; docs/app §9, M4) every control of the phone's editor by its row in §9, reached by a finger, each with the answer to its first tap
+│       ├── helpers/phone-broll.ts      (App, P502; docs/app §9.4, M5) the B-roll path by the finger at 360 px: added at the watched moment, timed, refused, changed, removed, seen in the finished file; Pixabay is a stand-in
+│       ├── helpers/phone-long.ts       (App, P508, P509; docs/app §9.6, M6) a long video by the finger: its gate, the list, a short opened and brought back, a join
+│       ├── helpers/phone-one-video.ts  (App, P518; docs/app §8.5a) one video by the finger, from the choice to a page loaded again; (P525) four minutes with its failures, to the saved file
+│       ├── helpers/phone-states.ts     (App, P492; docs/app §14.1) every state a phone's pages can be in, for the walks of `phone.spec.ts`
+│       ├── helpers/phone-plans.ts      (App, P525b; docs/app Â§6.8c) `/plans` in a phone's browser, inside the app and on a computer, with a merchant that is a fake
 │       ├── helpers/cuts.ts            (V6.3) the cut and stitched specs' helpers: the map and cuts through the dev hooks, an export saved, frames counted, white frames found, the ffmpeg reference for check 8 (P238)
 │       ├── helpers/shorts.ts          (V6.4) the fake Director's six shorts of long_12min.mp4 (two stitched across loops), the stored rows, a short's source spans, the prepared and opened snapshots, the picker stub, the posters (P268)
 │       ├── helpers/vision.ts          (V6.5) the vision specs' helpers: the hooks, a clip framed by the product's own pass, the crop at a time of the recording, each fixture's recipe, the face's own place read by the detector alone, the identity run and the long run on a build; (P287) the stored rows and paths of a list, a file of the browser's storage, a long job started, every short framed, the posters settled, the poster run
@@ -1818,6 +2022,8 @@ offcut/
 │       ├── cuts_applied.spec.ts       (V6.3) the pause fixture cut: out_duration's frames, checks 3, 5, 8 against the map, a restored cut adds its span; the fake /plan's v3 Words cut (P238)
 │       ├── stitched.spec.ts           (V6.3) out-of-order parts: checks 1-11, each marker from its source time, captions across the joins (P238)
 │       ├── opus-audio.spec.ts         (V6.4) Opus on the real worker: a remux_range part over 20-40 s and a region from 30 s against the AAC twin, pcm16 from 30 s, a 12-minute source's pcm16 length and level (P245; P246 adds the rest)
+│       ├── phone.spec.ts               (App, P481) the first path on a phone at two sizes, from Home to the saved short; `media-phone`
+│       ├── phone-off.spec.ts           (App, P514; docs/app §15.1) a computer's requests and the engine's answers, the base's build against this one
 │       ├── long-to-shorts.spec.ts     (V6.4) long_12min.mp4 to six shorts: posters; two kept exported (11 checks each); opening equality (plan, TimeMap, prog48 hash); a part removed and exported shorter; a reload without the file; /shorts down, the AI switch off (no /shorts request), the Opus source, each to the list (P268)
 │       ├── link-source.spec.ts        (Link release, project media-link) at rest no request to the helper; a pasted link to the list of shorts under the production headers; the cards; a reload after the Director answered
 │       ├── link-off.spec.ts  (Link release, project media-flags) with link_source off: no box, no file of it, no request to this computer
@@ -1888,6 +2094,7 @@ offcut/
 │   ├── v69-gate.sh                   (V6.9) every prompt's gate in one run, from `v68-gate.sh` with the base `389cdac` and the branch `v6.9-build` (v6.9implementation D-904, §15.2): the additive list is the plan's first table, then the files only its second table or the mechanical class names; nine closed crates gain no file (`offcut-scene` is closed now), `offcut-plan` only `src/shorts_asked.rs`, `src/shorts_pick.rs`, `src/shorts_prompt_wish.rs`, tests and snapshots; `web/dist-control/` in its private lists and its ignore check; the V6.9 runner's first line searched for
 │   ├── v610-gate.sh                  (V6.10) every prompt's gate in one run, from `v69-gate.sh` with the base `ad777c0` and the branch `v6.10-build` (v6.10implementation §15.2): the additive list is the plan's first table, then the files only its second table or DC-90 names; the seven crates of D-1103, `server/`, `offcut-plan`, `offcut-api-types` and `offcut-types` gain no file; `offcut-scene`, `offcut-render`, `offcut-wasm-render` and `fixtures/` only at the places of plan §4; `web/dist-brand/` in its private lists and its ignore check; the V6.10 runner's first line searched for
 │   ├── v611-gate.sh                  (V6.11) every prompt's gate in one run, from `v610-gate.sh` with the base `e95c6d2` (V6.10's closing entry with `main` taken in) and the branch `v6.11-build` (v6.11implementation §15.2): the additive list is the plan's first table, then the files only its second table or DC-93 to DC-95 names, then the tests that gain cases; the page too gains files only at the places of plan §4; no new picture that plan §4 does not name; the cutter's folder holds exactly the weights of plan §3, by hash; every allowed removed line cites its D-number
+│   ├── app-gate.sh                   (App) every prompt's gate in one run, from `v69-gate.sh` with the base `29a8993` and the branch `app-build` (docs/app §15.2, §15.7): added lines only in table A's files, a changed line only by its `ALLOW` row, nothing under `server/`, no signing key or built app
 │   ├── check-hosts.mjs                greps the built bundle for URLs outside allowlist-hosts.ts
 │   ├── check-copy-codes.mjs           every code in gen/domain.ts has copy in messages.ts
 │   ├── check-external-facts.mjs       prints the free-tier facts to re-verify (TE-5..TE-11)
@@ -4560,6 +4767,8 @@ Memory and GPU objects are the scarce resources: the minimum supported device re
 | `EncodedVideoChunk` / `EncodedAudioChunk` | Copied into the muxer immediately; not retained | `encoders.ts` |
 | `VideoEncoder` queue | Feed only while `encodeQueueSize <= 4` | `export-loop.ts` |
 | `VideoDecoder` / `AudioDecoder` | One of each per worker; closed on session close, cancel and failure | `video-source.ts`, `audio-decode.ts` |
+| A phone's small copy of the clip (App, D-1099) | Its own frames are closed by it and are not in the preview's count; its decoder, encoder and canvas are given back when the worker has been busy for 300 ms, and it stops at 40 MB; forgotten at session close | `phone-copy.ts` |
+| A phone's small copies of the B-rolls (App, D-1251) | At most 12, each of one stretch (9 s or less); the play's decoder is closed before the clip's own source; the file is open only while a copy is written; all forgotten at `brollLetGo` and session close | `phone-broll-copy.ts` |
 | ASR session | Loaded for the ASR stage only; disposed before the render session opens | `asr.worker` |
 | wgpu device, Vello renderer, textures | One device per `RenderSession`; overlay and target textures reallocated only on resize | `RenderSession` |
 | PCM buffers | Transferred between threads, never copied; `pcm16` dropped after ASR; `pcm48` dropped after `runChain` | producing worker → main → consuming worker |
@@ -4803,7 +5012,7 @@ Definition of done: the three test files pass; clippy clean; file under 700 line
 | Local LLM for semantics | PS §9.2 (f); P2: a third producer of `EditPlan` (§40) |
 | Cloud transcription for a signed-out person, or of the video | Built for signed-in people only, with the card's On device choice (cloud transcription release; P-1 as revised). Video and frames never leave |
 | The browser calling an AI provider; a provider key in the client; streaming model output to the browser | §40.7: the server is the only caller; the browser's allowlist stays two hosts |
-| Cuts outside a validated plan (silence thresholds or pause-length rules applied directly to the audio); rules cuts beyond DC-21's (fillers, false starts, pauses under 1.2 s, any cut by level); cuts inside a word; reordering inside a `TimeMap`; speed changes | PS §9.2, §9.2.1: cuts come only from a validated plan and are shortened pauses, lead/trail silence and (opt-in) fillers and false starts. (v1.6, V6.3, DC-21) The rules plan is a validated plan: with the AI plan off it proposes only lead/trail trims and pauses of 1.2 s or more shortened to 0.4 s, each restorable; with the `cuts` flag off nothing is cut without an AI plan. *(Was: "Cuts decided by rules … without a plan … With the plan off, nothing is cut.")* v1.3: choosing and ordering whole sentences is the `Assembly`'s job (§44, DC-6); a user-asked cut is a chat op (§49.2) |
+| Cuts outside a validated plan (silence thresholds or pause-length rules applied directly to the audio); rules cuts beyond DC-21's (fillers, false starts, pauses under 1.2 s, any cut by level); cuts inside a word; reordering inside a `TimeMap`; speed changes | PS §9.2, §9.2.1: cuts come only from a validated plan and are shortened pauses, lead/trail silence and (opt-in) fillers and false starts. **(App, D-1257, the founder 2026-12-28) Fillers are no longer opt-in: the switch starts on, and while it is on `fillers.rs` adds the fillers the transcript writes to the validated plan's cuts, each restorable.** (v1.6, V6.3, DC-21) The rules plan is a validated plan: with the AI plan off it proposes only lead/trail trims and pauses of 1.2 s or more shortened to 0.4 s, each restorable; with the `cuts` flag off nothing is cut without an AI plan. *(Was: "Cuts decided by rules … without a plan … With the plan off, nothing is cut.")* v1.3: choosing and ordering whole sentences is the `Assembly`'s job (§44, DC-6); a user-asked cut is a chat op (§49.2) |
 | Any `TimeMap` constructor other than `TimeMap::identity` and `offcut-plan::timemap::build`; any time conversion outside `TimeMap` | §40.1 (replaces the v1.1 ban on a mapping layer; the map is built in V4 on purpose, TDR-7) |
 | Timeline editor, keyframe UI, sliders | PS §9.2 (d)(f); principle 3 allows toggles, cut and part restores, one crop offset, and from V6.9 chat |
 | Style DNA, three versions, remix, multi-brand | PS §9.2 (d)(a)(e). One brand kit per account is built in V6.10 |
@@ -4825,7 +5034,7 @@ Definition of done: the three test files pass; clippy clean; file under 700 line
 | Rust threads in WASM (`rayon`), nightly toolchain | Parallelism comes from workers; threads are needed only by the ASR runtime |
 | A general RPC library, worker-to-worker channels, an event bus | §14: four typed interfaces are enough |
 | A custom state framework, Redux middleware, sagas | §12: stores + one `transition()` helper |
-| Service worker, offline PWA, background sync | Not required by any journey; adds a network actor that the privacy test must then model |
+| Service worker, offline PWA, background sync | Not required by any journey; adds a network actor that the privacy test must then model (The App release adds none: the Android wrapper needs none, §54.5.) |
 | Passwords, OAuth, 2FA | PS §17: magic link at MVP; Google sign-in is P1 |
 | Redis, queues, cron services, microservices, read replicas | PS §15: one small server; nothing here needs them |
 | Functions or middleware on the static host | The static host proxies only; a second runtime doubles the security surface |
@@ -7235,3 +7444,46 @@ Each (assumption) of §41-§52 is measured by the experiment or release named be
 13. (v1.5) If TE-29 fails: a narrower automatic grade, camera matching only, or none.
 14. (v1.5) E-16's blind test before the founding release (PS §19): what to fix first if Offcut loses.
 15. (v1.5) The agent's design choices of v6changelog Entry 38, for the founder to confirm or change before V6.2's plan.
+
+---
+
+## 54. The Android App (the App release, 2026-12)
+
+`docs/app/appimplementation.md` is the plan, with every decision (D-980 to D-1099, D-1230 to D-1273) and every old file's exact change (its §15.2). This section is the summary a later release needs.
+
+### 54.1 Phone mode, and the gate's line
+
+- **The flag** `phone` (`web/src/config/features.ts`) is a build flag, off by default. With it off no line of this release acts.
+- **Phone mode** is `{ phone, inApp }` in `state/phone-store.ts`, set once by `usecases/start-phone.ts` (`decidePhone()`): the flag, the browser's `mobile` hint, the platform "Android", and no "denied" mark. It is decided **before the first picture is drawn**, synchronously, in `main.tsx`; there is no top-level `await` in the entry or the boot. A computer answers "not a phone" without a fetch and starts as before.
+- **The capability gate's desktop line** (§12.2, `UNSUPPORTED_MOBILE`) lets an Android phone pass in phone mode (`platform/capability.ts`, one named line). A phone whose encoder refuses upright Full HD is let in and exports 720 x 1280 (D-1084).
+- **Three rules for every old file a phone reuses:** nothing at a file's top level reads `phoneState()` or `pricesHidden()`; a guard stands after the component's last hook; both are plain functions, not hooks.
+- **What a computer fetches:** of the phone's files only `phone-store`, `start-phone`, `platform/phone` and `phone-video`, which do nothing there. Every phone screen is reached by `lazy()` or `import()` behind phone mode. Measured in P528: the same page code is cut into more pieces on a computer (25 more small files, about 91 KB more in all on a first visit, of which 33 KB is the engine).
+
+### 54.2 The phone's shell
+
+`web/src/ui/phone/`: one root component (`PhoneRoot`), the bar (`PhoneChrome`), Home, the sign-in, the work screen, the editor's frame with a bottom sheet and five tabs, the export's screens with Save and Share, the B-roll sheet, the long video's screens, one video's choice and screens, the account. Styles: `phone-tokens.css`, `phone.module.css`, and appended blocks in old style files under `:global([data-device="phone"])`. Words: `copy/phone-words.ts` and `copy/phone-overlay.ts` (which replaces a computer's words: "tap" for "click", "your phone" for "your computer"); the banned words are docs/app §12.5, and a browser walk fails on any of them. Every tappable thing is at least 48 x 48 px.
+
+### 54.3 No price on a phone; paying; deleting an account
+
+- `pricesHidden()` is true on every Android phone in a flag-on build. No phone component reads `PRICES_USD`; `startCheckout` and `openBillingPortal` answer `E_BILLING_UNAVAILABLE` there.
+- **`/plans`** (`ui/pages/PlansPage.tsx`, a row of `routes.tsx` in a flag-on build alone): the one page where a phone pays and cancels, in the phone's own browser. `payingOpen()` is true only while that page stands, and never inside the app. The Android package does not claim the address, so a link to it opens the browser.
+- **`/delete-account`** (`ui/pages/DeleteAccountPage.tsx`, the same kind of row): where an account is deleted without the app, as Google Play requires. No sign-in, no request. Not claimed by the package either.
+
+### 54.4 Phone video
+
+- **HEVC** of 90 seconds or less and **HDR** (HLG, PQ) are accepted in phone mode (`workers/media/phone-hevc.ts`, one constant; `hdr_ok` in the three import places). An HDR frame is made normal colour before the engine takes it in (`workers/render/phone-hdr.ts`). A computer still rejects both (`REJECT_HEVC`, `REJECT_HDR`).
+- **The phone's hardware is asked first** (`usecases/phone-video.ts`, `phoneRefusal`): `VideoDecoder.isConfigSupported` with `prefer-hardware`, before anything is paid for.
+- **A 32-bit Chrome** (`narrowBrowser()`): the engines reserve less, the sound engine is made first, the sound's parts are handed to the sound worker as copies of their own (`soundParts`, D-1270), and one video is not offered.
+- **Captions always come from the cloud.** A cloud failure never loads the on-device model on a phone.
+
+### 54.5 The wrapper
+
+`android/`: a Trusted Web Activity (`androidbrowserhelper` 2.8.0), package `com.offcut.app` (`com.offcut.app.debug` for the test app, which opens the kit's proxy over the cable). minSdk 31, target 36, version 1.0.0 (1). Chrome is pinned by its certificate. No permission of ours. The `release` variant claims exactly `/`, `/app`, `/auth`, `/account`, `/settings`, `/legal` (a test holds the list against the site's routes). The site serves `/.well-known/assetlinks.json` with the upload key's fingerprint and, from the Close, Google's signing key (DC-79). The upload key lives outside the repository; `release` is built unsigned without it. There is no service worker.
+
+### 54.6 One video: the engine's doors
+
+- `offcut_types::ONE_VIDEO_MAX` = 300,000 ms. `Assembly::with_limit` reads an assembly up to it; `MAX_CLIP_DURATION` and `MAX_SHORT_DURATION` stay 90,000.
+- `pick_one_video` (crate `offcut-plan`, with its wasm entry and one worker method, types in `workers/protocol-one-video.ts`): the whole recording as one short, with the rules' cuts.
+- **The 8 changed lines (D-1017; a ninth, in `offcut-wasm-render/src/cuts_api.rs`, belongs to the filler words, D-1257):** `assembly.rs` (the limit read on the way in); `validate.rs`: `limit` and `punch_rule` take `by_speech(t)`, the per-clip cap is `by_length(limits.max_per_clip, per)`, the punch cap is `MAX_PUNCH * per`; `layers/place.rs`: `most_in_all(screen.until)` in two places. Above 90 seconds the caps are counted per 75 seconds of speech (twice only from 112.5 seconds, D-1259) and the B-roll count per 90 seconds of video. **At and below 90 seconds every answer is the same as before; each line has an "equal answers" test.**
+- **The page** (`usecases/one-video.ts`): offered for a recording above 90 seconds and up to `ONE_VIDEO_MAX_MS` (180,000: the founder's 3 minutes; a test holds it at or below the engine's), on a phone with 4 GB or more whose Chrome is 64-bit. **The plan is asked in sections** of ordinary size (`usecases/plan-sections.ts`, `plan-in-sections.ts`), so the server sees ordinary requests and needs no change; the answers are joined, and a missing section is said and can be asked again.
+- **No file under `server/` changed in this release.**

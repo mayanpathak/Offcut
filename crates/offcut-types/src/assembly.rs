@@ -19,6 +19,7 @@ use serde::{Deserialize, Deserializer, Serialize, Serializer};
 use ts_rs::TS;
 
 use crate::limits::{MAX_PARTS_PER_SHORT, MAX_SHORT_DURATION};
+use crate::one_video::ONE_VIDEO_MAX;
 use crate::units::{DurMs, SourceMs, TimeMs};
 
 /// A stretch of the source, `start` inclusive, `end` exclusive. An
@@ -192,6 +193,47 @@ impl Assembly {
         }
     }
 
+    /// (App, docs/app D-1017) `from_parts` with the longest total as a value: the
+    /// same checks in the same order. One video is made and read with
+    /// `ONE_VIDEO_MAX`; a test holds the two bodies equal at `MAX_SHORT_DURATION`.
+    pub fn with_limit(
+        parts: Vec<Part>,
+        source_duration: DurMs,
+        limit: DurMs,
+    ) -> Result<Assembly, AssemblyError> {
+        if parts.is_empty() {
+            return Err(AssemblyError::NoParts);
+        }
+        if parts.len() > MAX_PARTS_PER_SHORT as usize {
+            return Err(AssemblyError::TooManyParts);
+        }
+        for (i, part) in (0u32..).zip(&parts) {
+            if part.src.is_empty() {
+                return Err(AssemblyError::EmptyPart { part: i });
+            }
+            if part.src.end.get() > source_duration.get() {
+                return Err(AssemblyError::OutsideSource { part: i });
+            }
+        }
+        for (a, first) in (0u32..).zip(&parts) {
+            for (b, second) in (0u32..).zip(&parts).skip(a as usize + 1) {
+                if first.src.overlaps(&second.src) {
+                    return Err(AssemblyError::Overlap { a, b });
+                }
+            }
+        }
+        let total = parts
+            .iter()
+            .try_fold(0u32, |sum, part| sum.checked_add(part.src.len().get()));
+        match total {
+            Some(total) if total <= limit.get() => Ok(Assembly {
+                source_duration,
+                parts,
+            }),
+            _ => Err(AssemblyError::TooLong),
+        }
+    }
+
     /// One part covering the whole source: source time equals recording time.
     /// The role does not matter; only the mapping does.
     pub fn is_whole(&self) -> bool {
@@ -298,12 +340,13 @@ struct UncheckedAssembly {
 
 impl<'de> Deserialize<'de> for Assembly {
     /// Every refusal of `from_parts`, `OutsideSource` included, runs on read.
+    /// The length is the exception (App, docs/app D-1017): one video is read up to `ONE_VIDEO_MAX`.
     fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
         let UncheckedAssembly {
             source_duration,
             parts,
         } = UncheckedAssembly::deserialize(deserializer)?;
-        Assembly::from_parts(parts, source_duration).map_err(D::Error::custom)
+        Assembly::with_limit(parts, source_duration, ONE_VIDEO_MAX).map_err(D::Error::custom)
     }
 }
 

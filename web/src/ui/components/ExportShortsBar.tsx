@@ -22,6 +22,7 @@ import styles from "../styles/components.module.css";
 import long from "../styles/long.module.css";
 import { GateDialog } from "./SignInDialog";
 import { UpgradePrompt } from "./UpgradePrompt";
+import { phoneState } from "../../state/phone-store"; // App (P507)
 
 // V6.10 (P550, §10.3): on Free, that the brand is exported on Creator.
 const BrandExportNote = FEATURES.brand_kit ? lazy(() => import("./BrandExportNote").then((file) => ({ default: file.BrandExportNote }))) : null;
@@ -77,6 +78,7 @@ export function ExportShortsBar() {
   // Read so that the count left is drawn again when the entitlement changes.
   useEntitlementStore((s) => s.claims);
   useEntitlementStore((s) => s.outboxFree);
+  if (phoneState().phone) return null; // App (P507, D-1056): `PhoneExportShorts` stands in its place
   const kept = keptShorts(rows).length;
   const left = exportsLeft();
   const copy = shortsCopy.export;

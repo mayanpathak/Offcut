@@ -4,6 +4,8 @@
 // cancels or refuses it, there is no folder and the batch asks for one click
 // per short (AQ-6). Feature-detected, no dependency.
 
+import { phoneAllowed } from "./phone"; // App (P507)
+
 /** The picker, as Chrome and Edge give it; the DOM's types do not carry it. */
 type DirectoryPicker = (options: { mode: "readwrite"; id?: string; startIn?: "downloads" }) => Promise<FileSystemDirectoryHandle>;
 
@@ -18,6 +20,7 @@ export type SaveFolder = { name: string; handle: FileSystemDirectoryHandle };
 
 /** Whether this browser can be asked for a folder. */
 export function canChooseFolder(): boolean {
+  if (phoneAllowed()) return false; // App (P507, D-1030): on a phone kept shorts are saved one at a time
   return typeof window.showDirectoryPicker === "function";
 }
 

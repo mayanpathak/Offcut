@@ -199,11 +199,11 @@ pub fn validate(
     }
 
     // 5. V-6: the limits of each kind and of the screen.
-    let mut kept = limit(checked, cfg, &mut dropped);
+    let mut kept = limit(checked, cfg, by_speech(t), &mut dropped);
     // V6.2: the zoom rules (D-450), the punch words (D-452), then the density
     // of a model's visuals (D-451); a plan of the rules keeps its frames.
     kept = zoom_rule(kept, t, &mut dropped);
-    kept = punch_rule(kept, &mut dropped);
+    kept = punch_rule(kept, by_speech(t), &mut dropped);
     if matches!(source, PlanSource::Model { .. }) {
         kept = density_rule(kept, &mut dropped);
     }
@@ -274,6 +274,32 @@ fn hold_ms(kind: EventKind) -> u32 {
     }
 }
 
+/// (App, docs/app D-1017, D-1073) The limits of a long video are counted once for every this much
+/// speech: less than a section of the AI's plan, so there are as many units as sections.
+const SPEECH_UNIT_MS: u32 = 75_000;
+/// Up to here they are counted once, as ever: a unit and a half, which no clip and no short reaches
+/// (as read, P512: `tests/validate_look.rs` holds a clip's limits on a talk of 105 seconds).
+const COUNTED_ONCE_MS: u32 = SPEECH_UNIT_MS + SPEECH_UNIT_MS / 2;
+
+/// How many times the limits of a clip are counted for `t`, by where its last word ends; once for
+/// no words at all.
+fn by_speech(t: &Transcript) -> u8 {
+    let end = t.words.last().map_or(0, |w| w.end_ms.get());
+    if end <= COUNTED_ONCE_MS {
+        return 1;
+    }
+    u8::try_from((end - 1) / SPEECH_UNIT_MS + 1).unwrap_or(u8::MAX)
+}
+
+/// `cap` counted `per` times; what a video has once (its hook, its end card) it has once at any length.
+fn by_length(cap: u8, per: u8) -> u8 {
+    if cap <= 1 {
+        cap
+    } else {
+        cap.saturating_mul(per)
+    }
+}
+
 /// V-6, in anchor order (the earlier anchor wins, then the catalog order): at
 /// most `max_per_clip` of a kind, `min_gap` between two of a kind, and one
 /// visual at a time in a zone. The caption zone is shared by every
@@ -281,6 +307,7 @@ fn hold_ms(kind: EventKind) -> u32 {
 fn limit(
     mut items: Vec<ValidItem>,
     cfg: &PlanConfig,
+    per: u8,
     dropped: &mut Vec<Dropped>,
 ) -> Vec<ValidItem> {
     items.sort_by_key(|item| (item.anchors.start, item.kind));
@@ -314,7 +341,7 @@ fn limit(
                     && held.iter().any(|&(zone, from, free)| {
                         zone == row.zone && start < free && from < until
                     });
-                if so_far >= limits.max_per_clip {
+                if so_far >= by_length(limits.max_per_clip, per) {
                     Some(DropReason::OverLimit)
                 } else if too_close {
                     Some(DropReason::TooClose)
@@ -489,7 +516,7 @@ fn is_punch(item: &ValidItem) -> bool {
 
 /// D-452: a punch word (`Emphasis` of size `Punch`) starts at least 6 s after
 /// the last one ends (`TooClose`), and a clip has at most 4 (`OverLimit`).
-fn punch_rule(items: Vec<ValidItem>, dropped: &mut Vec<Dropped>) -> Vec<ValidItem> {
+fn punch_rule(items: Vec<ValidItem>, per: u8, dropped: &mut Vec<Dropped>) -> Vec<ValidItem> {
     keep_where(items, dropped, |item, kept| {
         if !is_punch(item) {
             return None;
@@ -498,7 +525,7 @@ fn punch_rule(items: Vec<ValidItem>, dropped: &mut Vec<Dropped>) -> Vec<ValidIte
         let near = punches.last().is_some_and(|last| {
             item.span.start.get() < last.span.end.get().saturating_add(PUNCH_GAP_MS)
         });
-        if punches.len() >= MAX_PUNCH {
+        if punches.len() >= MAX_PUNCH * usize::from(per) {
             Some(DropReason::OverLimit)
         } else if near {
             Some(DropReason::TooClose)
@@ -1162,7 +1189,7 @@ mod tests {
             punch(27_000),
         ];
         let mut dropped = Vec::new();
-        let kept = punch_rule(items, &mut dropped);
+        let kept = punch_rule(items, 1, &mut dropped);
         assert_eq!(starts(&kept), [0, 3_500, 6_300, 13_000, 20_000]);
         let reasons: Vec<DropReason> = dropped.iter().map(|d| d.reason).collect();
         assert_eq!(reasons, [DropReason::TooClose, DropReason::OverLimit]);
@@ -1209,5 +1236,132 @@ mod tests {
         )
         .unwrap_err();
         assert_eq!(refused.reason, RejectReason::Catalog);
+    }
+
+    /// (App, docs/app P512) A word each second, each said in 300 ms; the last one is said until `end`.
+    fn talk_until(end: u32) -> Transcript {
+        let count = end / 1_000;
+        let words = (0..count)
+            .map(|i| RawWord {
+                text: "talk".to_owned(),
+                start_ms: i * 1_000,
+                end_ms: if i + 1 == count { end } else { i * 1_000 + 300 },
+                confidence: 1.0,
+            })
+            .collect();
+        normalize_transcript(words, "test")
+    }
+
+    /// 16 keywords and 11 punch words over 90 seconds, checked on `t`: how many of each stay, and
+    /// how many were over a limit. Every gap is kept, so only the limits can drop one.
+    fn kept_of_27(t: &Transcript) -> (usize, usize, usize) {
+        let keywords = (0u32..16).map(|i| {
+            let word = 2 + i * 5;
+            let params = ItemParams::KeywordPop {
+                word: WordIdx::new(word),
+            };
+            item(
+                u64::from(i),
+                EventKind::KeywordPop,
+                (word, word + 1),
+                params,
+            )
+        });
+        let punches = (0u32..11).map(|i| {
+            let word = 1 + i * 8;
+            let params = ItemParams::Emphasis {
+                word: WordIdx::new(word),
+                treatment: offcut_types::Treatment::Colour,
+                size: EmphasisSize::Punch,
+            };
+            item(
+                100 + u64::from(i),
+                EventKind::Emphasis,
+                (word, word + 1),
+                params,
+            )
+        });
+        let plan = model(keywords.chain(punches).collect());
+        let (valid, dropped) = validate(plan, t, &BTreeMap::new(), &PlanConfig::default()).unwrap();
+        assert!(
+            dropped.iter().all(|d| d.reason == DropReason::OverLimit),
+            "{dropped:?}"
+        );
+        let of = |kind| valid.items().iter().filter(|i| i.kind == kind).count();
+        (
+            of(EventKind::KeywordPop),
+            of(EventKind::Emphasis),
+            dropped.len(),
+        )
+    }
+
+    /// Engine lines 2 to 6: written and green on the unchanged lines.
+    #[test]
+    fn a_clip_whose_last_word_ends_by_90_seconds_holds_what_it_always_held() {
+        for end in [88_000, 89_999, 90_000] {
+            assert_eq!(kept_of_27(&talk_until(end)), (12, 4, 11), "{end}");
+        }
+    }
+
+    /// Engine lines 2 to 6, both sides of the edge: one millisecond more, and the limits are
+    /// counted twice.
+    #[test]
+    fn a_longer_talk_has_its_limits_counted_by_length() {
+        assert_eq!(kept_of_27(&talk_until(90_001)), (12, 4, 11));
+        assert_eq!(kept_of_27(&talk_until(112_500)), (12, 4, 11));
+        assert_eq!(kept_of_27(&talk_until(112_501)), (16, 8, 3));
+        assert_eq!(kept_of_27(&talk_until(300_000)), (16, 11, 0));
+    }
+
+    /// D-1073: 1 for every clip and for no words at all; above a unit and a half, never fewer units
+    /// than the sections of 85 seconds the AI's plan is asked in.
+    #[test]
+    fn the_factor_is_1_for_every_clip_and_above_it_never_under_the_sections() {
+        let mut t = talk_until(1_000);
+        let mut factor = |end: u32| {
+            t.words[0].end_ms = TimeMs::new(end);
+            by_speech(&t)
+        };
+        let clip = offcut_types::MAX_CLIP_DURATION.get();
+        for end in [0, 1, 75_001, clip - 1, clip, 105_100, 112_500] {
+            assert_eq!(factor(end), 1, "{end}");
+        }
+        for end in 112_501..=300_000u32 {
+            assert!(u32::from(factor(end)) >= end.div_ceil(85_000), "{end}");
+        }
+        let steps = [112_501, 150_000, 150_001, 225_000, 225_001, 300_000].map(&mut factor);
+        assert_eq!(steps, [2, 2, 3, 3, 4, 4]);
+        assert_eq!(factor(u32::MAX), u8::MAX);
+        t.words.clear();
+        assert_eq!(by_speech(&t), 1);
+    }
+
+    /// D-1017: every cap above 1 grows, in both catalogs; the five kinds a video has once keep theirs.
+    #[test]
+    fn a_cap_of_1_stays_1_at_any_length() {
+        let caps = |factor: u8| {
+            crate::catalog::catalog()
+                .iter()
+                .chain(crate::catalog_look::catalog_look())
+                .map(|row| {
+                    (
+                        row.kind,
+                        row.max_per_clip,
+                        by_length(row.max_per_clip, factor),
+                    )
+                })
+                .collect::<Vec<_>>()
+        };
+        assert!(caps(1).iter().all(|&(_, cap, now)| cap == now));
+        for (kind, cap, now) in caps(4) {
+            assert_eq!(now, if cap == 1 { 1 } else { cap * 4 }, "{kind:?}");
+        }
+        let once: std::collections::BTreeSet<EventKind> = caps(4)
+            .into_iter()
+            .filter(|&(_, cap, _)| cap == 1)
+            .map(|(kind, _, _)| kind)
+            .collect();
+        assert_eq!(once.len(), 5, "{once:?}");
+        assert_eq!(by_length(200, 4), u8::MAX);
     }
 }

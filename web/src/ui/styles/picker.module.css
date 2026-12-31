@@ -131,3 +131,103 @@
 .list:focus-visible .cursor {
   box-shadow: var(--focus);
 }
+
+/* --- App (docs/app §9.6; P506): the picker on a phone ----------------------------------------------------------- */
+
+:global([data-device="phone"]) .times {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--ph-gap) var(--ph-action-pad);
+}
+
+:global([data-device="phone"]) .time {
+  inline-size: 100%;
+}
+
+:global([data-device="phone"]) .length {
+  grid-column: 1 / -1;
+  min-block-size: 0;
+  font-size: var(--ph-fs-body);
+  line-height: var(--ph-lh-body);
+}
+
+:global([data-device="phone"]) .places {
+  max-block-size: 13rem;
+  border: 0;
+  border-radius: var(--ph-r-field);
+  background: var(--ph-modal);
+  overscroll-behavior: contain;
+}
+
+:global([data-device="phone"]) .place {
+  min-block-size: var(--ph-tap);
+  padding: var(--ph-gap) var(--ph-action-pad);
+  font-size: var(--ph-fs-second);
+  line-height: var(--ph-lh-second);
+  contain-intrinsic-size: auto 56px;
+}
+
+/* The words have a box of their own, over half the screen; the title and "Make this short" stay near under it. */
+:global([data-device="phone"]) .list {
+  max-block-size: 55dvh;
+  padding: 4px;
+  border: 0;
+  border-radius: var(--ph-r-field);
+  background: var(--ph-modal);
+  overscroll-behavior: contain;
+}
+
+:global([data-device="phone"]) .row {
+  align-items: baseline;
+  min-block-size: var(--ph-tap);
+  box-sizing: border-box;
+  padding: var(--ph-action-pad) var(--ph-gap);
+  border-radius: var(--ph-r-inner);
+  font-size: var(--ph-fs-body);
+  line-height: var(--ph-lh-body);
+  contain-intrinsic-size: auto 72px;
+}
+
+:global([data-device="phone"]) .row:hover {
+  background: none;
+}
+
+:global([data-device="phone"]) .row[aria-expanded="true"] {
+  padding-block: 0;
+}
+
+:global([data-device="phone"]) .clock {
+  flex-basis: 3rem;
+  font-size: var(--ph-fs-second);
+}
+
+/* An open sentence: each word as high as a finger. */
+:global([data-device="phone"]) .words {
+  gap: 0;
+}
+
+:global([data-device="phone"]) .word {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-inline-size: 28px;
+  min-block-size: var(--ph-tap);
+  padding: 0 4px;
+  border-radius: var(--ph-r-inner);
+}
+
+:global([data-device="phone"]) .word:hover {
+  background: none;
+}
+
+:global([data-device="phone"]) .inside {
+  background: rgb(255 255 255 / 0.06);
+}
+
+/* What is chosen, as a caption's spoken word: dark on off-white. */
+:global([data-device="phone"]) :is(.marked, .marked:hover) {
+  border-radius: 0;
+  background: var(--ph-how-far);
+  box-shadow: 0 0 0 0.5px var(--ph-how-far);
+  color: var(--ph-page);
+}

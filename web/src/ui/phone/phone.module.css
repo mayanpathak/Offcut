@@ -1,0 +1,270 @@
+/* App (docs/app §7, D-1088): the phone's own screens. Every number is a token of phone-tokens.css. Fetched on a phone
+   only, with the first screen that uses it. */
+
+/* --- The editor's sheet ----------------------------------------------------- */
+
+.sheet {
+  position: absolute;
+  right: 0;
+  bottom: calc(-1 * var(--ph-sheet-under));
+  left: 0;
+  height: calc(var(--ph-sheet-full) + var(--ph-sheet-under));
+  /* Behind the surface's round corners: the colour of what stands on it. */
+  background: linear-gradient(var(--ph-page) var(--ph-r-card), transparent 0);
+}
+
+/* Stands on the sheet and moves with it. */
+.sheetAbove {
+  position: absolute;
+  right: 0;
+  bottom: 100%;
+  left: 0;
+}
+
+.sheetBody {
+  height: 100%;
+  overflow: hidden;
+  border-radius: var(--ph-r-card) var(--ph-r-card) 0 0;
+  background: var(--ph-card);
+}
+
+/* The handle and the header are what a finger drags; the content scrolls. */
+.sheetGrip {
+  position: relative;
+  touch-action: none;
+}
+
+.sheetHandle {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: var(--ph-handle-h);
+  padding: 0;
+  border: 0;
+  background: none;
+}
+
+/* A finger's height, reaching up over the edge a little. */
+.sheetHandle::before {
+  position: absolute;
+  inset: calc(var(--ph-handle-h) - var(--ph-tap) + 8px) 0 -8px;
+  content: "";
+}
+
+.sheetHandle::after,
+.gripBar {
+  position: absolute;
+  top: 8px;
+  left: 50%;
+  width: 32px;
+  height: 4px;
+  margin-left: -16px;
+  border-radius: 2px;
+  background: var(--ph-outline);
+  content: "";
+}
+
+.sheetContent {
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+}
+
+/* --- A sheet over a screen -------------------------------------------------- */
+
+.modalLayer {
+  position: fixed;
+  z-index: 20;
+  inset: 0;
+  background: none;
+  font-size: var(--ph-fs-body);
+  line-height: var(--ph-lh-body);
+}
+
+.modalLayer[data-leaving] {
+  pointer-events: none;
+}
+
+.scrim {
+  position: absolute;
+  inset: 0;
+  background: var(--ph-scrim);
+}
+
+.modal {
+  position: absolute;
+  right: 0;
+  bottom: calc(-1 * var(--ph-sheet-under));
+  left: 0;
+  display: flex;
+  flex-direction: column;
+  max-width: 480px;
+  max-height: calc(100dvh - var(--ph-appbar-h) - var(--ph-safe-top) + var(--ph-sheet-under));
+  margin: 0 auto;
+  padding-bottom: calc(var(--ph-sheet-under) + var(--ph-safe-bottom));
+  border-radius: var(--ph-r-sheet) var(--ph-r-sheet) 0 0;
+  outline: none;
+  background: var(--ph-modal);
+  color: var(--ph-text);
+}
+
+.modalTall {
+  composes: modal;
+  height: calc(100dvh - var(--ph-appbar-h) - var(--ph-safe-top) + var(--ph-sheet-under));
+}
+
+.modal:focus-visible {
+  box-shadow: none;
+}
+
+.modalGrip {
+  position: relative;
+  flex: none;
+  height: 32px;
+  touch-action: none;
+}
+
+/* The strip a finger can take is a finger's height, over the first lines too. */
+.modalGrip::before {
+  position: absolute;
+  inset: 0 0 calc(32px - var(--ph-tap));
+  content: "";
+}
+
+.gripBar {
+  top: 12px;
+}
+
+.modalContent {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+}
+
+/* --- A question ------------------------------------------------------------- */
+
+.ask {
+  padding: var(--ph-gap) var(--ph-side) var(--ph-side);
+}
+
+.askTitle {
+  margin: 0;
+  font-size: var(--ph-fs-title);
+  font-weight: var(--ph-fw-title);
+  line-height: var(--ph-lh-title);
+  letter-spacing: -0.01em;
+}
+
+.askBody {
+  margin: var(--ph-gap) 0 0;
+  color: var(--ph-text-2);
+}
+
+.actions {
+  /* A grey button on a sheet is one step lighter than on the page. */
+  --ph-fill: var(--ph-pill);
+  --button-h: var(--ph-button-h);
+  --button-r: var(--ph-r-button);
+
+  display: grid;
+  gap: var(--ph-gap);
+  margin-top: var(--ph-group);
+}
+
+/* --- Signing in ------------------------------------------------------------- */
+
+.signHead {
+  display: flex;
+  align-items: center;
+  gap: var(--ph-side);
+}
+
+.signPicture {
+  flex: none;
+  width: 54px;
+  height: 96px;
+  border-radius: var(--ph-r-inner);
+  object-fit: cover;
+}
+
+.label {
+  display: block;
+  margin: var(--ph-side) 0 var(--ph-gap);
+  color: var(--ph-text-2);
+  font-size: var(--ph-fs-second);
+  line-height: var(--ph-lh-second);
+}
+
+.field {
+  box-sizing: border-box;
+  width: 100%;
+  height: var(--ph-row-h);
+  padding: 0 var(--ph-side);
+  border: 2px solid transparent;
+  border-radius: var(--ph-r-field);
+  outline: none;
+  background: var(--ph-fill);
+  color: var(--ph-text);
+  font: inherit;
+  font-size: max(16px, var(--ph-fs-body));
+}
+
+.field:focus {
+  border-color: var(--ph-how-far);
+}
+
+.field[aria-invalid="true"] {
+  border-color: var(--danger);
+}
+
+/* The line keeps its place while it says nothing: the button under it never moves. */
+.said,
+.wrong {
+  min-height: var(--ph-lh-second);
+  margin: 4px 0 0;
+  color: var(--ph-text-2);
+  font-size: var(--ph-fs-second);
+  line-height: var(--ph-lh-second);
+}
+
+.wrong {
+  color: var(--ph-text);
+}
+
+.actionsNear {
+  composes: actions;
+  margin-top: var(--ph-gap);
+}
+
+.small {
+  margin: var(--ph-side) 0 0;
+  color: var(--ph-text-2);
+  font-size: var(--ph-fs-second);
+  line-height: var(--ph-lh-second);
+}
+
+/* A finger's height around one line of words. */
+.quietLink {
+  display: inline-block;
+  margin: -14px 0;
+  padding: 14px 0;
+  color: var(--ph-text);
+  font-weight: var(--ph-fw-button);
+  text-decoration: none;
+}
+
+/* A link that stands where a button would, at a button's size (`SeePlans.tsx`). */
+.linkButton {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: var(--ph-button-h);
+  overflow: hidden;
+  border-radius: var(--ph-r-button);
+  background: var(--ph-main);
+  color: var(--ph-on-main);
+  font-weight: var(--ph-fw-button);
+  text-decoration: none;
+}

@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The dark theme's ground (web/src/ui/styles/tokens.css, the token bg). -->
+<resources>
+    <color name="ground">#0E0E11</color>
+</resources>

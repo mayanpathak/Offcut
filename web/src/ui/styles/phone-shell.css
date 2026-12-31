@@ -1,0 +1,118 @@
+/* App (docs/app §7, D-1035, D-1088): what a web page does by itself and an app does not. Fetched with the phone's root,
+   on a phone only, and holds on every address it dresses. */
+
+html[data-device="phone"] {
+  /* Pulling down does not load the page again (D-1035); a browser takes this from the root element only. */
+  overscroll-behavior-y: contain;
+  background: var(--ph-page);
+  /* Sizes are in rem, so the words follow the phone's own text size. */
+  font-size: calc(100% * clamp(1, env(preferred-text-scale, 1), 1.3));
+  text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: pan-x pan-y;
+}
+
+html[data-device="phone"] body {
+  background: var(--ph-page);
+  scrollbar-width: none;
+}
+
+/* Nothing is selected by a long press but words a person writes or edits. */
+html[data-device="phone"] [data-theme="dark"] {
+  -webkit-touch-callout: none;
+  user-select: none;
+}
+
+html[data-device="phone"] :is(input, textarea, [contenteditable="true"], [data-editable]) {
+  user-select: text;
+}
+
+html[data-device="phone"] :is(button, [role="button"], a, label, summary) {
+  touch-action: manipulation;
+}
+
+html[data-device="phone"] :focus:not(:focus-visible) {
+  outline: none;
+}
+
+/* --- From page to page (`ui/phone/PhoneChrome.tsx`) ------------------------- */
+
+/* As the screens of `/app` slide: from a fifth of the width, with a short fade. The first page of all stands at once. */
+html[data-device="phone"] #root {
+  overflow-x: clip;
+}
+
+html[data-device="phone"][data-way="forward"] #root > * {
+  animation:
+    phone-from-right var(--ph-slide-ms) var(--ph-fx),
+    phone-fade var(--ph-fade-ms) linear var(--ph-fade-wait-ms) backwards;
+}
+
+html[data-device="phone"][data-way="back"] #root > * {
+  animation:
+    phone-from-left var(--ph-slide-ms) var(--ph-fx),
+    phone-fade var(--ph-fade-ms) linear var(--ph-fade-wait-ms) backwards;
+}
+
+@keyframes phone-from-right {
+  from {
+    transform: translateX(var(--ph-slide-by));
+  }
+}
+
+@keyframes phone-from-left {
+  from {
+    transform: translateX(calc(-1 * var(--ph-slide-by)));
+  }
+}
+
+@keyframes phone-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+/* --- A press (`ui/phone/press.ts`) ------------------------------------------ */
+
+/* The control's own colour at a tenth, a circle that grows from the finger; the round corner clips it. */
+html[data-device="phone"] :is([data-press="on"], [data-press="on-out"])::after {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: currentcolor;
+  clip-path: circle(var(--press-r) at var(--press-x) var(--press-y));
+  opacity: var(--ph-press);
+  animation:
+    phone-press-in var(--ph-press-in-ms) linear,
+    phone-press-grow var(--ph-press-grow-ms) cubic-bezier(0.4, 0, 0.2, 1);
+  content: "";
+  pointer-events: none;
+}
+
+html[data-device="phone"] [data-press="on-out"]::after {
+  opacity: 0;
+  animation: phone-press-out var(--ph-press-out-ms) linear;
+}
+
+/* A control that has something of its own there takes a flat tint. */
+html[data-device="phone"] [data-press="flat"] {
+  background-image: linear-gradient(rgb(255 255 255 / 0.1), rgb(255 255 255 / 0.1));
+}
+
+@keyframes phone-press-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes phone-press-out {
+  from {
+    opacity: var(--ph-press);
+  }
+}
+
+@keyframes phone-press-grow {
+  from {
+    clip-path: circle(calc(0.3 * var(--press-r)) at var(--press-x) var(--press-y));
+  }
+}

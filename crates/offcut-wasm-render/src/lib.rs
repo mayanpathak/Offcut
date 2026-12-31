@@ -21,6 +21,8 @@ mod layers_api;
 // V6.6b (P295, D-691): validation at the catalog a worker input names.
 mod look_api;
 mod mux_api;
+// App (docs/app D-1015, P513): a recording that stays one video.
+mod one_video_api;
 // V6.3 (P230, D-514): a short's part files, demuxed for the video decoder.
 mod part_api;
 mod profile_api;

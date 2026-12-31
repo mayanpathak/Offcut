@@ -36,6 +36,7 @@ import type { ShortsCheck, ShortsInput } from "./protocol";
 // V6.9 (P433, plan §6.3): the doors of a wish.
 import type { AskedCheck, AskedRequest, AskedRequestInput, AskedValidateInput } from "./protocol-control";
 import type { PickCheck, PickInput } from "./protocol-control";
+import type { OneVideoInput } from "./protocol-one-video"; // App (P513)
 // V6.5 (P277, D-633): the keys of a clip's path.
 import type { FrameKey } from "../gen/domain";
 // V6.4 (D-587, P264): a short's removed parts.
@@ -83,6 +84,8 @@ import { fallsInPreview, titleStill } from "./render/preview-job";
 import { forgetCutouts, giveCutouts, refuseBehind, settleBehind, titleStateOf, withoutBehind } from "./render/with-matte";
 // V6.8 (P391, D-838): the frames of the B-roll on screen, and the count of the calls that run.
 import { AssetFeed, countCalls, describeStored, LAYERS_ON, slowFiles } from "./render/asset-feed";
+// App (D-1099): the small copy a phone plays.
+import { closeCopy, openCopy, startCopy } from "./render/phone-copy";
 import { toAppFailure } from "./rpc";
 import { DEV_FAULTS, type Handlers, type JobContext, serveWorker, WorkerFailure } from "./rpc-worker";
 
@@ -255,6 +258,11 @@ async function openSession(asked: { clipId: ClipId; clipInfo: ClipInfo; short?: 
         ...(owed === undefined ? {} : { owed }),
       };
       openClip = p.clipId;
+      // App (D-1099): on a phone, the small copy for playing. A short's is made once it is on the screen.
+      openCopy(p.clipInfo, media, worker.running === undefined ? undefined : () => worker.running?.() ?? 0);
+      if (short === undefined) {
+        startCopy(media, []);
+      }
     } catch (thrown) {
       closeParts(parts);
       session?.free();
@@ -401,6 +409,7 @@ async function attachPreview(p: { canvas: OffscreenCanvas }): Promise<void> {
   await state.source.whileSessionHeld(() => state.session.attach_canvas(p.canvas, size.width, size.height));
   settleBehind(state.session, fallsInPreview(worker));
   previewCanvas = p.canvas;
+  startCopy(state.media, [...state.parts.keys()]);
   await drawStill(worker);
 }
 
@@ -420,6 +429,7 @@ function closeSession(): void {
   if (state === undefined) {
     return;
   }
+  closeCopy(state.media);
   try {
     state.source.close();
     closeParts(state.parts);
@@ -520,6 +530,9 @@ const pickShort = (p: PickInput): Promise<PickCheck> => {
   const { silence, ...input } = p;
   return stateless((api) => api.pickShort(input, silence));
 };
+
+// App (docs/app D-1015, P513): the whole recording as one spec, or why there is none.
+const pickOneVideo = (p: OneVideoInput): Promise<PickCheck> => stateless((api) => api.pickOneVideo(p));
 
 // V6.7 (P332, D-732): the library's ids as the render module holds them (`protocol-sound.ts`).
 const musicLibraryIds = (): Promise<string[]> => stateless((api) => api.musicLibraryIds());
@@ -645,6 +658,7 @@ const handlers: Handlers<RenderWorkerApi> = {
   shortsRequestAsked,
   validateShortsAsked,
   pickShort,
+  pickOneVideo,
   sourceEvents,
   musicLibraryIds,
   speechSignals,
@@ -672,6 +686,8 @@ const counted = LAYERS_ON
       drawLate(worker);
     })
   : undefined;
+// App (D-1251, P501b): on a phone, small copies of the B-rolls for the preview's play; nothing on a computer.
+feed?.copyFor(() => counted?.running() ?? 1);
 
 serveWorker(counted?.table ?? handlers, {
   stage: "preview",

@@ -206,3 +206,147 @@
   border: 1px solid var(--border);
   border-radius: var(--radius);
 }
+
+/* --- App (docs/app §12.6, P490): a phone that cannot run Offcut ------------- */
+
+:global([data-device="phone"]) .refused {
+  display: grid;
+  box-sizing: border-box;
+  align-content: center;
+  justify-items: center;
+  gap: var(--ph-gap);
+  max-width: none;
+  min-height: 100dvh;
+  padding: var(--ph-side);
+  color: var(--ph-text);
+  font-size: var(--ph-fs-body);
+  line-height: var(--ph-lh-body);
+  text-align: center;
+}
+
+:global([data-device="phone"]) .refused > * {
+  max-width: 320px;
+  margin: 0;
+}
+
+:global([data-device="phone"]) .refused > h1 {
+  font-size: var(--ph-fs-title);
+  line-height: var(--ph-lh-title);
+}
+
+:global([data-device="phone"]) .refused > p {
+  color: var(--ph-text-2);
+}
+
+/* --- App (docs/app §8.8, P491): the plain pages under the phone's bar --------- */
+
+:global([data-device="phone"]) .page:not(.refused) {
+  gap: var(--ph-group);
+  box-sizing: border-box;
+  max-width: none;
+  min-height: 100dvh;
+  padding: calc(var(--ph-appbar-h) + var(--ph-safe-top) + var(--ph-gap)) var(--ph-side) calc(var(--ph-group) + var(--ph-safe-bottom));
+  color: var(--ph-text);
+  font-size: var(--ph-fs-body);
+  line-height: var(--ph-lh-body);
+}
+
+/* The way back, and Settings' name, are in the bar. */
+:global([data-device="phone"]) .page > .section > a:first-child,
+:global([data-device="phone"]) .page > section.section > a:first-child + .title {
+  display: none;
+}
+
+:global([data-device="phone"]) .page .title {
+  font-size: var(--ph-fs-title);
+  line-height: var(--ph-lh-title);
+  letter-spacing: -0.01em;
+}
+
+:global([data-device="phone"]) .page .heading {
+  font-size: var(--ph-fs-body);
+  font-weight: var(--ph-fw-title);
+  line-height: var(--ph-lh-body);
+}
+
+:global([data-device="phone"]) .page .section .section {
+  gap: var(--ph-gap);
+}
+
+:global([data-device="phone"]) .page :is(.text, .muted) {
+  color: var(--ph-text-2);
+}
+
+:global([data-device="phone"]) .page .muted {
+  font-size: var(--ph-fs-second);
+  line-height: var(--ph-lh-second);
+}
+
+/* A link in running words, a finger high. */
+:global([data-device="phone"]) .page a {
+  display: inline-block;
+  margin: -12px 0;
+  padding: 12px 0;
+  color: var(--ph-violet-text);
+  font-weight: var(--ph-fw-button);
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+:global([data-device="phone"]) .page .setting {
+  max-width: none;
+  padding: var(--ph-side);
+  border: 0;
+  border-radius: var(--ph-r-card);
+  background: var(--ph-card);
+}
+
+/* A table wider than the screen slides in its own box; the page never does. */
+:global([data-device="phone"]) .page table {
+  display: block;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  touch-action: pan-x pan-y;
+}
+
+:global([data-device="phone"]) .page .setting > button {
+  margin-top: 12px;
+}
+
+/* A link that works no more, and the form for a new one (`SignInForm`), at a finger's sizes. */
+:global([data-device="phone"]) .page > [data-testid="callback-failed"],
+:global([data-device="phone"]) .page > [data-testid="callback-done"] {
+  gap: 12px;
+}
+
+:global([data-device="phone"]) .page > .section > p {
+  margin: 0;
+}
+
+:global([data-device="phone"]) .page > .section :is(button, input):is([type="submit"], [type="email"], [data-testid="callback-failed"] > *) {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: var(--ph-row-h);
+  border: 0;
+  font-size: var(--ph-fs-body);
+}
+
+:global([data-device="phone"]) .page > .section input[type="email"] {
+  border-radius: var(--ph-r-field);
+  background: var(--ph-fill);
+}
+
+:global([data-device="phone"]) .page > .section :is(button[type="submit"], [data-testid="callback-failed"] > button) {
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--ph-r-button);
+  background: var(--ph-main);
+  color: var(--ph-on-main);
+  font-weight: var(--ph-fw-button);
+}
+
+/* An app that starts shows its colour, not a line on what it checks (D-1088). A rule, not a word laid over: the landing page
+   shows the same words, and keeps them on a phone (P492, D-1232). */
+:global([data-device="phone"]) .page > .text[role="status"]:only-child:not([data-testid]) {
+  display: none;
+}

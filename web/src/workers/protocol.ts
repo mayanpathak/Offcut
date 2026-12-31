@@ -555,6 +555,7 @@ export interface RenderWorkerApi {
   shortsRequestAsked(p: AskedRequestInput): Promise<AskedRequest>;
   validateShortsAsked(p: AskedValidateInput): Promise<AskedCheck>;
   pickShort(p: PickInput): Promise<PickCheck>; // V6.9 (P436, D-931): the short of picked words, or why not. Stateless.
+  pickOneVideo(p: import("./protocol-one-video").OneVideoInput): Promise<PickCheck>; // App (D-1015): the whole recording as one part.
   /**
    * V6.4 (P258, the founder's B5 Q2; D-576 as read; DECLARED CHANGE, additive):
    * the detector's events on the master transcript with a neutral prosody

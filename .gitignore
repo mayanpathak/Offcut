@@ -62,3 +62,14 @@ web/dist-control/
 web/dist-brand/
 # The e2e build with `new_background` and `words_behind` on (v6.11implementation D-1160). Never committed, never deployed.
 web/dist-room/
+# The e2e build with `phone` on (docs/app D-1007). Never committed, never deployed.
+web/dist-phone/
+# The Android app: built files, this computer's own paths, signing keys (docs/app §4, §15.7).
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+*.apk
+*.aab
+*.jks
+*.keystore
