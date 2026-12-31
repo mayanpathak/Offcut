@@ -1,4 +1,4 @@
-// App (docs/app D-1015, D-1016, D-1041, §6.8b): one video, a recording of 90 seconds to 5 minutes that is not cut into shorts.
+// App (docs/app D-1015, D-1016, D-1041, §6.8b): one video, a recording of 90 seconds to 3 minutes (AP-28; the engine holds 5) that is not cut into shorts.
 // It is one short that covers the whole recording, made on the long path. The choice is made before the source has an id, so it
 // waits here, is bound to the id the moment the store shows it, and is kept on the phone: a page loaded again still knows it.
 
@@ -20,8 +20,12 @@ import { newClipId } from "./import-clip";
 import { pendingBytes, startSource } from "./import-source";
 import { ONE_VIDEO_KEY } from "./one-video-plan";
 
-/** The longest recording that may stay one video (`offcut_types::ONE_VIDEO_MAX`; a test holds this at or below it). */
-export const ONE_VIDEO_MAX_MS = 300_000;
+/**
+ * The longest recording that may stay one video: 3 minutes (the founder, 2026-12-31, AP-28). The engine reads up to 5
+ * (`offcut_types::ONE_VIDEO_MAX`; a test holds this at or below it). No 64-bit phone was ever measured, so the first release
+ * offers less than the engine holds; it is raised here when one was.
+ */
+export const ONE_VIDEO_MAX_MS = 180_000;
 
 /**
  * The same on a phone whose Chrome is a 32-bit program, whatever its memory: 0, one video is not offered there (P521, D-1267).

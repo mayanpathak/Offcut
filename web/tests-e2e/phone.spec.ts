@@ -20,7 +20,7 @@ import { faultsOf, SMALL_FOR_NOW } from "./helpers/phone";
 import { addOwnFromWord, addStockWhileWatching, changeAndRemove, makeClips, onTheEndCard, standInForStock, standsWhere, timeIt } from "./helpers/phone-broll";
 import { CONTROLS, tab, walkControls } from "./helpers/phone-controls";
 import { brollAtTheJoin, busyAtHome, exportsAndReturns, hookTitleRow, keptOnesOut, listReady, openFirst, openForLong, partsAndBack, pickOne, tellsWhatItWants, thenAShortClip, toTheGate } from "./helpers/phone-long";
-import { walkFourMinutes, walkOneVideo } from "./helpers/phone-one-video";
+import { walkOneVideo, walkThreeMinutes } from "./helpers/phone-one-video";
 import { aComputer, billing, noPriceInTheApp, openAt, PAYS } from "./helpers/phone-plans";
 import { type Visit, walkClip, walkPages } from "./helpers/phone-states";
 import { LOOK_PLAN_ANSWER, PLAN_ANSWER } from "./helpers/plan-fixtures";
@@ -315,21 +315,21 @@ SIZES.forEach(([width, height]) => {
 });
 
 /** P525 (M8): the plan in sections, what can fail on the way, and the export of one video. */
-test("four minutes as one video: a preparation that failed, a part without a plan, a new plan, the export", async ({ page }) => {
+test("three minutes as one video: a preparation that failed, a part without a plan, a new plan, the export", async ({ page }) => {
   test.setTimeout(patient(1_200_000));
-  const folder = mkdtempSync(path.join(tmpdir(), "offcut-phone-four-"));
+  const folder = mkdtempSync(path.join(tmpdir(), "offcut-phone-three-"));
   const looks = process.env.PHONE_LOOKS;
   try {
     await page.setViewportSize({ width: 360, height: 740 });
     page.setDefaultTimeout(20_000);
-    const saved = await walkFourMinutes(page, folder, (screen) => holds(page, screen, new Set()), async (name) => {
-      if (looks !== undefined) await page.screenshot({ path: path.join(looks, `four-${name}.png`) });
+    const saved = await walkThreeMinutes(page, folder, (screen) => holds(page, screen, new Set()), async (name) => {
+      if (looks !== undefined) await page.screenshot({ path: path.join(looks, `three-${name}.png`) });
     });
     const [picture = 0, sound = 0] = execFileSync("ffprobe", ["-v", "error", "-show_entries", "stream=duration", "-of", "csv=p=0", saved], { encoding: "utf8" }).trim().split(/\s+/).map(Number);
     expect(Math.abs(picture - sound)).toBeLessThan(0.1);
-    // Of the 240 seconds two silences of 21, six shorter pauses and the silent end go: about 69, as the pause rule reads them.
-    expect(picture).toBeGreaterThan(165);
-    expect(picture).toBeLessThan(180);
+    // Of the 176 seconds the silences and the pauses go: about 44, as the pause rule reads them (132 was measured).
+    expect(picture).toBeGreaterThan(125);
+    expect(picture).toBeLessThan(140);
   } finally {
     rmSync(folder, { recursive: true, force: true });
   }

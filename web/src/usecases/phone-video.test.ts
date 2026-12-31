@@ -3,7 +3,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { PHONE_OFF, setPhoneState } from "../state/phone-store";
-import { type Filmed, hdrOk, phoneRefusal } from "./phone-video";
+import { type Filmed, hdrOk, phoneRefusal, soundParts } from "./phone-video";
 
 const sound = vi.hoisted(() => ({ made: 0, fails: false }));
 vi.mock("../workers/pool", () => ({
@@ -99,5 +99,49 @@ describe("the sound engine first (D-1085)", () => {
     setPhoneState(PHONE_OFF);
     expect(await phoneRefusal(h264, () => true)).toBeUndefined();
     expect(sound.made).toBe(0);
+  });
+});
+
+describe("the sound's parts on their way to the sound worker (D-1270)", () => {
+  const plane = (first: number) => Float32Array.from([first, 0.25, -0.5]);
+  const sounds = [{ left: plane(7), right: plane(8), atS: 1, align: "peak" as const, relDb: 0, bodyLufs: -20, peakOffsetS: 0 }];
+  const music = { kind: "own" as const, left: plane(2), right: plane(3), bodyLufs: -18 };
+  const request = { voice48: plane(1), music, sounds };
+
+  it("a 32-bit phone hands the voice and the music over as copies of their own; the callers keep theirs", () => {
+    const [sent, how] = soundParts(request, () => true);
+    expect(sent).toEqual(request);
+    expect([sent.voice48, sent.music?.left, sent.music?.right].map((a, i) => a === [request.voice48, music.left, music.right][i])).toEqual([false, false, false]);
+    expect(how?.transfer).toEqual([sent.voice48.buffer, sent.music?.left.buffer, sent.music?.right.buffer]);
+    expect(new Set(how?.transfer).size).toBe(3);
+    // The effects are short and may be one array many times: they go the usual way.
+    expect(sent.sounds).toBe(sounds);
+    // Handing the copies over empties them, and not the arrays the page goes on using.
+    structuredClone(sent, { transfer: how?.transfer ?? [] });
+    expect([sent.voice48.length, request.voice48.length, music.left.length, music.right.length]).toEqual([0, 3, 3, 3]);
+  });
+
+  it("with no music the voice alone is handed over", () => {
+    const [sent, how] = soundParts({ voice48: plane(1), sounds: [] }, () => true);
+    expect("music" in sent).toBe(false);
+    expect(how?.transfer).toEqual([sent.voice48.buffer]);
+  });
+
+  it("a 64-bit phone and a computer send the request as it is, with nothing handed over", () => {
+    expect(soundParts(request, () => false)).toEqual([request]);
+    expect(soundParts(request, () => false)[0]).toBe(request);
+    setPhoneState(PHONE_OFF);
+    expect(soundParts(request, () => true)).toHaveLength(1);
+    expect(soundParts(request, () => true)[0]).toBe(request);
+  });
+
+  it("a copy that finds no room: the request goes the usual way", () => {
+    const voice48 = plane(1);
+    voice48.slice = () => {
+      throw new RangeError("Array buffer allocation failed");
+    };
+    const whole = { voice48, music, sounds };
+    expect(soundParts(whole, () => true)).toEqual([whole]);
+    expect(soundParts(whole, () => true)[0]).toBe(whole);
   });
 });

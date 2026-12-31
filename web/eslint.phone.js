@@ -9,6 +9,8 @@ export function phonePolicies(to, fromFile) {
     { from: fromFile("usecases", "phone-video.ts", "phone-video.test.ts"), allow: { to: to("workers", "media/phone-hevc.ts") } },
     // P476: both ways in ask whether HDR is taken, and whether this phone can play the file (D-1087).
     { from: fromFile("usecases", "import-clip.ts", "import-source.ts"), allow: { to: to("usecases", "phone-video.ts"), dependency: { specifiers: ["hdrOk", "phoneRefusal"] } } },
+    // P525d: the sound's parts are handed to the sound worker as a 32-bit phone needs them (D-1270).
+    { from: fromFile("usecases", "sound-program.ts"), allow: { to: to("usecases", "phone-video.ts"), dependency: { specifiers: ["soundParts"] } } },
     // P471: the way in uses today's, one after the other (D-992, D-1075).
     {
       from: fromFile("usecases", "phone-intake.ts"),

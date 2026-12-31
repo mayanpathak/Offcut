@@ -1,6 +1,6 @@
 // App (docs/app P515 to P518; §8.5a, D-1041): a recording of two minutes that stays one video, as a person walks it: the
 // question, the work, the editor that opens by itself, back to Home, and the page loaded again. The answers are recorded; the
-// work is real. P525: four minutes, whose plan comes in sections, with everything that can go wrong on the way, to the saved file.
+// work is real. P525: three minutes (AP-28: the longest a phone is offered), whose plan comes in sections, with everything that can go wrong on the way, to the saved file.
 
 import { execFileSync } from "node:child_process";
 import path from "node:path";
@@ -16,7 +16,7 @@ import { LOOK_PLAN_ANSWER } from "./plan-fixtures";
 
 const expect = soon.configure({ timeout: 20_000 });
 const TWO_MINUTES_MS = 120_000;
-const FOUR_MINUTES_MS = 240_000;
+const THREE_MINUTES_MS = 176_000;
 const words = phoneWords.oneVideo;
 
 /** The first `ms` of the 12-minute recording. */
@@ -90,9 +90,9 @@ function planFor(many: number): unknown {
 const timesOf = async (page: Page): Promise<number[]> =>
   (await page.getByTestId("plan-items").innerText()).split("\n").filter((t) => /^\d+:\d\d$/.test(t)).map((t) => Number(t.split(":")[0]) * 60 + Number(t.split(":")[1]));
 
-/** P525: four minutes. The first preparation fails; the AI has no plan for the middle section until a new one is asked for. The saved file is the answer. */
-export async function walkFourMinutes(page: Page, folder: string, holds: Holds, looks: (name: string) => Promise<void>): Promise<string> {
-  const file = firstPart(folder, FOUR_MINUTES_MS);
+/** P525: three minutes. The first preparation fails; the AI has no plan for the middle section until a new one is asked for. The saved file is the answer. */
+export async function walkThreeMinutes(page: Page, folder: string, holds: Holds, looks: (name: string) => Promise<void>): Promise<string> {
+  const file = firstPart(folder, THREE_MINUTES_MS);
   await page.addInitScript(() => {
     window.__offcutDev ??= { phoneSeed: { inApp: true } } as unknown as NonNullable<Window["__offcutDev"]>;
     // The engine gets a list of parts it must refuse, once: the preparation fails for real, after the captions and the copy.
@@ -105,7 +105,7 @@ export async function walkFourMinutes(page: Page, folder: string, holds: Holds, 
     };
   });
   const cloud = signedInCloud();
-  const api = await installFakeApi(page, { ...cloud, transcribe: { response: {}, windows: (index) => windowAnswer(index, FOUR_MINUTES_MS) }, meter: { requests: { used: 3, limit: 100 } } });
+  const api = await installFakeApi(page, { ...cloud, transcribe: { response: {}, windows: (index) => windowAnswer(index, THREE_MINUTES_MS) }, meter: { requests: { used: 3, limit: 100 } } });
   // The second of the three sections gets an answer that is no plan, which is not asked again; every other request gets one.
   let asked = 0;
   await page.route("**/api/v1/plan", async (route) => {
@@ -117,7 +117,7 @@ export async function walkFourMinutes(page: Page, folder: string, holds: Holds, 
   await page.goto("/app");
   await page.getByTestId("choose-input").setInputFiles(file);
   await expect(page.getByTestId("one-video-uses")).toHaveText(words.uses(3, 300), { timeout: 30_000 });
-  await holds("the choice, four minutes");
+  await holds("the choice, three minutes");
   await page.evaluate(() => { document.documentElement.dataset.breaks = "once"; });
   await page.getByTestId("choose-one").tap();
 
@@ -143,9 +143,9 @@ export async function walkFourMinutes(page: Page, folder: string, holds: Holds, 
   await expect(editor).toBeVisible({ timeout: patient(60_000) });
   await missing.tap();
   await expect(page.getByTestId("one-video-missing")).toHaveText(words.missing);
-  const inTheMiddle = (all: number[]): number => all.filter((s) => s > 100 && s < 140).length;
+  const inTheMiddle = (all: number[]): number => all.filter((s) => s > 65 && s < 115).length;
   const before = await timesOf(page);
-  expect([inTheMiddle(before), before.some((s) => s < 60), before.some((s) => s > 180)]).toEqual([0, true, true]);
+  expect([inTheMiddle(before), before.some((s) => s < 60), before.some((s) => s > 120)]).toEqual([0, true, true]);
 
   // A new plan says what it uses, comes whole, and the sentence goes.
   await page.getByTestId("regenerate-plan").tap();

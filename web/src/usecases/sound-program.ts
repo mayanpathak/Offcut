@@ -18,6 +18,7 @@ import { libraryTrack } from "../sound/library";
 import { packFile, type SoundFile, trackFile } from "../sound/sound-store";
 import { type Cancelled, pool, whenFree } from "../workers/pool";
 import { type OwnMusic, ownMusicOf } from "./own-music";
+import { soundParts } from "./phone-video";
 import { effectiveSound, isSilent, soundAsPlayed } from "./sound-defaults";
 
 type MixRequest = Parameters<typeof pool.audio.mixProgram>[0];
@@ -309,7 +310,7 @@ const program = createSoundProgram({
   packFile,
   decode: (bytes) => decodeStereo(bytes),
   soundCues: () => whenFree(() => pool.render.soundCues()),
-  mixProgram: (p) => whenFree(() => pool.audio.mixProgram(p)),
+  mixProgram: (p) => whenFree(() => pool.audio.mixProgram(...soundParts(p))), // App (D-1270): a 32-bit phone hands copies over
   asPlayed: soundAsPlayed,
   ownMusic: ownMusicOf,
 });

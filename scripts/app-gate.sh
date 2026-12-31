@@ -74,6 +74,7 @@ ALLOW=(
   'crates/offcut-scene/src/layers/place.rs|^    if standing\.len\(\) >= config::MOST_IN_ALL \{$'  # D-1017
   # P516: one video has its own step in place of the Director's; a computer calls the same function with the same arguments
   'web/src/usecases/run-source-pipeline.ts|^  const outcome = await directSource\(record, master, signal\);$'  # D-1041, D-1071
+  'web/src/usecases/sound-program.ts|^  mixProgram: \(p\) => whenFree\(\(\) => pool\.audio\.mixProgram\(p\)\),$'  # D-1270
   # P457: the one literal that lists every flag gains the new one (plan 15.2, table B)
   'web/src/config/features.test.ts|^    expect\(DEFAULTS\)\.toEqual\(\{ cloud_transcribe: true, .* stock_broll: false, shorts_control: false, brand_kit: false, new_background: false, words_behind: false \}\);$'  # D-986
 )
@@ -180,6 +181,8 @@ ADDITIVE=(
   web/src/persistence/prefs-repo.ts web/src/persistence/schema.ts
   # P518b: two old unit tests whose stand-in for the settings gains the filler switch (D-1258)
   web/src/usecases/pipeline-cuts.test.ts web/src/usecases/pipeline-cuts-level.test.ts
+  # P525d: the sound's parts, handed over as a 32-bit phone needs them (the founder, 2026-12-31; D-1270)
+  web/src/usecases/sound-program.ts
   # P525b: one row for /plans, only where `phone` is on (D-1235)
   web/src/routes.tsx
   # The two old tests that expected the filler switch off (D-1258)

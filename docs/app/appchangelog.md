@@ -1408,3 +1408,22 @@ The founder's yes from B4. "Stop" in the first seconds of an export took 6 to 10
 **The gate:** no removed line. **Tests.** New: each used-up limit in the app, in Chrome and on a computer, 7; the account's link and its absence, 4; the package's addresses against the site's, 1. In the browser on a build of this day: the walks for prices and words over every page in three kinds of visit and around a finished clip in two, now with `/plans` and the return from paying among them; the plans page, 7; the landing page's prices; the first path from Home to a saved short at both sizes, which also proves the engine merged in Entry 88. All green. **The page's whole unit suite, once, before the push:** 4,670 of 4,672. The two were sentences of the app's own tests that had changed on purpose, and are green after the repair: the line under a used-up limit (this entry), and the refusal of a video that is too long, which says "1.5 hours" since Entry 88. That one had been red in the first run after the merge and was overlooked there. The licence check is green. **Real calls:** none tonight; the release stands at $0.145 of its $0.50.
 
 **Owed:** `/plans` on the founder's phone, in Chrome and in the test app: the phone was not on the cable. It goes with P527. **Not run:** the rest of `phone.spec.ts` (B-roll, controls, long video, one video), whose code this batch did not touch.
+
+## Entry 91 - 2026-12-31 - P525d: three minutes, and the sound's parts on an older phone
+
+**The founder's three answers after B10b, worked in before B11's own prompts (AP-28, D-1270).**
+
+- **"One video" is offered up to 3 minutes** (it was 5). The engine still reads 5; the page offers less. No 64-bit phone was ever measured, so the first release promises the smaller number; one constant raises it.
+- **Not on older phones.** Asked again, because the answer typed was "yes" where the suggestion was "no": a phone whose Chrome is a 32-bit program is not offered one video. It makes shorts of such a recording, as before.
+- **The music on an older phone.** The page handed voice, music and effects to the sound worker as one message, which needs one free piece of memory as large as all of them; on a 32-bit phone a long video found none and lost its music (TE-79b). Such a phone now hands the voice and the music over as copies, each in its own piece. One line of `sound-program.ts` and its import; the work is in `phone-video.ts`.
+- **Milestone M8b's last line is ticked:** CI run 52749204822 on `15f2d63` was green at its first attempt.
+
+**A computer:** the same call with the same one argument as before; a test holds it to the very same object. A 64-bit phone too. A copy that finds no room falls back to the usual way.
+
+**The gate:** `sound-program.ts` joins the additive files, with one `ALLOW` row for its one changed line (D-1270). No new file.
+
+**Tests.** New: the hand-over on a 32-bit phone (copies, three pieces, the page's arrays kept, the effects as they were), with no music, on a 64-bit phone and a computer, and when the copy fails, 4. Changed: the limit's cases (180,000 offered, 180,001 and 300,000 not), and its number named. `phone-video.test.ts` and `one-video.test.ts` 36 of 36; `sound-program.test.ts` green; the type check and the linter clean. In the browser, on a build of this day: the walk that took four minutes of film now takes 2:56, the longest a phone is offered, with the same failures on the way; it saves a file of 132 seconds; green alone (5.1 minutes). One run beside a second Playwright process ended with "download canceled" at the save; alone it did not.
+
+**Not measured:** the hand-over on a real phone. The film that lost its music was three minutes on a 32-bit phone, and that is no longer offered there. P527 exports three times in a row on the founder's phone and looks for the music in each.
+
+**Not run:** the rest of `phone.spec.ts`; P531 runs it whole.

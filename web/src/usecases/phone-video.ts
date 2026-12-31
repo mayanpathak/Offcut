@@ -46,6 +46,28 @@ export async function soundFirst(narrow: () => boolean = narrowBrowser): Promise
   }
 }
 
+type MixCall = Parameters<typeof pool.audio.mixProgram>;
+
+/**
+ * The sound's parts on their way to the sound worker (P525d, D-1270). Sent the usual way, the voice and the music are written
+ * into one message, which needs one free piece of memory as large as all of them together; in a 32-bit Chrome a long video
+ * found none, and its music was left out (TE-79b). So a 32-bit phone hands the two over as copies of their own, each in its
+ * own piece. The callers keep their arrays. A copy that cannot be made, and every other device: the request as it is.
+ */
+export function soundParts(p: MixCall[0], narrow: () => boolean = narrowBrowser): MixCall {
+  if (!phoneState().phone || !narrow()) {
+    return [p];
+  }
+  try {
+    const voice48 = p.voice48.slice();
+    const music = p.music === undefined ? undefined : { ...p.music, left: p.music.left.slice(), right: p.music.right.slice() };
+    const handed = music === undefined ? [voice48.buffer] : [voice48.buffer, music.left.buffer, music.right.buffer];
+    return [{ ...p, voice48, ...(music !== undefined && { music }) }, { transfer: handed }];
+  } catch {
+    return [p];
+  }
+}
+
 /** Why this phone cannot play the video it was given, or `undefined`: then its work begins, with the sound engine's room taken. */
 export async function phoneRefusal(file: Filmed, narrow: () => boolean = narrowBrowser): Promise<RejectReason | SourceReject | undefined> {
   if (!phoneState().phone) {
