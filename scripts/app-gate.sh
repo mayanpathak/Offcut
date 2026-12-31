@@ -183,6 +183,8 @@ ADDITIVE=(
   web/src/usecases/pipeline-cuts.test.ts web/src/usecases/pipeline-cuts-level.test.ts
   # P525d: the sound's parts, handed over as a 32-bit phone needs them (the founder, 2026-12-31; D-1270)
   web/src/usecases/sound-program.ts
+  # P531 (D-1274, the audit): a lock that arrives after it was let go, on a phone
+  web/src/platform/wake-lock.ts
   # P525b: one row for /plans, only where `phone` is on (D-1235)
   web/src/routes.tsx
   # The two old tests that expected the filler switch off (D-1258)

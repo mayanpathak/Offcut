@@ -1574,3 +1574,30 @@ The fifteen notes are in the report (1.3 to 1.5, 2.2 to 2.4, 3.2, 3.3, 4.2, 4.3,
 **Decided unattended (reversible):** the merge is made in B11 and not at the Close.
 
 **Gate:** `gate: ok`.
+
+## Entry 99 - 2026-12-31 - P531: the audit's fixes
+
+**The blocker and both majors are fixed, each with its test; two small ones too; the rest is listed with its reason (D-1274).** The report: `sh2clips/reports/app-audit-before-merge.md`.
+
+| | What was wrong | What it is now | Its test |
+|---|---|---|---|
+| 1.1 blocker | The installed app on a tablet, a Chromebook or with "Desktop site" on showed the website's prices and a working checkout | `decidePhone` (`usecases/start-phone.ts`) hides prices and closes paying when the package opened the page (`openedByApp`: its referrer, or the visit's mark), whatever the device; phone mode stays off there. A computer's own "standalone" window, and another app's referrer, keep the prices | `start-phone.test.ts`: three devices, the later page of the visit, and the two cases that keep prices; `phone.spec.ts`: the account and the landing page in a computer-sized Chrome that carries the app's mark: no price, no phone screen, no call to the merchant |
+| 4.1 major | One missed download of a late part left phone mode and lost the open video | `ui/phone/late.ts`: three tries, 0.8 s apart, before the boundary hears of it; the editor fetches the B-roll picker, the brand panel and the bar's note when it opens | `late.test.ts` (4) |
+| 5.1 major | A lock let go while it was still being asked for stayed on (a long video opened again without its file) | `platform/wake-lock.ts`, eight added lines: on a phone, the lock that arrives late is released and nothing listens to it. A computer does not enter the branch (AP-13); the same slip stays in the base's code there | `wake-lock-phone.test.ts` (3: released on a phone; a kept lock untouched; a computer as it was) |
+| 5.2 minor | The lock was held while a finished short waited for a tap | `PhoneExportShorts.tsx`: held only while a short is being made | `phone-export-shorts.test.ts`: one hold for each short, let go while it waits; none left at the end (the old line expected one hold for the whole batch) |
+| (the walks) | With `main`'s new legal words the Refund Policy said "Creator is charged when you buy it", inside the app too: no price, but our own rule lets no sentence name buying there (the three "no price on any page" walks went red on it, as they should) | Wherever prices are hidden it reads "when the plan starts": the phone's overlay, and `LegalPage.tsx` (five added lines) for a visit that shows the website's own pages. A computer reads the website's sentence | `legal-page-charged.test.ts` (3); the three walks |
+| 2.1, 3.1 minor | The plan's table of phone files, and the count of engine lines, were behind | §6.3's table has the seven rows; §15.6 and the technical spec name the ninth line (D-1257) | |
+| 1.2 minor | Google's wording not checked | Read on Google's own help page on 2026-12-31: an app that sells nothing inside may say where to buy "without direct links"; its example is "Go to our website to upgrade your subscription to Premium". Our two sentences stay | |
+| 7.2 minor | The legal page said nothing can be bought | Answered by the merge of `main` (Entry 98) | |
+
+**The store sheet:** `console-steps.md` leaves tablets and Chromebooks out of the device catalogue (marked "not verified in the Console"); `listing.md` says "made for" phones with Qualcomm or ARM graphics, not "works on" (7.4).
+
+**Not changed, with the reason (for 1.1 or never):** "Checkout step" in Settings' list of events (1.4: true in a phone's own browser); the word "Pricing" in the landing page's bar where the app shows that page off a phone (1.5: it shows no price; an old style file would have to change); `saturating_add` in `fillers.rs` (3.3: cannot overflow; an engine change means every proof again); the stale marks and the waiting copy (4.2, 4.3). **Owed at the Close:** Google's key in the link file (6.1). **The founder's, at CP B:** "Up to 45 minutes" (7.1), "Go back to the app." (7.3), the contact address (7.5).
+
+**Old files:** `platform/wake-lock.ts` (eight added lines; now in the gate's additive list) and `ui/pages/LegalPage.tsx` (five added lines; it was in the list); both in the plan's table A. Two new source files (`late.ts`, `copy/phone-legal-pay.ts`), three new test files.
+
+**Tests, once:** the new and touched unit tests (the phone decision, the lock, the late parts, the legal sentence, the overlay) and the phone screens that changed: 12 files, 93 tests; the type check and the linter: clean. **The browser:** `phone.spec.ts` whole on the build of this code (`dist-phone`, page step only), three times: the first run found the legal sentence (23 of 26, the three "no price on any page" walks red), the second its second place (25 of 26, the visit whose phone screens did not load), **the third 26 of 26 green** (20.5 minutes on a busy computer; 9.7 on a quiet one), the three-minute walk in it.
+
+**Not run:** a real tablet, a Chromebook or "Desktop site" inside the installed app (no such device here; the unit test and a computer-sized Chrome stand in); the wake lock on the phone (P527 reads it).
+
+**Gate:** `gate: ok`.

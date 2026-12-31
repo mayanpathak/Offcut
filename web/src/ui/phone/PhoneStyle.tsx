@@ -13,10 +13,13 @@ import { EnhancePanel } from "../components/EnhancePanel";
 import { StylePanel } from "../components/StylePanel";
 import { IconButton } from "../primitives/IconButton";
 import styles from "./editor.module.css";
+import { late } from "./late";
 import { CloseIcon } from "./phone-icons";
 import { useBack } from "./use-back";
 
-const PhoneBrand = FEATURES.brand_kit ? lazy(() => import("./PhoneBrand").then((file) => ({ default: file.PhoneBrand }))) : null;
+// Fetched with the editor, and asked for again if the network missed it (P531).
+const loadBrand = late(() => import("./PhoneBrand"));
+const PhoneBrand = FEATURES.brand_kit ? lazy(() => loadBrand().then((file) => ({ default: file.PhoneBrand }))) : null;
 
 const LIST = '[data-testid="sound-list"]';
 

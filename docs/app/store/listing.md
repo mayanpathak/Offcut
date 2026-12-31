@@ -39,7 +39,7 @@ YOUR VIDEO STAYS ON YOUR PHONE
 The video itself is never uploaded: the editing happens on your phone. To write the captions, the sound is sent to our server and a captions provider; neither keeps the sound or the words after the request. To plan the edit, the words of the transcript are sent to an AI provider. The privacy page lists everything that leaves your phone.
 
 WHICH PHONES WORK
-Offcut needs Android 12 or later and an up-to-date Chrome. It works on phones with Qualcomm (Adreno) or ARM (Mali, Immortalis) graphics. It does not work yet on Samsung phones with an Exynos "Xclipse" chip, such as the Galaxy S24, S24+, S24 FE, A55 and A56: Chrome does not yet give those chips the graphics Offcut needs. Phones with less than 4 GB of memory are not supported. On some older phones the finished video is 720p, and an export takes a few minutes.
+Offcut needs Android 12 or later and an up-to-date Chrome. It is made for phones with Qualcomm (Adreno) or ARM (Mali, Immortalis) graphics. It does not work yet on Samsung phones with an Exynos "Xclipse" chip, such as the Galaxy S24, S24+, S24 FE, A55 and A56: Chrome does not yet give those chips the graphics Offcut needs. Phones with less than 4 GB of memory are not supported. On some older phones the finished video is 720p, and an export takes a few minutes.
 
 GOOD TO KNOW
 • English speech, one speaker.

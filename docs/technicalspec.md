@@ -1003,6 +1003,7 @@ offcut/
 │   │   │   ├── link.test.ts
 │   │   │   ├── privacy-link.ts  (Link release, docs/link DC-43) the privacy page's section on YouTube links, shown only with link_source; held by messages.ts
 │   │   │   ├── phone-overlay.ts            (App, P459; docs/app §6.9, D-1036, D-1053) the words that are wrong on a phone, with their phone wording, and `layPhoneWords`, which the boot calls
+│   │   │   ├── phone-legal-pay.ts          (App, P531; D-1274) the Refund Policy's one sentence that names buying, and its words where prices are hidden
 │   │   │   ├── phone-overlay.test.ts       (App, P459) the words laid over a copy of the copy: a string, a function, every entry, the three spread copies, no entry that would not be reached
 │   │   │   ├── phone-banned.ts             (App, P493; docs/app §12.5) the words that never stand on a phone screen; read by the copy's test and the drawn scan, loaded by no page
 │   │   │   ├── phone-banned.test.ts        (App, P493) no such word in any string or function a phone can draw; the texts in lists land under their own heading and keep who receives what
@@ -1043,6 +1044,7 @@ offcut/
 │   │   │   ├── phone.test.ts               (App, P458) `phone.ts`: the hints, each sign of the app, what is withdrawn and what is not
 │   │   │   ├── simd-probe.ts
 │   │   │   ├── wake-lock.ts           (V6.1) the screen wake lock and the title while a long source works (D-418)
+│   │   │   ├── wake-lock-phone.test.ts     (App, P531; D-1274) a lock that arrives after it was let go: released on a phone, as it was on a computer
 │   │   │   ├── save-folder.ts         (V6.4) chooseFolder (showDirectoryPicker, feature-detected: Chrome and Edge, PS §9.3), saveInto; a cancel or refusal is no folder (v6.4implementation D-590, P265)
 │   │   │   ├── save-folder.test.ts    (V6.4) no picker, chosen, cancelled or refused, a write closed, a failed write aborted
 │   │   │   ├── save-folder.phone.test.ts   (App, P507) no folder on a phone, the folder as before on a computer
@@ -1623,6 +1625,7 @@ offcut/
 │   │       │   ├── DeleteAccountPage.tsx       (App, P529a; D-1272) `/delete-account`: asking for an account to be deleted without the app; no sign-in, no request
 │   │       │   ├── plans-page.test.ts          (App, P525b) each row of docs/app Â§6.8c's table; no price for one frame inside the app
 │   │       │   ├── delete-account-page.test.ts  (App, P529a) what the store asks of that address; no price on it
+│   │       │   ├── legal-page-charged.test.ts  (App, P531) that sentence on a computer, where prices are hidden, and laid twice
 │   │       │   ├── SettingsPage.tsx
 │   │       │   ├── ShortsPage.tsx     (V6.4) the list of shorts (§45.8)
 │   │       │   ├── landing-page-arrival.test.ts  (V6.11.1, P607) the queue's own work on a listed short does not move a visitor from the landing page
@@ -1664,6 +1667,7 @@ offcut/
 │   │       ├── dev-hooks.ts           `__offcutDev`: the page's development hooks, never in a production build (v4implementation D-155, v4changelog Entry 21)
 │   │       ├── phone/                      (App; docs/app §4) the phone's own screens, fetched on a phone only
 │   │       │   ├── PhoneBoundary.tsx     (App, P459; D-1028, D-1052) a phone's screen that fails: the mark, then one reload
+│   │       │   ├── late.ts                     (App, P531; D-1274) a late-loaded part asked for three times before its failure is told; the editor fetches its late parts when it opens
 │   │       │   ├── BottomSheet.tsx       (App, P469; §6.4, D-1088) the editor's sheet: three heights, dragged by a finger, settled by a spring; the video above gets smaller with it
 │   │       │   ├── ModalSheet.tsx        (App, P469) a sheet over a screen, for whatever asks or lists
 │   │       │   ├── PhoneAsk.tsx          (App, P469; D-1034) the four questions only a phone asks
@@ -1764,6 +1768,7 @@ offcut/
 │   │       │   ├── phone-icons.tsx         (App, P471; D-1088) Material Symbols Rounded, as inline SVG
 │   │       │   ├── PhoneRoot.tsx         (App, P459; docs/app §6.3, D-990, D-1051, D-1052) the root of a phone's page: `data-device` and the viewport while the address is not `/`, `/` to `/app` inside the app
 │   │       │   ├── phone-root.test.ts    (App, P459) the page dressed and undressed by address, no landing page inside the app, the boundary's mark and its one reload
+│   │       │   ├── late.test.ts                (App, P531) three tries, the last failure told, the fetch at the editor's start silent
 │   │       │   ├── boot.ts               (App, P458, P459; docs/app §6.3) the first of the phone's files, fetched by `main.tsx` before the start: the words laid over the copy, the root stored; on `/app` it has the sound engine made first (D-1085)
 │   │       │   └── boot.test.ts          (App, P460c; D-1085) the sound engine made at the start of `/app`, and on no other page
 │   │       ├── hooks/
@@ -7479,6 +7484,6 @@ Each (assumption) of §41-§52 is measured by the experiment or release named be
 
 - `offcut_types::ONE_VIDEO_MAX` = 300,000 ms. `Assembly::with_limit` reads an assembly up to it; `MAX_CLIP_DURATION` and `MAX_SHORT_DURATION` stay 90,000.
 - `pick_one_video` (crate `offcut-plan`, with its wasm entry and one worker method, types in `workers/protocol-one-video.ts`): the whole recording as one short, with the rules' cuts.
-- **The 8 changed lines (D-1017):** `assembly.rs` (the limit read on the way in); `validate.rs`: `limit` and `punch_rule` take `by_speech(t)`, the per-clip cap is `by_length(limits.max_per_clip, per)`, the punch cap is `MAX_PUNCH * per`; `layers/place.rs`: `most_in_all(screen.until)` in two places. Above 90 seconds the caps are counted per 75 seconds of speech (twice only from 112.5 seconds, D-1259) and the B-roll count per 90 seconds of video. **At and below 90 seconds every answer is the same as before; each line has an "equal answers" test.**
+- **The 8 changed lines (D-1017; a ninth, in `offcut-wasm-render/src/cuts_api.rs`, belongs to the filler words, D-1257):** `assembly.rs` (the limit read on the way in); `validate.rs`: `limit` and `punch_rule` take `by_speech(t)`, the per-clip cap is `by_length(limits.max_per_clip, per)`, the punch cap is `MAX_PUNCH * per`; `layers/place.rs`: `most_in_all(screen.until)` in two places. Above 90 seconds the caps are counted per 75 seconds of speech (twice only from 112.5 seconds, D-1259) and the B-roll count per 90 seconds of video. **At and below 90 seconds every answer is the same as before; each line has an "equal answers" test.**
 - **The page** (`usecases/one-video.ts`): offered for a recording above 90 seconds and up to `ONE_VIDEO_MAX_MS` (180,000: the founder's 3 minutes; a test holds it at or below the engine's), on a phone with 4 GB or more whose Chrome is 64-bit. **The plan is asked in sections** of ordinary size (`usecases/plan-sections.ts`, `plan-in-sections.ts`), so the server sees ordinary requests and needs no change; the answers are joined, and a missing section is said and can be asked again.
 - **No file under `server/` changed in this release.**

@@ -33,11 +33,14 @@ import { PhoneVideo } from "./PhoneVideo";
 import { PhoneVisuals, useMissingPart } from "./PhoneVisuals";
 import { nearWord, PhoneWordSheet, useWordDetent } from "./PhoneWordSheet";
 import { useStayOpen } from "./stay-open";
+import { fetchLateParts, late } from "./late";
 import { useBack } from "./use-back";
 import { useRest } from "./use-rest";
 
-// The one B-roll picker (D-1021), over whatever tab is open; its code is fetched when it first opens.
-const PhoneBrollPicker = FEATURES.layers ? lazy(() => import("../components/BrollPicker").then((file) => ({ default: file.PhoneBrollPicker }))) : null;
+// The one B-roll picker (D-1021), over whatever tab is open. Its code is fetched when the editor opens, and asked for
+// again if the network missed it (P531).
+const loadPicker = late(() => import("../components/BrollPicker"));
+const PhoneBrollPicker = FEATURES.layers ? lazy(() => loadPicker().then((file) => ({ default: file.PhoneBrollPicker }))) : null;
 
 const PANELS: Readonly<Record<Tab, () => ReactNode>> = {
   captions: () => <CaptionEditor />,
@@ -82,6 +85,8 @@ export function PhoneEditor({ onBack, toList }: { onBack: () => void; /** The cl
   // Its dialog has no entry of its own (D-1250): back would leave the video under it.
   useBack(picking, () => { useBrollStore.getState().pick(null); });
   const height = useWordDetent(detent);
+  // The late parts are fetched now, while the network that brought the captions is there (P531, the audit's 4.1).
+  useEffect(fetchLateParts, []);
   // A failure that has just come must be seen.
   const news = useClipStore((s) => s.failure?.code ?? "");
   useEffect(() => {

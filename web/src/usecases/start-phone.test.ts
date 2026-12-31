@@ -56,6 +56,38 @@ describe("decidePhone", () => {
     expect([v.phoneAllowed(), v.pricesHidden(), v.landingPricesHidden()]).toEqual([false, false, false]);
     expect(window.sessionStorage.length).toBe(0);
   });
+  // P531 (the audit's 1.1): the installed app on a tablet, a Chromebook, or a phone with "Desktop site" on.
+  it.each([
+    ["a tablet", false, "Android"],
+    ["a Chromebook", false, "Chrome OS"],
+    ["a phone with Desktop site on", false, "Linux"],
+  ])("the package on %s: no phone, and no price and no way to pay", async (_name, mobile, platform) => {
+    hints.mobile = mobile;
+    hints.platform = platform;
+    Object.defineProperty(document, "referrer", { value: "android-app://com.offcut.app/", configurable: true });
+    const first = await visit();
+    expect(first.decidePhone()).toBe(first.PHONE_OFF);
+    expect(first.phoneState()).toBe(first.PHONE_OFF);
+    expect([first.phoneAllowed(), first.pricesHidden(), first.landingPricesHidden()]).toEqual([false, true, true]);
+    const { payingOpen, openPaying } = await import("../platform/phone");
+    openPaying();
+    expect(payingOpen()).toBe(false);
+    // A later page of the same visit has lost the referrer: the mark holds.
+    Object.defineProperty(document, "referrer", { value: "", configurable: true });
+    const later = await visit();
+    expect(later.decidePhone()).toBe(later.PHONE_OFF);
+    expect([later.pricesHidden(), later.landingPricesHidden()]).toEqual([true, true]);
+  });
+  it("a computer whose own window is standalone, and another app's referrer: prices stay", async () => {
+    hints.mobile = false;
+    hints.platform = "Windows";
+    Object.defineProperty(document, "referrer", { value: "android-app://com.other.app/", configurable: true });
+    const v = await visit("standalone");
+    expect(v.decidePhone()).toBe(v.PHONE_OFF);
+    expect([v.pricesHidden(), v.landingPricesHidden()]).toEqual([false, false]);
+    expect(window.sessionStorage.length).toBe(0);
+    Object.defineProperty(document, "referrer", { value: "", configurable: true });
+  });
   it("a phone with the denied mark is none, and sees no price all the same", async () => {
     const before = await visit();
     before.mark(before.DENIED_MARK);

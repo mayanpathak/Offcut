@@ -106,11 +106,13 @@ function Batch({ batch, shown }: { batch: ExportBatch; shown: boolean }) {
   const [asking, setAsking] = useState(false);
   const [stopping, setStopping] = useState(false);
   const works = batch.phase !== "done";
+  // Awake while a short is being made, and not while one waits for the person's tap (P531, the audit's 5.2; D-1000).
+  const making = batch.phase === "running";
   useEffect(() => {
-    if (!works) return undefined;
+    if (!making) return undefined;
     const awake = holdAwake(() => undefined);
     return () => { awake.release(); };
-  }, [works]);
+  }, [making]);
   useBack(shown, () => {
     if (!works) endBatch();
     else if (!stopping) setAsking(true);

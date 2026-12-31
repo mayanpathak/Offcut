@@ -52,7 +52,8 @@ Internal testing needs no review, no Data safety form and no way in for reviewer
 1. **Test and release → Reach and devices → Device catalog** (or search **Device catalog**).
 2. **Manage exclusion rules → RAM:** exclude devices with **less than 4 GB**. The Console counts memory in MB, and a phone sold as "4 GB" is listed a little under 4,000. Choose the number so that 4 GB phones stay in and 3 GB phones go out: about 3,500 MB. (Not verified in the Console: look at how two phones you know are listed before you save.)
 3. **Manage exclusion rules → System on Chip:** exclude each of Samsung's Xclipse chips. Search the list for these names and tick each: **Exynos 2200, Exynos 2400, Exynos 2400e, Exynos 2500, Exynos 2600, Exynos 1480, Exynos 1580, Exynos 1680**.
-4. **Save.** The catalogue then says how many devices are left out.
+4. **Tablets and Chromebooks (added after the audit, P531):** in the same catalogue, filter by **Form factor: Tablet**, select all, **Exclude**; the same for **Chromebook**. Version 1 is made for phones: on a tablet the app would show the computer's page (with no price and no way to pay: the app hides them there too). (Not verified in the Console: if the catalogue has no such filter in your account, tell Claude what it shows.)
+5. **Save.** The catalogue then says how many devices are left out.
 
 If the Console has no rule for chips in your account: use the catalogue's search for each chip name, select all its devices, **Exclude**. This step is listed in the plan as "to verify in the Console": tell Claude what you saw.
 

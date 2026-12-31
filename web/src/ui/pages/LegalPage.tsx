@@ -7,6 +7,8 @@ import { Link, Navigate, useParams } from "react-router";
 
 import { FEATURES } from "../../config/features";
 import { LEGAL_DOCS, type LegalDoc, messages } from "../../copy/messages";
+import { layCharged } from "../../copy/phone-legal-pay";
+import { pricesHidden } from "../../usecases/start-phone";
 import styles from "../styles/pages.module.css";
 
 // V6.8 (DC-60): the Terms' line and the Privacy Policy's section on the person's clips and stock video.
@@ -30,6 +32,9 @@ export function LegalPage({ homePath }: { homePath: string }) {
   if (!isLegalDoc(doc)) {
     return <Navigate to={homePath} replace />;
   }
+  // App (P531, D-996): where prices are hidden, also off a phone's own screens, the Refund Policy's one sentence that
+  // names buying has the app's words. A computer never enters; on a phone the overlay has laid them already.
+  if (pricesHidden()) layCharged();
   const page = messages.legal.docs[doc];
   return (
     <main className={styles.page} data-theme="dark">

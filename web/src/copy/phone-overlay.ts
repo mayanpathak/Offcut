@@ -15,6 +15,7 @@ import { longCopy, longErrors, longPageDuration, longRejections } from "./long";
 import { convertCopy, fasterCopy, latePlanCopy, lookCopy } from "./look";
 import { type LegalDoc, messages } from "./messages";
 import { audioQuotaCard } from "./meter";
+import { CHARGED } from "./phone-legal-pay";
 import { phoneWords } from "./phone-words";
 import { planCopy, planFoundLines, planKindNames } from "./plan";
 import { shortsCopy } from "./shorts";
@@ -279,6 +280,9 @@ export const phoneLegal: Partial<Record<LegalDoc, Readonly<Record<string, readon
   refunds: {
     // On a phone one cancels on `/plans`, in the browser (D-1235); the phone's account has no way to.
     Cancelling: [["from your account page.", "on the plans page of Offcut's website."]],
+    // P531: the words that came with Creator's sale (`main`, 2026-12-30) say "when you buy it"; inside the app no
+    // sentence names buying (D-996). The fact stays: when it is charged.
+    "What you pay": [CHARGED],
   },
 };
 

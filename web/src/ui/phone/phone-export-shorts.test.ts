@@ -98,6 +98,9 @@ it("three kept shorts: each waits for its tap, and Save goes on to the next", as
   await tap("shorts-export-start");
   expect(get("kept-ready").textContent).toBe(words.ready(1, 3));
   expect(did.opened).toEqual([1]);
+  // P531 (the audit's 5.2): awake while the short was made, and let go while it waits for the tap.
+  expect(phase()).toBe("waiting");
+  expect([did.awake.mock.calls.length, did.letGo.mock.calls.length]).toEqual([1, 1]);
   await tap("shorts-export-download");
   expect(get("kept-ready").textContent).toBe(words.ready(2, 3));
   await tap("shorts-export-download");
@@ -108,8 +111,8 @@ it("three kept shorts: each waits for its tap, and Save goes on to the next", as
   expect(get("kept-done").textContent).toBe(words.saved(3));
   await tap("shorts-export-close");
   expect(useShortsStore.getState().exporting).toBeNull();
-  expect(did.awake).toHaveBeenCalledOnce();
-  expect(did.letGo).toHaveBeenCalledOnce();
+  // One hold for each short that was made, each let go: none is left at the end.
+  expect([did.awake.mock.calls.length, did.letGo.mock.calls.length]).toEqual([3, 3]);
 });
 
 it("the last one saved can be saved again, while the next is made and at the end (Chrome's own question was cancelled)", async () => {

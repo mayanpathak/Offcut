@@ -3,6 +3,7 @@
 
 import { type Browser, expect, type Page } from "@playwright/test";
 
+import { faultsOf } from "./phone";
 import { FAKE_CHECKOUT_URL, FAKE_PORTAL_URL, type FakeApi, type FakeApiOptions, installFakeApi } from "./fake-api";
 
 const RENEWS = Math.floor(Date.UTC(2030, 0, 3, 12) / 1000);
@@ -71,6 +72,33 @@ export async function aComputer(browser: Browser): Promise<void> {
     // The page that sends it on is fetched, and no screen of a phone, nor its start.
     expect(asked.some((path) => path.includes("/assets/PlansPage-"))).toBe(true);
     expect(asked.filter((path) => /\/assets\/(Phone[A-Z]|boot-)/u.test(path)), "no phone screen").toEqual([]);
+  } finally {
+    await context.close();
+  }
+}
+
+/**
+ * P531 (the audit's 1.1): the Android package where the device is no phone: a tablet, a Chromebook, or a phone with
+ * Chrome's "Desktop site" on. The website's own page is shown, with no price and no way to pay.
+ */
+export async function theAppOffAPhone(browser: Browser): Promise<void> {
+  const context = await browser.newContext({ isMobile: false, hasTouch: false, userAgent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36", viewport: { width: 1280, height: 800 } });
+  try {
+    const page = await context.newPage();
+    // The visit was seen inside the package (its referrer leaves the same mark).
+    await page.addInitScript(() => { window.sessionStorage.setItem("offcut.phone.app", "1"); });
+    const api = await installFakeApi(page, { session: { plan: "free" } });
+    await routeMerchant(page);
+    await page.goto("/account", { waitUntil: "domcontentloaded" });
+    await expect(page.getByTestId("account-signed-in")).toBeVisible({ timeout: 20_000 });
+    await expect(page.locator("html")).not.toHaveAttribute("data-device", "phone");
+    await expect(page.getByRole("button", { name: /\$\d/u })).toHaveCount(0);
+    expect((await faultsOf(page)).prices).toEqual([]);
+    await page.goto("/", { waitUntil: "domcontentloaded" });
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible({ timeout: 20_000 });
+    await expect(page.getByTestId("pricing")).toHaveCount(0);
+    expect((await faultsOf(page)).prices).toEqual([]);
+    expect(billing(api)).toEqual([]);
   } finally {
     await context.close();
   }

@@ -12,10 +12,12 @@ import { useUiStore } from "../../state/ui-store";
 import { IconButton } from "../primitives/IconButton";
 import styles from "./editor.module.css";
 import { ExportLine, PhoneExportButton, useExportsLeft } from "./PhoneExportButton";
+import { late } from "./late";
 import { BackIcon } from "./phone-icons";
 
 /** P488b: on Free, that the brand is exported on Creator; it takes the place of "Saved", which a phone's bar has no third line for. */
-const BrandExportNote = FEATURES.brand_kit ? lazy(() => import("../components/BrandExportNote").then((file) => ({ default: file.BrandExportNote }))) : null;
+const loadNote = late(() => import("../components/BrandExportNote"));
+const BrandExportNote = FEATURES.brand_kit ? lazy(() => loadNote().then((file) => ({ default: file.BrandExportNote }))) : null;
 
 export function PhoneAppBar({ onBack, toList }: { onBack: () => void; toList: boolean }) {
   const saving = useUiStore((s) => s.save === "saving");

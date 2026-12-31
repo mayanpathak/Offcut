@@ -6,7 +6,7 @@ import type { DataRouter } from "react-router";
 
 import { DEV_HOOKS } from "../config/env";
 import { browserProbe } from "../platform/capability";
-import { allowPhone, hidePrices, isAndroidPhone, shownAsApp, withdrawPhone } from "../platform/phone";
+import { allowPhone, hidePrices, isAndroidPhone, openedByApp, shownAsApp, withdrawPhone } from "../platform/phone";
 import { PHONE_OFF, type PhoneState, setPhoneState } from "../state/phone-store";
 
 // A component may not import `platform`, and `main.tsx` needs two imports only.
@@ -53,10 +53,16 @@ export function mark(name: string): boolean {
 
 /**
  * Whether this visit is an Android phone's, and inside the app. Called once, only with the flag on. A phone that
- * carries the "denied" mark is none, and sees no price all the same.
+ * carries the "denied" mark is none, and sees no price all the same; so does the package on a device that is no phone.
  */
 export function decidePhone(): PhoneState {
   if (!isAndroidPhone({ mobile: browserProbe.mobileHint(), platform: browserProbe.platformHint() })) {
+    // P531 (the audit's 1.1): the package on a tablet, a Chromebook or with "Desktop site" on is no phone, and shows
+    // no price and takes no payment all the same (AP-1). A computer carries neither sign, and nothing is set there.
+    if (openedByApp(document.referrer, marked(IN_APP_MARK))) {
+      mark(IN_APP_MARK);
+      hidePrices(true);
+    }
     return PHONE_OFF;
   }
   // A test forces it before the page loads (`ui/dev-hooks.ts` keeps the seed); a production build has no such branch.

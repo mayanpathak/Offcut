@@ -24,6 +24,15 @@ export function shownAsApp(match: (query: string) => boolean, referrer: string, 
   );
 }
 
+/**
+ * Whether the Android package shows a page that is no phone's: on a tablet, a Chromebook, or with Chrome's "Desktop
+ * site" on (P531, the audit's 1.1). Only the package's own two signs count: a computer's own window is "standalone"
+ * too, and keeps its prices.
+ */
+export function openedByApp(referrer: string, marked: boolean): boolean {
+  return marked || referrer.startsWith(APP_REFERRER);
+}
+
 let allowed = false;
 let hidden = false;
 let insideApp = false;

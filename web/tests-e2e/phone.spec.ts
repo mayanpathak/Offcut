@@ -21,7 +21,7 @@ import { addOwnFromWord, addStockWhileWatching, changeAndRemove, makeClips, onTh
 import { CONTROLS, tab, walkControls } from "./helpers/phone-controls";
 import { brollAtTheJoin, busyAtHome, exportsAndReturns, hookTitleRow, keptOnesOut, listReady, openFirst, openForLong, partsAndBack, pickOne, tellsWhatItWants, thenAShortClip, toTheGate } from "./helpers/phone-long";
 import { walkOneVideo, walkThreeMinutes } from "./helpers/phone-one-video";
-import { aComputer, billing, noPriceInTheApp, openAt, PAYS } from "./helpers/phone-plans";
+import { aComputer, billing, noPriceInTheApp, openAt, PAYS, theAppOffAPhone } from "./helpers/phone-plans";
 import { type Visit, walkClip, walkPages } from "./helpers/phone-states";
 import { LOOK_PLAN_ANSWER, PLAN_ANSWER } from "./helpers/plan-fixtures";
 
@@ -527,5 +527,9 @@ test.describe("the plans page", () => {
 
   test("on a computer: the account's page, as it is", async ({ browser }) => {
     await aComputer(browser);
+  });
+
+  test("the app where the device is no phone (a tablet, Desktop site): the website's page, and no price", async ({ browser }) => {
+    await theAppOffAPhone(browser);
   });
 });
