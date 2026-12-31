@@ -6,3 +6,12 @@ export const PRICES_USD = {
   creatorMonthly: 15,
   creatorAnnual: 144,
 } as const;
+
+/**
+ * What a month's plan holds beside exports, for the price cards (P611; PS §11): requests to the AI for shorts, and
+ * hours of video transcribed. The server's `plan/meter.rs` enforces them; `landing.test.ts` holds the two together.
+ */
+export const PLAN_LIMITS = {
+  free: { requests: 3, hours: 5 },
+  creator: { requests: 100, hours: 50 },
+} as const;

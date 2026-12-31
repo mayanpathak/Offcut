@@ -306,7 +306,7 @@ export const messages = {
   },
   callback: {
     verifying: "Signing you in…", signedIn: "You are signed in",
-    returnToTab: "If you have a video open in another tab, go back to it: that tab is signed in too.", openApp: "Go to Offcut",
+    returnToTab: "If you have Offcut open in another tab, go back to it: that tab is signed in too.", openApp: "Go to Offcut",
   },
   // `/account` (TS C-11, C-18; PS §17). A date is the day a period ends, as the legal pages write one.
   account: {
@@ -347,7 +347,7 @@ export const messages = {
   // each change (buildplan.md §10.3). Not reviewed by a lawyer. The wording rules
   // at the top of this file apply.
   legal: {
-    updated: "Last updated 18 December 2026.",
+    updated: "Last updated 30 December 2026.",
     contactLead: "Questions? Write to",
     contactEmail: "ranupathak1986@gmail.com",
     footerContact: "Contact",
@@ -358,7 +358,7 @@ export const messages = {
         sections: [
           {
             heading: "These terms",
-            body: ["These terms cover your use of Offcut, a tool that turns a talking-head video into a finished vertical short. By using Offcut you agree to them. Offcut is in development, and parts of it are not open yet."],
+            body: ["These terms cover your use of Offcut, a tool that turns a talking-head video into a finished vertical short. By using Offcut you agree to them. Offcut is still being developed, so what it does can change."],
           },
           {
             heading: "Your videos",
@@ -367,9 +367,9 @@ export const messages = {
           {
             heading: "Plans and payment",
             body: [
-              "The plans and prices are on the home page. The Free plan starts when you create an account. Creator is not on sale yet, and until it is, nothing can be bought.",
-              "Dodo Payments will be the merchant of record: it sells the subscription to you, takes the payment and handles tax. A subscription renews at the end of each period until you cancel it. The Refund and Cancellation Policy says what happens then.",
-              "The limits of a plan are part of how it is priced. We may change plans or prices for the future, and we will tell subscribers before a change reaches them.",
+              "The plans and prices are on the home page. The Free plan starts when you create an account. Creator is paid each month or each year, in advance, and its price includes tax.",
+              "Dodo Payments is the merchant of record: it sells the subscription to you, takes the payment and handles tax. A subscription renews at the end of each period until you cancel it. The Refund and Cancellation Policy says what happens then.",
+              "The limits of a plan are part of how it is priced. Creator has no limit on exports. On both plans, the hours of video we transcribe and the requests to our AI have a monthly limit, and Offcut tells you when you reach one. We may change plans or prices for the future, and we will tell subscribers before a change reaches them.",
             ],
           },
           {
@@ -412,11 +412,11 @@ export const messages = {
           },
           {
             heading: "What we collect when you have an account",
-            body: ["Your email address, your plan and subscription status, a count of your exports with no content, and when each sign-in began and was last used. A sign-in link is kept for a day at most. You can export this data or delete your account from your account page. Dodo Payments will handle payment, so we will not see your card details, and it may keep its own billing records for tax reasons."],
+            body: ["Your email address, your plan and subscription status, a count of your exports with no content, and when each sign-in began and was last used. A sign-in link is kept for a day at most. You can export this data or delete your account from your account page. Dodo Payments handles payment, so we do not see your card details, and it may keep its own billing records for tax reasons."],
           },
           {
             heading: "Who handles it",
-            body: ["We use Vercel to serve the site, Render to run the server, Neon for the database and Cloudflare to serve the files the app downloads. Brevo sends the sign-in emails, so it receives your email address. Groq or DeepInfra writes the captions of clips sent for cloud transcription. Dodo Payments will handle payment. We do not sell your data, show ads or use third-party trackers."],
+            body: ["We use Vercel to serve the site, Render to run the server, Neon for the database and Cloudflare to serve the files the app downloads. Brevo sends the sign-in emails, so it receives your email address. Groq or DeepInfra writes the captions of clips sent for cloud transcription. Dodo Payments handles payment. We do not sell your data, show ads or use third-party trackers."],
           },
           {
             heading: "Changes",
@@ -429,8 +429,8 @@ export const messages = {
         linkLabel: "Refunds",
         sections: [
           {
-            heading: "Before Creator goes on sale",
-            body: ["Nothing can be bought yet, so nothing can be charged. This policy applies once plans go on sale."],
+            heading: "What you pay",
+            body: ["Creator is charged when you buy it, and again at the start of each month or year until you cancel. The Free plan is never charged."],
           },
           {
             heading: "Refunds",

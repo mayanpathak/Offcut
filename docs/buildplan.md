@@ -1073,7 +1073,7 @@ V7-V10 keep their five weeks, so public launch is about **February to early Marc
 
 - [ ] `/legal/:doc`: Terms of Service, Privacy Policy, Refund and Cancellation Policy (14 days), written as §10.3 says, with public pricing and a contact route. **Built ahead of V6 on 2026-11-02** (`site-pages`), since Dodo's FAQ says its review reads these on the live site. This box: re-read them against what is built by then, and add the seller's name if the founder chooses.
 - [ ] Dodo approves live payments, and tax settings are confirmed.
-- [ ] Vercel's plan terms are recorded, and the founder accepts the non-commercial-terms risk in writing (TS §29), since real money now passes through the site. V9 listed this; it comes first now.
+- [x] (Accepted by the founder in writing on 2026-12-30: a paid plan as soon as Vercel writes or warns.) Vercel's plan terms are recorded, and the founder accepts the non-commercial-terms risk in writing (TS §29), since real money now passes through the site. V9 listed this; it comes first now.
 - [ ] Copy says only what BP §10.3 allows. `privacy-network.spec.ts` is V8's, so before it exists the founder reads one network capture of a clip on the live site, as V5 did, and records it. PS §17 ties the claim to that test.
 - [ ] Live products, key and webhook secret in Render with `BILLING_API_BASE_URL=https://live.dodopayments.com`. The live webhook URL is registered. Test-mode `subscriptions` rows are wiped. This makes every offer purchasable, not only the founding one.
 - [ ] One real purchase and one refund, read in `subscriptions`.

@@ -1,7 +1,7 @@
 // Section 8: pricing (designimplementation §6, D-329). The plans, from
 // `PRICES_USD` and `LIMITS`, with the same test id, heading id and sources
-// as before. Free has a way in, "Start creating" (was "Start free" until P211a); Creator is not on sale yet
-// (v6implementation D-303), so the section offers no way to buy.
+// as before. Free has a way in, "Start creating" (was "Start free" until P211a); Creator's "Get Creator"
+// goes to the account page, which signs a person in and holds the two offers (P611, v6implementation D-303).
 
 import { m } from "motion/react";
 
@@ -16,7 +16,7 @@ import { landingPricesHidden } from "../../usecases/start-phone"; // App (P492, 
 
 const CHECK_SIZE = 16;
 
-export function Pricing({ appPath }: { appPath: string }) {
+export function Pricing({ appPath, accountPath }: { appPath: string; accountPath: string }) {
   const pricing = messages.pricing;
   const rise = useRise();
   if (landingPricesHidden()) return null; // App (D-1051): inside the app only
@@ -28,7 +28,7 @@ export function Pricing({ appPath }: { appPath: string }) {
           <h2 className={landing.h2} id="pricing-heading">
             {pricing.heading}
           </h2>
-          <p className={landing.sectionLead}>{pricing.notOnSale}</p>
+          <p className={landing.sectionLead}>{pricing.lead}</p>
         </div>
         <div className={styles.plans}>
           <m.div className={styles.plan} {...rise(0)}>
@@ -64,9 +64,9 @@ export function Pricing({ appPath }: { appPath: string }) {
                 </li>
               ))}
             </ul>
-            <Chip className={styles.planCta} dot>
-              {pricing.creator.soon}
-            </Chip>
+            <CtaLink className={styles.planCta} variant="primary" size="small" to={accountPath}>
+              {pricing.creator.buy}
+            </CtaLink>
           </m.div>
         </div>
         <p className={styles.merchant}>{pricing.merchant}</p>

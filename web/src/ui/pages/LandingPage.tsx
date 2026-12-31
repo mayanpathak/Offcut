@@ -76,7 +76,7 @@ export function LandingPage({
           <HowItWorks />
           <TryIt />
           <Privacy settingsPath={settingsPath} />
-          <Pricing appPath={appPath} />
+          <Pricing appPath={appPath} accountPath={accountPath} />
           <ComingSoon />
           <Updates />
           <FinalCall appPath={appPath} />

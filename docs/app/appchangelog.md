@@ -1559,3 +1559,18 @@ The fifteen notes are in the report (1.3 to 1.5, 2.2 to 2.4, 3.2, 3.3, 4.2, 4.3,
 **What became of each finding: P531's entry.**
 
 **Gate:** `gate: ok`.
+
+## Entry 98 - 2026-12-31 - B11: `main` merged (Creator on sale), the gate's base moved
+
+**`main` merged** (`0d5cc80`: V6.11.1's P611, pull request 47, "Creator goes on sale, the page's side"), without a conflict, before the audit's fixes are tested and before the last proofs, so that what P532 proves is what is merged. The plan gives this step to the Close; it is done here because the audit (2.4, 7.2) found `main` ahead of the base, and the proofs would otherwise be run twice. The gate compares with `0d5cc80` from now on (`BASE`; the kit's `base.txt` beside it).
+
+**What came in** (11 files, none of this release's own): the prices' words and the landing page's Pricing (`config/pricing.ts`, `copy/landing.ts`, `ui/landing/Pricing.tsx`, `ui/pages/LandingPage.tsx`), the legal pages' words now that Creator is sold (`copy/messages.ts`), their tests, one line each in the three product documents, and V6.11.1's changelog.
+
+- **The audit's 7.2 is answered by it:** the legal pages no longer say that nothing can be bought. The phone's swaps of the legal words still find their sentences (`phoneLegal`; its tests green).
+- `ui/landing/Pricing.tsx` holds both sides: `main`'s new lines and this release's phone guard.
+
+**Tests, once:** the type check; the words', the prices' and the landing page's unit tests (14 files, 88 tests); the pages that read prices and legal words (7 files, 57 tests): green. The browser's walks over every phone page run in P531, on the build made from this merge.
+
+**Decided unattended (reversible):** the merge is made in B11 and not at the Close.
+
+**Gate:** `gate: ok`.

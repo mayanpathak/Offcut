@@ -16110,3 +16110,17 @@ With both flags off nothing changes: a scene without a title behind gets the sam
 **The live checks of pull request 45, the same day, in the founder's Chrome:** the landing page stays; no second scrollbar; every card of the exported sample clip on the wall (P609 holds); the second wall and an own picture applied; own room and back. The first Apply took 495 s for 67 s of video on an idle computer, the next walls 96 s and 78 s.
 
 **Known, not changed:** a recording in its own room with a face that low is still framed at 40 %. "Try a sample" took about 11.5 minutes here: 35 MB from the asset host at 0.04 to 0.18 MB/s, while another host gave 4.7 MB/s; its first try went back to the start page after about five minutes without a message, while Offcut was in use in another tab, and was not explained. **Not run:** the browser suites and the golden frames (CI's); Free and signed out, live; a dropped file over 45 minutes, live.
+
+## Entry 592 - 2026-12-30 - V6.11.1 P611: Creator goes on sale, the page's side
+
+**Why:** the founder asked for live payments. Dodo has approved them, and the three products are in its live mode. The page still said "On sale soon" and "nothing can be bought". **This commit is merged only after Render has the live values (TS §33, "Test-mode production", the order): before that, "Get Creator" would lead to the test checkout.**
+
+**What:** the pricing section: "Get Creator" to the account page (it signs a person in, and holds the monthly and the yearly offer since V6); the line under the heading; the line under the cards says that the prices include tax, that Creator renews by itself, and that Dodo may show another currency. Both cards say the month's AI requests and hours of video, as PS §11 asks once the plan is for sale: `PLAN_LIMITS` in `config/pricing.ts`, shown with `shorts_control`. The Terms, the Privacy Policy and the Refund Policy say what is true with payments on, with today's date. The page after a sign-in link says "If you have Offcut open in another tab", since a buyer has no video open.
+
+**The founder's words, 2026-12-30:** founding members pay $144 a year too (was $99), so that offer equals the yearly plan and stays off (`FOUNDING_OFFER_ENABLED=false`); the Vercel free plan's risk is accepted, with a paid plan as soon as Vercel writes or warns.
+
+**Tests:** one new in `landing.test.ts`: the cards' limits are read against `server/src/plan/meter.rs` and `METER_REQUESTS`, and nothing says "on sale soon". The pricing case of `landing.spec.ts` is changed with the page (a declared change: two links, and the new one opens the account page).
+
+**Run here:** the unit tests of `copy`, `config`, `ui/landing` and `ui/pages`; type check, ESLint, file tree, copy codes. In the browser, on a build with the live flags: `landing`, `checkout` and `signin` specs, 57 of 59 passed; the other two describe a build with the flags off and passed on one. Both widths looked at.
+
+**Open, the founder's:** the live key and webhook, the values in Render, the test rows, the merge, one real purchase and one refund (BP §8A.8). **Not run:** a real payment. The policies are not reviewed by a lawyer, as before.

@@ -353,21 +353,23 @@ test("@smoke the page is isolated and the WASM bundle compiles under the CSP", a
   expect(await page.evaluate(() => window.cspViolations)).toEqual([]);
 });
 
-test("pricing: the plans show their prices and limits, say they are not on sale, and offer no way to buy, only a way in", async ({ page }) => {
+test("pricing: the plans show their prices and limits, Free has a way in, and Creator goes to the account page", async ({ page }) => {
   await installFakeApi(page);
   await page.goto("/");
 
   const pricing = page.getByTestId("pricing");
   await expect(pricing.getByRole("heading", { name: messages.pricing.heading })).toBeVisible();
-  await expect(pricing.getByText(messages.pricing.notOnSale)).toBeVisible();
+  await expect(pricing.getByText(messages.pricing.lead)).toBeVisible();
   await expect(pricing.getByText(messages.pricing.free.price(PRICES_USD.free), { exact: true })).toBeVisible();
   await expect(pricing.getByText(messages.pricing.creator.price(PRICES_USD.creatorMonthly, PRICES_USD.creatorAnnual))).toBeVisible();
   for (const feature of [...messages.pricing.free.features(LIMITS), ...messages.pricing.creator.features]) {
     await expect(pricing.getByText(feature)).toBeVisible();
   }
   await expect(pricing.getByRole("button")).toHaveCount(0);
-  await expect(pricing.getByRole("link")).toHaveCount(1);
+  await expect(pricing.getByRole("link")).toHaveCount(2);
   await expect(pricing.getByRole("link", { name: messages.landing.cta.startFree, exact: true })).toHaveAttribute("href", "/app");
+  await pricing.getByRole("link", { name: messages.pricing.creator.buy, exact: true }).click();
+  await expect(page).toHaveURL(/\/account$/);
 });
 
 test("the footer reaches each legal page, and each has its title, its date and a contact link", async ({ page }) => {
@@ -432,7 +434,7 @@ test("L-10: each string the tests look for is on the page once, by its name and 
     await expect(page.getByRole("button", { name: messages.notifyMe.submit, exact })).toHaveCount(1);
     await expect(page.getByLabel(messages.notifyMe.emailLabel, { exact })).toHaveCount(1);
     await expect(pricing.getByRole("heading", { name: messages.pricing.heading, exact })).toHaveCount(1);
-    await expect(page.getByText(messages.pricing.notOnSale, { exact })).toHaveCount(1);
+    await expect(page.getByText(messages.pricing.lead, { exact })).toHaveCount(1);
     for (const doc of LEGAL_DOCS) {
       await expect(footer.getByRole("link", { name: messages.legal.docs[doc].linkLabel, exact })).toHaveCount(1);
     }
