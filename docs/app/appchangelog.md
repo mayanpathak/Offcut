@@ -1482,3 +1482,37 @@ The founder's yes from B4. "Stop" in the first seconds of an export took 6 to 10
 **Not verified:** the Console's menu names and the memory rule's number were not read in the founder's Play Console; the sheet says so where it matters.
 
 **Owed:** (phone) the six screenshots.
+
+## Entry 95 - 2026-12-31 - P528: speed and size on computers
+
+**Measured on this computer (d1), in the installed Chrome at 1280 x 800, never pretending to be a phone. Three builds: the base (`7dedca7`, `build:e2e:room`, page `c1eb1a64c46b`), this branch at `cf8ecf2` without the phone switch (the same script, page `a35ac13b4944`) and with it (`build:e2e:phone`, page `cb2d624f65d1`).** The kit: `harness/b11-speed.sh`, its rows in `$KIT/b11/speed/`. No product code changed in this prompt.
+
+**What a computer fetches on a first visit** (every request of the page's own files, bytes as served):
+
+| Address | Base | This branch, switch off | This branch, switch on |
+|---|---|---|---|
+| `/` | 52 files, 12,228,146 B | 77 files, 12,319,303 B | 77 files, 12,319,302 B |
+| `/app` | 44 files, 12,118,379 B | 69 files, 12,209,536 B | 69 files, 12,209,535 B |
+| `/app/long` | 58 files, 12,156,472 B | 83 files, 12,248,721 B | 83 files, 12,248,717 B |
+
+- **25 more files and about 91 KB more (+0.75%), the same with the switch off and on.** Three of the 25 are the phone files the plan's §6.3 lets a computer fetch (`phone-store`, `phone-video`, `start-phone`). The other 22 are not new code: they are shared pieces the bundler now cuts out of the main file, because the phone's late-loaded screens use them too (the icon button, the sign-in dialog, the tooltip, the editor's and the controls' styles, the words, React's own file and others). The main file is 52,604 B smaller; the 25 files hold 101,018 B; the render worker is 6,396 B larger.
+- **The engines.** `offcut-wasm-core`: 1,136,997 B in both. `offcut-wasm-render`: 10,331,242 B in the base, 10,364,101 B here: **+32,859 B (+0.32%)**, the one-video and filler functions.
+- No file is fetched by the base alone. The page's `data-device` was never set.
+
+**The export's time** (one 60-second speech clip, 1080 x 1920, the three builds taking turns, five rounds; each row carries the processor's load before and during it):
+
+| | Base | Switch off | Switch on |
+|---|---|---|---|
+| All five rows, the middle one | 33.50 s | 32.74 s (2.3% faster) | 36.31 s (8.4% slower) |
+| The best row | 31.92 s | 31.29 s (2.0% faster) | 31.85 s (0.2% faster) |
+| Rows with the processor to themselves (load during the row at or under 50%) | 31.92, 32.78 s | 31.29, 31.67, 32.74 s | 31.85 s |
+
+- **The honest look.** Another session on this computer was encoding video during the run (not this release's; it is never stopped). An export alone loads the processor to 46 to 50%; the rows at 53 to 91% are the slower ones (33 to 61 s), in every build: the base itself scatters from 31.9 to 39.0 s. The loads during the five "switch on" rows were 70, 50, 75, 58 and 77%: four of its five rows were disturbed, which is where its slow middle comes from.
+- **Among undisturbed rows no build is slower than the base.** But "switch on" has one such row, which is too thin for a rule of 1%. **So this line is not closed here: the comparison is repeated on the final build in P532, on a quiet processor, and the batch stops there if the export is more than 1% slower.**
+- The exported files differ by a few bytes from run to run in every build (62,558,941 to 62,558,951 B): the computer's own encoder, as before.
+
+**Decided unattended (reversible):** the 25 files and 91 KB are put to the founder at CP B as a measured fact, with the recommendation to accept them (the page is not slower to use; a first visit fetches 0.75% more).
+
+**Not run:** a slow network's first paint; other computers.
+
+**Gate:** `gate: ok`.
