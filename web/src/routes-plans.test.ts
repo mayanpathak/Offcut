@@ -22,7 +22,15 @@ it.each([[false, "*"], [true, "/plans"]])("phone %s: /plans is answered by the r
   expect(router.routes.at(-1)?.path).toBe("*");
 }, 30_000);
 
-it("the package opens every page of the site but /plans (D-1237)", async () => {
+// P529a (D-1272): the address for deleting an account without the app, in the same builds.
+it.each([[false, "*"], [true, "/delete-account"]])("phone %s: /delete-account is answered by the row %s", async (phone, row) => {
+  m.phone = phone;
+  const { router } = await import("./routes");
+  expect(matchRoutes(router.routes, "/delete-account")?.at(-1)?.route.path).toBe(row);
+  expect(router.routes.at(-1)?.path).toBe("*");
+}, 30_000);
+
+it("the package opens every page of the site but /plans and /delete-account (D-1237, D-1272)", async () => {
   m.phone = true;
   const whole = [...manifest.matchAll(/android:path="([^"]+)"/gu)].map(([, at]) => at);
   const begins = [...manifest.matchAll(/android:pathPrefix="([^"]+)"/gu)].map(([, at]) => at ?? "");
@@ -30,7 +38,8 @@ it("the package opens every page of the site but /plans (D-1237)", async () => {
   const { router } = await import("./routes");
   const pages = router.routes.map((route) => route.path ?? "").filter((at) => at !== "*");
   expect(pages.length).toBeGreaterThan(6);
-  expect(pages.filter((at) => !claims(at))).toEqual(["/plans"]);
+  // Both open in the phone's own browser, never in the app: one pays there, the other must work without the app.
+  expect(pages.filter((at) => !claims(at))).toEqual(["/plans", "/delete-account"]);
   // Android reads these as patterns too, and none may stand here: they could take in more than they say.
   expect(manifest).not.toMatch(/pathPattern|pathAdvancedPattern|pathSuffix/u);
 }, 30_000);

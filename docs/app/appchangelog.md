@@ -1445,3 +1445,23 @@ The founder's yes from B4. "Stop" in the first seconds of an export took 6 to 10
 **Tests.** No web code changed; the gate. The package's addresses are held against the site's by P525c's test, which this did not touch.
 
 **Owed:** the founder's signing (`sign-release.sh`, today, when called), and with it the check that the bundle's signature is the upload key's; (phone) the icon in the launcher and the splash, photographed. Both when the phone is on the cable.
+
+## Entry 93 - 2026-12-31 - P529a: the page for deleting an account
+
+**Google Play asks for a web address where a person can ask for their account to be deleted without installing the app. The founder chose a new small page (AP-29).**
+
+- **`/delete-account`, "Delete your Offcut account"** (★, drafts until CP B): how to delete it oneself (sign in, the account, delete and confirm); or write to the site's own contact address from the account's email address, "We delete it within 30 days"; what is deleted; what is kept: the merchant's own billing records, anonymous usage events for 90 days, and the videos on the person's own device, which were never on our servers.
+- **Anyone can open it:** no sign-in, and it asks the server nothing. On a phone the bar says "Offcut" and leads Home.
+- **Where it exists:** only in a build with `phone` on, as its own late-fetched file, like `/plans`. With the flag off the address is unknown and leads to the landing page, as today.
+- **The app does not claim the address:** a link to it opens the phone's browser, so it works with or without the app. The test that holds the package's addresses against the site's now names two that stay out: `/plans` and this one.
+- **Decided unattended (reversible):** D-1272: "within 30 days"; the bar's name; the address itself.
+
+**A computer:** one thing new, and agreed: this page opens at its address, which nothing on the site links to. A computer's start fetches no new file (the page is its own late-fetched piece).
+
+**The gate:** `routes.tsx` stays additive (four added lines). Three new files with their TS §5 rows.
+
+**Tests.** New: the page through the real router row, 4 (it loads signed out and asks nothing; the mail link is the site's own; the steps, what is deleted and kept; no price, no offer); the address with the flag on and off, 2; the bar's name, 1. Changed: the package's addresses, one more that stays out. 28 of 28 in the three files. In the browser, on a build of this day: the walk for prices and a computer's words over every page, in the app, in a phone's Chrome and where the phone's screens did not load, with this page among them, 3 of 3. **The walk caught one word:** the first draft said "in your browser", which a phone never shows; reworded.
+
+**Pictures** (in the kit): the page at 360 px as a phone, and at 1280 px as a computer.
+
+**Found, not fixed:** a request by mail has to be carried out by hand, in the database; there is no tool for it. `close.md` gets the steps (P533). **For CP B:** the page's words, and whether 30 days is the promise.

@@ -85,6 +85,8 @@ export const PAGES: readonly State[] = [
   { name: "Settings, Free", path: "/settings", options: { session: FREE }, go: seen("brand-form") },
   { name: "Settings, the brand's sign-in", path: "/settings", go: brandSignIn },
   ...["privacy", "terms", "refunds"].map((doc): State => ({ name: `the page ${doc}`, path: `/legal/${doc}`, go: async (page) => { await expect(page.locator("article")).toBeVisible({ timeout: SEEN_MS }); } })),
+  // P529a (D-1272): where an account is deleted without the app. It stands in every kind of visit, and names no price.
+  { name: "the delete-account page", path: "/delete-account", go: async (page) => { await seen("delete-account-page")(page); await expect(page.getByRole("heading", { level: 1 })).toContainText("Offcut"); } },
 ];
 
 async function visitAs(page: Page, visit: Visit): Promise<void> {

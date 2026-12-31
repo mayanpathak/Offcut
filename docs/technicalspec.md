@@ -1007,6 +1007,7 @@ offcut/
 │   │   │   ├── phone-banned.ts             (App, P493; docs/app §12.5) the words that never stand on a phone screen; read by the copy's test and the drawn scan, loaded by no page
 │   │   │   ├── phone-banned.test.ts        (App, P493) no such word in any string or function a phone can draw; the texts in lists land under their own heading and keep who receives what
 │   │   │   ├── phone-words.ts              (App, P469; docs/app §12) the words of the phone's own screens
+│   │   │   ├── delete-account.ts           (App, P529a; D-1272) the words of `/delete-account`
 │   │   │   ├── privacy-link.test.ts
 │   │   │   ├── broll.ts               (V6.8, P396) the B-roll's words: one sentence per refusal of a clip, and the note where a browser may clear what is kept
 │   │   │   ├── look.ts                (V6.6b, P308) the six caption styles' names and one line each (Punch, Solo, Comic, Editorial, Neon, Type; v6.6b D-678, CP 2), held by messages.ts as `messages.look`
@@ -1619,7 +1620,9 @@ offcut/
 │   │       │   ├── AuthCallbackPage.tsx
 │   │       │   ├── AccountPage.tsx
 │   │       │   ├── PlansPage.tsx               (App, P525b; D-1235, Â§6.8c) `/plans`: a person who has only a phone pays and cancels, in the phone's own browser; elsewhere it is the account's address
+│   │       │   ├── DeleteAccountPage.tsx       (App, P529a; D-1272) `/delete-account`: asking for an account to be deleted without the app; no sign-in, no request
 │   │       │   ├── plans-page.test.ts          (App, P525b) each row of docs/app Â§6.8c's table; no price for one frame inside the app
+│   │       │   ├── delete-account-page.test.ts  (App, P529a) what the store asks of that address; no price on it
 │   │       │   ├── SettingsPage.tsx
 │   │       │   ├── ShortsPage.tsx     (V6.4) the list of shorts (§45.8)
 │   │       │   ├── landing-page-arrival.test.ts  (V6.11.1, P607) the queue's own work on a listed short does not move a visitor from the landing page

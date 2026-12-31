@@ -27,6 +27,9 @@ export const ROUTES = {
 // App (docs/app P525b, D-1235): where a person who has only a phone pays and cancels; a file of its own, fetched there alone.
 const PlansPage = FEATURES.phone ? lazy(() => import("./ui/pages/PlansPage").then((file) => ({ default: file.PlansPage }))) : null;
 
+// App (docs/app P529a, D-1272): where a person asks for their account to be deleted without the app; a file of its own, fetched there alone.
+const DeleteAccountPage = FEATURES.phone ? lazy(() => import("./ui/pages/DeleteAccountPage").then((file) => ({ default: file.DeleteAccountPage }))) : null;
+
 export const router = createBrowserRouter([
   {
     path: ROUTES.landing,
@@ -64,5 +67,6 @@ export const router = createBrowserRouter([
   { path: ROUTES.settings, element: <SettingsPage homePath={ROUTES.landing} /> },
   { path: ROUTES.legal, element: <LegalPage homePath={ROUTES.landing} /> },
   ...(PlansPage === null ? [] : [{ path: "/plans", element: <Suspense fallback={null}><PlansPage accountPath={ROUTES.account} /></Suspense> }]), // App (D-1235)
+  ...(DeleteAccountPage === null ? [] : [{ path: "/delete-account", element: <Suspense fallback={null}><DeleteAccountPage homePath={ROUTES.landing} /></Suspense> }]), // App (D-1272)
   { path: "*", element: <Navigate to={ROUTES.landing} replace /> },
 ]);

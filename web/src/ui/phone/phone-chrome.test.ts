@@ -18,7 +18,7 @@ const page = (name: string) => createElement("p", { "data-testid": "page" }, nam
 /** This window's first page is `first`; the address bar has nothing of ours before it. */
 async function openAt(first: string): Promise<void> {
   window.history.pushState(null, "", first);
-  router = createBrowserRouter(["/", "/app", "/app/long", "/account", "/settings", "/legal/:doc", "/auth/callback"].map((p) => ({ path: p, element: page(p) })));
+  router = createBrowserRouter(["/", "/app", "/app/long", "/account", "/settings", "/legal/:doc", "/auth/callback", "/delete-account"].map((p) => ({ path: p, element: page(p) })));
   await act(async () => { root.render(createElement("div", null, createElement(PhoneChrome, { router }), createElement(RouterProvider, { router }))); await Promise.resolve(); });
   await wait();
 }
@@ -40,7 +40,7 @@ afterEach(async () => {
   vi.unstubAllGlobals();
 });
 
-it.each([["/", null], ["/app", null], ["/app/long", phoneWords.home.longTitle], ["/account", "Account"], ["/settings", "Settings"], ["/legal/privacy", "Privacy"], ["/legal/terms", "Terms"], ["/legal/refunds", "Refunds"], ["/auth/callback", phoneWords.account.signIn]])("%s: %s", async (at, name) => {
+it.each([["/", null], ["/app", null], ["/app/long", phoneWords.home.longTitle], ["/account", "Account"], ["/settings", "Settings"], ["/legal/privacy", "Privacy"], ["/legal/terms", "Terms"], ["/legal/refunds", "Refunds"], ["/auth/callback", phoneWords.account.signIn], ["/delete-account", "Offcut"]])("%s: %s", async (at, name) => {
   await openAt(at);
   expect(get("phone-chrome")?.textContent ?? null).toBe(name);
 });

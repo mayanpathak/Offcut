@@ -6,6 +6,7 @@
 import { useEffect, useLayoutEffect, useRef, useSyncExternalStore } from "react";
 import type { DataRouter } from "react-router";
 
+import { deleteAccountWords } from "../../copy/delete-account";
 import { LEGAL_DOCS, messages } from "../../copy/messages";
 import { phoneWords } from "../../copy/phone-words";
 import styles from "./account.module.css";
@@ -27,6 +28,9 @@ function nameOf(path: string): { name: string; own: boolean } | null {
       return { name: phoneWords.home.longTitle, own: false };
     case CALLBACK:
       return { name: phoneWords.account.signIn, own: true };
+    // P529a (D-1272): the page hides its own way back on a phone, as the legal pages do; the bar has it.
+    case "/delete-account":
+      return { name: deleteAccountWords.bar, own: true };
     default: {
       const doc = LEGAL_DOCS.find((known) => path === `/legal/${known}`);
       return doc === undefined ? null : { name: messages.legal.docs[doc].linkLabel, own: true };
