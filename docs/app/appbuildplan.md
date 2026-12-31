@@ -151,9 +151,9 @@ A prompt marked "Milestone M<n>" ends by running that list and writing each line
 
 **M9 (P532)**
 
-- [ ] After the audit's fixes: flag off = today (no phone file fetched; the pictures within the noise).
-- [ ] Flag on, on a computer that does not pretend to be a phone = today; the two sets of pictures lie in two folders.
-- [ ] A computer's requests and engine answers equal the base's; the older suites whose inputs changed since M7 are green.
+- [x] After the audit's fixes: flag off = today (no phone file fetched; the pictures within the noise). *`phone-off.spec.ts` 3 of 3; no name of D-1057's list fetched at `/`, `/app`, `/app/long`; 34 of 60 pictures equal to the pixel, 26 move in the base's own two runs too (Entry 100).*
+- [x] Flag on, on a computer that does not pretend to be a phone = today; the two sets of pictures lie in two folders. *`$KIT/pictures/m9-off` (this room build) and `m9-on` (the phone build), beside the base's two; the same 34 equal, the same moving parts. One walk ("V6.2, the plan") is red at the base on every build and has no picture on any side.*
+- [x] A computer's requests and engine answers equal the base's; the older suites whose inputs changed since M7 are green. *Control 8 of 8; sound 10 of 11: `sound-export.spec.ts:151` is red at the base `0d5cc80` in the same way, so not this release's (recorded). Export: no slowing, five rounds on a quiet processor.*
 
 **M10 (P533)**
 

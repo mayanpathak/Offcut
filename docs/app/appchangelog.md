@@ -1601,3 +1601,39 @@ The fifteen notes are in the report (1.3 to 1.5, 2.2 to 2.4, 3.2, 3.3, 4.2, 4.3,
 **Not run:** a real tablet, a Chromebook or "Desktop site" inside the installed app (no such device here; the unit test and a computer-sized Chrome stand in); the wake lock on the phone (P527 reads it).
 
 **Gate:** `gate: ok`.
+
+## Entry 100 - 2027-01-01 - P532: the proofs, after the fixes (milestone M9)
+
+**What is merged is what was proven: every proof below ran after the audit's fixes, on fresh builds of `2ffec35`, against the live code (`0d5cc80`, `main`) built in the kit's base tree.** No source file changes in this entry. Every server was started by its own run; one browser run at a time.
+
+| M9's line | What ran | Result |
+|---|---|---|
+| Flag off = today | `phone-off.spec.ts` whole (joined, long, um), with the base against itself first | **3 of 3**: requests, plans, sound and frames equal; the base equals itself (6.4 min) |
+| No phone file fetched | what a computer fetches at `/`, `/app`, `/app/long`, base, off, on | **none of D-1057's names**, off and on alike. 52 to 78, 44 to 70, 58 to 84 files; +92,931 B at `/` and `/app` (+0.76%), +94,024 B at `/app/long`. One file more than P528 counted: the bundler now cuts `react` in two (7,876 + 684 B against 8,464 B) |
+| The pictures, flag off and flag on | `screens.spec.ts` four times: the base's room build twice (the noise), this room build, this phone build (room + `phone`); `$KIT/pictures/m9-base-1`, `m9-base-2`, `m9-off`, `m9-on` | 60 pictures in each. **34 equal to the pixel in all four sets.** 26 hold something that moves and differ between the base's own two runs |
+| Requests and engine answers; the older suites | control; sound; `phone.spec.ts` (P531) | control **8 of 8**; `phone.spec.ts` **26 of 26**; sound **10 of 11**, the one red also red at the base |
+| Export on a computer (owed from P528) | five rounds, the three builds taking turns, the processor quiet (load before each row 11 to 12%) | **no slowing**: see below |
+
+**The pictures, read honestly.** The noise is known from two runs only. Eight pictures differed from the base by more than the base's two runs did, or in another place: the landing pages, the model download, the processing screen. Four were looked at with the differing pixels marked: the scrolling band of words on the landing page, the yellow marker in its headline, the loading shimmer of the processing screen. The other four by their numbers: fewer pixels than the base's own noise, a largest step of 1, or a box one or two pixels wider. No layout, word or colour differs. Judged inside the noise; `harness/m9-table.py` prints the list.
+
+**One walk has no pictures on any side.** "V6.2, the plan" (`screens.spec.ts:287`, two sizes) fails before its first picture, waiting for `hook_title` in the list: on the base's room build, on the base's control build, and the same on this branch's. It is skipped on the plain build (the AI plan is off there). The walk is behind the product at the base; the spec is not changed here. The Visuals tab on a computer is covered by `phone-off.spec.ts` (equal plans) and the control suite.
+
+**The sound suite.** First run: 8 passed, 2 failed, 1 did not run. `sound-identity.spec.ts:266` compared against `dist-look`, which was an old build; rebuilt, it passes. `sound-export.spec.ts:151` stays red: the test's first export ("mono", both switches off before any sound is set) does not have the audio packets of its later export with both switches off. **Run at the base on the base's own fresh build: red in the same way, with the same two values** (`a7369901…` against `c612eef4…`; this branch's second run gave `5e60fd7b…` for the first export, so it differs from run to run). The later export's value is the same in the base and here. So it is not this release's. It was green in M7's run on this branch (29 December); the base has gained V6.11 and V6.11.1 since. Recorded, not hidden, not mended here: an existing spec and the website's own code. `:208` did not run because the file is serial.
+
+**Export time, seconds** (the same clip, 62.6 MB out):
+
+| | Five rounds | Middle | Mean | Best |
+|---|---|---|---|---|
+| The base | 35.78, 36.53, 36.70, 37.28, 39.79 | 36.70 | 37.22 | 35.78 |
+| This build, `phone` off | 37.05, 34.97, 35.73, 38.19, 37.73 | 37.05 (+1.0%) | 36.73 (-1.3%) | 34.97 |
+| This build, `phone` on | 36.98, 35.78, 37.46, 35.83, 36.49 | 36.49 (-0.6%) | 36.51 (-1.9%) | 35.78 |
+
+One build's own rounds lie 4 seconds apart, so 1% cannot be told from nothing; neither the middle, the mean nor the best shows a slowing beyond 1%. The stop of §18.4 is not met.
+
+**Decided unattended (reversible).** The suites run again are those whose inputs changed since M7: sound and control; `media` is left to CI's run of push 9. The pictures are judged inside the noise, with the reasons above.
+
+**Not run.** The look, vision, layers and link suites, and `media` on this computer (the lean set above). The phone: P527 waits for it.
+
+**Kit:** `harness/m9-screens.sh`, `zz-m9.config.ts`, `m9-compare.py`, `m9-table.py`, `m9-plain.sh`, `zz-m9p.config.ts`, `b11-base-sound.sh`, `zz-one.config.ts`; logs `m9-*.log`.
+
+**Gate:** ok.
