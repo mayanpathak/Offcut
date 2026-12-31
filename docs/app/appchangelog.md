@@ -1427,3 +1427,21 @@ The founder's yes from B4. "Stop" in the first seconds of an export took 6 to 10
 **Not measured:** the hand-over on a real phone. The film that lost its music was three minutes on a 32-bit phone, and that is no longer offered there. P527 exports three times in a row on the founder's phone and looks for the music in each.
 
 **Not run:** the rest of `phone.spec.ts`; P531 runs it whole.
+
+## Entry 92 - 2026-12-31 - P526: the package, finished (unsigned until the founder signs)
+
+**The bundle Google takes, with the icon the founder chose. Signing waits for the founder's own terminal, later today.**
+
+- **The icon** is drawing 1 of the look page (the founder, 2026-12-31). It is drawn a little smaller inside the package (88%), so that a round launcher cuts no corner of it. The same drawing is the one-colour icon for phones with themed icons.
+- **Nothing else needed a change:** the splash (the mark on the dark ground), both bars in the dark theme's ground `#0E0E11` (read again from `tokens.css` and `phone-tokens.css`: the same value), the name "Offcut", portrait with the large-screen opt-out, version 1.0.0, code 1 were all in place since P465 to P468.
+- **Built:** the test app, the `release` app and the bundle, by the kit's script, in 1 minute 22 seconds. `release` is **unsigned**: 9.4 MB as an app, 3.5 MB as a bundle.
+- **The merged manifest of `release`, read again:** package `com.offcut.app`, version 1.0.0 (1), Android 12 to 16 (31, 36); no permission of ours (only the library's private one of the app's own name); the six addresses `/`, `/app`, `/auth`, `/account`, `/settings`, `/legal` and no other; Chrome pinned by its certificate; the two shortcut activities taken out.
+- **Decided unattended (reversible):** D-1271 (the 88%, and no separate round picture).
+
+**A computer:** nothing. Only `android/` changed.
+
+**Pictures** (in the kit, not in git): the icon as round, Samsung's shape, rounded square and one colour, and the opening screen, drawn from the package's own files by the installed Chrome.
+
+**Tests.** No web code changed; the gate. The package's addresses are held against the site's by P525c's test, which this did not touch.
+
+**Owed:** the founder's signing (`sign-release.sh`, today, when called), and with it the check that the bundle's signature is the upload key's; (phone) the icon in the launcher and the splash, photographed. Both when the phone is on the cable.

@@ -1,10 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The mark: a short, cut in two (the first drawing of the look page; P526 finishes it). -->
+<!-- The mark: a short, cut in two (icon 1 of the look page; the founder, 2026-12-31). Drawn at 88%: every corner then lies
+     inside the 66dp circle that each launcher shape shows whole. The same drawing is the one-colour icon. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <path android:fillColor="#FFFFFF" android:pathData="M40,26h28a8,8 0 0,1 8,8v14L32,66V34a8,8 0 0,1 8,-8z" />
-    <path android:fillAlpha="0.75" android:fillColor="#FFFFFF" android:pathData="M76,58v16a8,8 0 0,1 -8,8H40a8,8 0 0,1 -8,-6z" />
+    <group android:pivotX="54" android:pivotY="54" android:scaleX="0.88" android:scaleY="0.88">
+        <path android:fillColor="#FFFFFF" android:pathData="M40,26h28a8,8 0 0,1 8,8v14L32,66V34a8,8 0 0,1 8,-8z" />
+        <path android:fillAlpha="0.75" android:fillColor="#FFFFFF" android:pathData="M76,58v16a8,8 0 0,1 -8,8H40a8,8 0 0,1 -8,-6z" />
+    </group>
 </vector>
