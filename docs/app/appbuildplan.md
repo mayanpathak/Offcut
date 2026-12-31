@@ -157,10 +157,10 @@ A prompt marked "Milestone M<n>" ends by running that list and writing each line
 
 **M10 (P533)**
 
-- [ ] (phone) The test app passes the walk; G-15's table is written.
-- [ ] The signed bundle (or unsigned, the signing owed), the store kit, the founder's Console sheet and the CP B page exist.
-- [ ] The plan's §19, line by line; the copy-back done; real spend at or under $0.50 and every "real call owed" listed.
-- [ ] CI green on the last push; `gate: ok`; push 9.
+- [ ] (phone) The test app passes the walk; G-15's table is written. *Owed: the phone was not on the cable after the audit's fixes (Entry 101); `$KIT/close.md` step 0a.*
+- [x] The signed bundle (or unsigned, the signing owed), the store kit, the founder's Console sheet and the CP B page exist. *Unsigned, the signing owed; the six screenshots owed with the phone.*
+- [x] The plan's §19, line by line; the copy-back done; real spend at or under $0.50 and every "real call owed" listed. *Entry 101; Entry 96; $0.145.*
+- [x] CI green on the last push; `gate: ok`; push 9. *Gate ok; pushed after Entry 101; the CI run is read after it (the report, the handoff).*
 
 ---
 

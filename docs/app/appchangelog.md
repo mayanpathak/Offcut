@@ -1637,3 +1637,36 @@ One build's own rounds lie 4 seconds apart, so 1% cannot be told from nothing; n
 **Kit:** `harness/m9-screens.sh`, `zz-m9.config.ts`, `m9-compare.py`, `m9-table.py`, `m9-plain.sh`, `zz-m9p.config.ts`, `b11-base-sound.sh`, `zz-one.config.ts`; logs `m9-*.log`.
 
 **Gate:** ok.
+
+## Entry 101 - 2027-01-01 - P533: the CP B page, the Close's sheet, the exit list; the batch's push (milestone M10)
+
+**The page for the founder exists: `C:/Users/Mayan/app-review/cpb/index.html`.** The measured facts first (the phone's, then the website's on a computer), ten questions with the recommended answer, every ★ word as built (read from `copy/phone-words.ts`, `copy/delete-account.ts`, `copy/phone-overlay.ts`, `copy/phone-legal-pay.ts`), the legal pages' phone wording beside the website's, the listing's words with the icon and the feature picture, and what was decided for them. No source file changes in this entry. The copy-back of §20 is Entry 96 (P533a).
+
+**The ten questions:** "Up to 45 minutes" while 1.5 hours is taken; phones that report 4 GB and "One video"; the 26 files and 93 KB more on a computer; the reviewers' way in; the yes for a revert commit as the engine's roll-back; tablets and Chromebooks left out; "when the plan starts"; what `/plans` says of Creator; the landing page on a phone naming V6.11's two features; "Go back to the app.".
+
+**`$KIT/close.md`** has the Close step by step for the founder and the agent; it gained what B11 owes with the phone (step 0a) and the one part a switch cannot undo (the engine's nine lines).
+
+**Owed, and why.** *The phone (P527) did not run:* the founder chose "now, tonight" on 31 December, the phone did not appear on the cable until this entry, and nothing may be done on it without them. So G-15's open rows, `/plans` and `/delete-account` on the real phone, the icon and the opening screen, the lock after P531, P522's feel check and the six store screenshots are owed; `close.md` step 0a runs them before the merge. *The signing:* the bundle is built and unsigned (`sign-release.sh` is the founder's, in their own terminal). *The founder's sheets* b6, b7, b8, b10. *The founder's own 5-minute video* cannot be made on their phone: "One video" is hidden there (D-1267), said on the page. *A 64-bit phone:* 3 minutes was never measured on one. *A clip from a real HDR phone:* never tried.
+
+**The plan's §19, line by line.**
+
+| Line | State |
+|---|---|
+| M0 to M10 ticked, results in the changelog, owed lines listed | M0 to M9 ticked. M10: every line but the phone's; the owed lines are above |
+| The walk on the founder's phone from the test app | Done in its parts during B3 to B10 (a recording to a short and Share; a long video, the wish, a kept short saved; B-roll from the button, timed, in the file; one video hidden, said plainly). **Not done again after the audit's fixes: owed** |
+| §9: every row by touch at 360 px | On the pretend phone: `phone.spec.ts` 26 of 26. On the real phone: the founder's sheets, owed |
+| No price, no pay path, no banned word on a phone; the landing page in a phone's Chrome = today | `phone.spec.ts`, the three walks "no price on any page" and the package off a phone, green (P531) |
+| `/plans` sells in a phone's browser and lets a person cancel; no price inside the app; a link does not open the app | On the pretend phone green (P525b, P525c). On the real phone: owed; the last part at the Close |
+| Flag off = today; flag on, on a computer = today; requests and engine answers equal | Entry 100 |
+| Nothing under `server/` changed; the engine's lines | `git diff 0d5cc80 -- server crates/offcut-api-types`: no file. The engine: nine lines (D-1017's eight, D-1257's one) and the two test lines, held by the gate's rows |
+| The audit's findings fixed with tests, the proofs after | Entries 97, 99, 100 |
+| G-15's table; TE-73 to TE-80 | Four of G-15's rows are open (the phone). TE-73 to TE-80 have their results; TE-78's "to all shorts" was not timed |
+| The signed bundle | **Owed:** unsigned until the founder runs the script. The key is outside the repository (`C:/Users/Mayan/app-review/keys/`); whether the founder holds a second copy is theirs to say |
+| The store kit, the sheet, CP B's page | `docs/app/store/listing.md`, `console-steps.md`; the icon and the feature picture; the page. The screenshots: owed |
+| `gate: ok`; CI on the last push; real spend | Gate ok. `cargo deny check`: ok. The push follows this commit; its CI run is read after it and written into the report and the handoff. Real calls: $0.145 of $0.50, none in B11 |
+
+**Decided unattended in B11 (reversible):** the sound's parts handed over as copies on a 32-bit phone (D-1270); the icon's files from drawing 1 (D-1271); the delete page's draft words (D-1272); the store sheet's answers (D-1273); what became of each audit finding (D-1274); `main` merged in mid-batch (Entry 98); the lean set of suites and the pictures judged inside the noise (Entry 100); the recommendation to accept the 93 KB.
+
+**Not run:** P527; the look, vision, layers and link suites; `media` on this computer.
+
+**Gate:** ok.
