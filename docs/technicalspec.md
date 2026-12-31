@@ -38,7 +38,7 @@
 
 - **Added.** Motion by rules on every talking-head shot and bezier easing curves (§47.2, flag `motion`); caption glow, punch words, emoji under the keyword and the hook lockup in V6.2, then four display fonts, six presets and word pages in V6.6b (§47.3, TE-28); following the speaker in two-person shots, with a split when unsure (§46.6, DC-17, TE-27, flag `speaker_framing`); the blur pass and an automatic per-shot grade with camera matching, face light and vignette (§47.4, DC-18, TE-29, flag `picture`); synthesized sound effects placed by rules and voice tuning by measured need (§47.1, DC-19, flag `voice_tune`); the Enhance panel, with a switch per enhancement and `Enhance::v5()` as the identity (§47.5, DC-16, INV-33); the quality check with rules fixes (§47.6); `ZoomIn` and `ZoomOut` join transitions (§48.3).
 - **Changed.** V6.6 is built as V6.6a "Picture" and V6.6b "Graphics" (§42); `HookTitle` moves to V6.2; DC-8's widening starts in V6.5; the founding release moves to after V6.8; §46 no longer rejects all speaker detection.
-- **Closed.** TE-16 (music is the person's own track; sound effects need no licence) and TE-21 (HDR stays rejected with advice).
+- **Closed.** TE-16 (music is the person's own track; sound effects need no licence) and TE-21 (HDR stays rejected with advice; on an Android phone it is accepted since the App release, §54.4).
 - **Unchanged.** The clip path with flags off, the compatibility contract (§41), the release numbers, and the Tooscut rule (§53.4): ideas only, in our own code.
 
 **v1.4 (founder decisions of 2026-11-08, `docs/v6/v6changelog.md` Entries 21 and 22) reshapes the long path before any of it is built.**
@@ -243,7 +243,7 @@ Version strategy for every row: exact versions pinned in `pnpm-lock.yaml` / `Car
 | WASM threads | ASR WASM path | `crossOriginIsolated === true` and `SharedArrayBuffer` defined | `UNSUPPORTED_THREADS` |
 | OPFS and IndexedDB | Clips, models, state | `navigator.storage.getDirectory()` resolves and `indexedDB.open` succeeds | `UNSUPPORTED_STORAGE` |
 | Device memory | Memory budget (§31) | `navigator.deviceMemory >= 4` where reported; absent value passes | `UNSUPPORTED_LOW_MEMORY` |
-| Desktop form factor | PS §9.2 excludes phones/tablets | `navigator.userAgentData?.mobile !== true` (assumption, §39: structured client hint, not UA-string parsing) | `UNSUPPORTED_MOBILE` |
+| Desktop form factor | PS §9.2 excludes phones/tablets. **App release:** in a build with `phone` on, an Android phone passes this line (§54.1) | `navigator.userAgentData?.mobile !== true` (assumption, §39: structured client hint, not UA-string parsing) | `UNSUPPORTED_MOBILE` |
 | WebCodecs presence | All of the above | `"VideoEncoder" in globalThis` | `UNSUPPORTED_WEBCODECS` |
 
 **Why (one line each)**
@@ -5029,7 +5029,7 @@ Definition of done: the three test files pass; clippy clean; file under 700 line
 | Rust threads in WASM (`rayon`), nightly toolchain | Parallelism comes from workers; threads are needed only by the ASR runtime |
 | A general RPC library, worker-to-worker channels, an event bus | §14: four typed interfaces are enough |
 | A custom state framework, Redux middleware, sagas | §12: stores + one `transition()` helper |
-| Service worker, offline PWA, background sync | Not required by any journey; adds a network actor that the privacy test must then model |
+| Service worker, offline PWA, background sync | Not required by any journey; adds a network actor that the privacy test must then model (The App release adds none: the Android wrapper needs none, §54.5.) |
 | Passwords, OAuth, 2FA | PS §17: magic link at MVP; Google sign-in is P1 |
 | Redis, queues, cron services, microservices, read replicas | PS §15: one small server; nothing here needs them |
 | Functions or middleware on the static host | The static host proxies only; a second runtime doubles the security surface |
@@ -7439,3 +7439,46 @@ Each (assumption) of §41-§52 is measured by the experiment or release named be
 13. (v1.5) If TE-29 fails: a narrower automatic grade, camera matching only, or none.
 14. (v1.5) E-16's blind test before the founding release (PS §19): what to fix first if Offcut loses.
 15. (v1.5) The agent's design choices of v6changelog Entry 38, for the founder to confirm or change before V6.2's plan.
+
+---
+
+## 54. The Android App (the App release, 2026-12)
+
+`docs/app/appimplementation.md` is the plan, with every decision (D-980 to D-1099, D-1230 to D-1273) and every old file's exact change (its §15.2). This section is the summary a later release needs.
+
+### 54.1 Phone mode, and the gate's line
+
+- **The flag** `phone` (`web/src/config/features.ts`) is a build flag, off by default. With it off no line of this release acts.
+- **Phone mode** is `{ phone, inApp }` in `state/phone-store.ts`, set once by `usecases/start-phone.ts` (`decidePhone()`): the flag, the browser's `mobile` hint, the platform "Android", and no "denied" mark. It is decided **before the first picture is drawn**, synchronously, in `main.tsx`; there is no top-level `await` in the entry or the boot. A computer answers "not a phone" without a fetch and starts as before.
+- **The capability gate's desktop line** (§12.2, `UNSUPPORTED_MOBILE`) lets an Android phone pass in phone mode (`platform/capability.ts`, one named line). A phone whose encoder refuses upright Full HD is let in and exports 720 x 1280 (D-1084).
+- **Three rules for every old file a phone reuses:** nothing at a file's top level reads `phoneState()` or `pricesHidden()`; a guard stands after the component's last hook; both are plain functions, not hooks.
+- **What a computer fetches:** of the phone's files only `phone-store`, `start-phone`, `platform/phone` and `phone-video`, which do nothing there. Every phone screen is reached by `lazy()` or `import()` behind phone mode. Measured in P528: the same page code is cut into more pieces on a computer (25 more small files, about 91 KB more in all on a first visit, of which 33 KB is the engine).
+
+### 54.2 The phone's shell
+
+`web/src/ui/phone/`: one root component (`PhoneRoot`), the bar (`PhoneChrome`), Home, the sign-in, the work screen, the editor's frame with a bottom sheet and five tabs, the export's screens with Save and Share, the B-roll sheet, the long video's screens, one video's choice and screens, the account. Styles: `phone-tokens.css`, `phone.module.css`, and appended blocks in old style files under `:global([data-device="phone"])`. Words: `copy/phone-words.ts` and `copy/phone-overlay.ts` (which replaces a computer's words: "tap" for "click", "your phone" for "your computer"); the banned words are docs/app §12.5, and a browser walk fails on any of them. Every tappable thing is at least 48 x 48 px.
+
+### 54.3 No price on a phone; paying; deleting an account
+
+- `pricesHidden()` is true on every Android phone in a flag-on build. No phone component reads `PRICES_USD`; `startCheckout` and `openBillingPortal` answer `E_BILLING_UNAVAILABLE` there.
+- **`/plans`** (`ui/pages/PlansPage.tsx`, a row of `routes.tsx` in a flag-on build alone): the one page where a phone pays and cancels, in the phone's own browser. `payingOpen()` is true only while that page stands, and never inside the app. The Android package does not claim the address, so a link to it opens the browser.
+- **`/delete-account`** (`ui/pages/DeleteAccountPage.tsx`, the same kind of row): where an account is deleted without the app, as Google Play requires. No sign-in, no request. Not claimed by the package either.
+
+### 54.4 Phone video
+
+- **HEVC** of 90 seconds or less and **HDR** (HLG, PQ) are accepted in phone mode (`workers/media/phone-hevc.ts`, one constant; `hdr_ok` in the three import places). An HDR frame is made normal colour before the engine takes it in (`workers/render/phone-hdr.ts`). A computer still rejects both (`REJECT_HEVC`, `REJECT_HDR`).
+- **The phone's hardware is asked first** (`usecases/phone-video.ts`, `phoneRefusal`): `VideoDecoder.isConfigSupported` with `prefer-hardware`, before anything is paid for.
+- **A 32-bit Chrome** (`narrowBrowser()`): the engines reserve less, the sound engine is made first, the sound's parts are handed to the sound worker as copies of their own (`soundParts`, D-1270), and one video is not offered.
+- **Captions always come from the cloud.** A cloud failure never loads the on-device model on a phone.
+
+### 54.5 The wrapper
+
+`android/`: a Trusted Web Activity (`androidbrowserhelper` 2.8.0), package `com.offcut.app` (`com.offcut.app.debug` for the test app, which opens the kit's proxy over the cable). minSdk 31, target 36, version 1.0.0 (1). Chrome is pinned by its certificate. No permission of ours. The `release` variant claims exactly `/`, `/app`, `/auth`, `/account`, `/settings`, `/legal` (a test holds the list against the site's routes). The site serves `/.well-known/assetlinks.json` with the upload key's fingerprint and, from the Close, Google's signing key (DC-79). The upload key lives outside the repository; `release` is built unsigned without it. There is no service worker.
+
+### 54.6 One video: the engine's doors
+
+- `offcut_types::ONE_VIDEO_MAX` = 300,000 ms. `Assembly::with_limit` reads an assembly up to it; `MAX_CLIP_DURATION` and `MAX_SHORT_DURATION` stay 90,000.
+- `pick_one_video` (crate `offcut-plan`, with its wasm entry and one worker method, types in `workers/protocol-one-video.ts`): the whole recording as one short, with the rules' cuts.
+- **The 8 changed lines (D-1017):** `assembly.rs` (the limit read on the way in); `validate.rs`: `limit` and `punch_rule` take `by_speech(t)`, the per-clip cap is `by_length(limits.max_per_clip, per)`, the punch cap is `MAX_PUNCH * per`; `layers/place.rs`: `most_in_all(screen.until)` in two places. Above 90 seconds the caps are counted per 75 seconds of speech (twice only from 112.5 seconds, D-1259) and the B-roll count per 90 seconds of video. **At and below 90 seconds every answer is the same as before; each line has an "equal answers" test.**
+- **The page** (`usecases/one-video.ts`): offered for a recording above 90 seconds and up to `ONE_VIDEO_MAX_MS` (180,000: the founder's 3 minutes; a test holds it at or below the engine's), on a phone with 4 GB or more whose Chrome is 64-bit. **The plan is asked in sections** of ordinary size (`usecases/plan-sections.ts`, `plan-in-sections.ts`), so the server sees ordinary requests and needs no change; the answers are joined, and a missing section is said and can be asked again.
+- **No file under `server/` changed in this release.**

@@ -1516,3 +1516,17 @@ The founder's yes from B4. "Stop" in the first seconds of an export took 6 to 10
 **Not run:** a slow network's first paint; other computers.
 
 **Gate:** `gate: ok`.
+
+## Entry 96 - 2026-12-31 - P533a: the copy-back of §20 (done early, beside P528's long run)
+
+**The release is written into the three product documents, as the plan's §20 lists. Documents only; P533 keeps the CP B page, the Close's sheet, §19 and the push.**
+
+- **`docs/buildplan.md`:** a row "App" in §0's table, and a new section 8A.9b: the goal, the two parts (the wrapper, the phone inside the website), no price on a phone, the engine's lines, the limits, what is open until the Close, what version 1.1 holds.
+- **`docs/product.md`:** §9.2's row for phones (an Android phone is in, with the flag; tablets and iPhones stay out); the HDR rows (accepted on a phone, DC-74; a computer still refuses); the deferred list and its two table rows; and a paragraph under §9.4 with the phone's own rules: the sign-in first and captions from the cloud (DC-76, DC-84), one video up to 3 minutes while the engine reads 5 (DC-80, DC-82, AP-28), B-roll set by words (DC-81), Save and Share and 720p where Full HD is refused (DC-78, DC-85), no price (DC-77), HDR and HEVC (DC-74, DC-75).
+- **`docs/technicalspec.md`:** three rows touched (the desktop form factor, TE-21, the service worker), and a new §54 "The Android App": phone mode and the gate's line; the three rules for an old file a phone reuses; what a computer fetches (P528's numbers); the phone's shell; no price, `/plans` and `/delete-account`; phone video (HEVC, HDR, the hardware asked first, a 32-bit Chrome); the wrapper; one video's doors in the engine with the changed lines by name, and the plan asked in sections.
+
+**Written by** `$KIT/harness/b11-copyback.py`, which refuses to write when an anchor is not found exactly once. One claim was taken out before the commit (a memory size the product spec's sentence did not need).
+
+**Not in it:** the decisions' own text (they stay in `docs/app/appimplementation.md`); V6.11's two features on a phone (hidden in version 1; nothing to copy back).
+
+**Gate:** `gate: ok`.

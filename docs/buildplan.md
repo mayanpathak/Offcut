@@ -45,6 +45,7 @@
 | **V6.9** | Control (as built; was: Chat editing, cut by the founder on 2026-12-24, AB-31); merged as `29a8993` and `806cd72`, live with `shorts_control` and `AI_METER_ENABLED` on, tagged `v6.9` (V6 CL Entries 461-503) | M1.20 | | Flag off and meter off is V6.8's product plus the two fixes; a wish, "Ask for more" and a hand-picked short work from end to end; the meter's lines hold (`meter_on.rs`) |
 | **V6.10** | Brand kit (**live since 2026-12-27**, tag `v6.10`; V6 CL Entries 504 to 537) *(creator memory: after launch; back-catalogue queue: cut, the founder, 2026-12-26)* | M1.15 | | The brand's own tests and six golden pictures |
 | **V6.11** | A new background behind the person; the opening title behind the head (**built 2026-12-29**, flags `new_background` and `words_behind`; V6 CL from Entry 538) | M1.22 | | TE-96 and TE-97, 8 of 10 each. **M1.x gate**: every PS §9.5 V6.x row works, or the founder dropped it. **Feature freeze** |
+| **App** | (a named release, 2026-12) Offcut as an Android app: the website inside a thin Android wrapper, with phone screens of its own, behind the build flag `phone` (**built 2026-12-31**; `docs/app/`, with its own changelog) | | | On a computer nothing changes: the flag off, and the flag on, equal the base (three proofs, M7 and M9). The founder's phone walks the app (CP B) |
 | **Quality pass** | (v1.4) Shorts compared with the founder's Submagic benchmark; presets, timing and catalog tuned (§8A.12) | E-15 | After V6.11; length set by the founder | Every difference fixed, tuned or knowingly accepted |
 | **V7** | Survive real life: restore and failure recovery | M2.1 | Week 6: 16-22 Nov | Reload, crash and quota cases recover |
 | **V8** | Prove the privacy claim; security hardening | M2.2 | Week 7: 23-29 Nov | Network-privacy test blocks releases |
@@ -1098,6 +1099,26 @@ V7-V10 keep their five weeks, so public launch is about **February to early Marc
 - [ ] `chat_prompt_snapshot.rs`, `chat_route.rs`, `log_redaction.rs` (a marker in a chat message), `chat-edit.spec.ts`.
 - [ ] (v1.8) `plan_ops.rs`: a `Source` anchor from chat is refused (`TimeFromModel`); `chat_prompt_snapshot.rs` offers `Anchor::Words` only (TS §49.5).
 - [ ] `privacy-network.spec.ts`: chat on and off. Non-part ops stay within the 150 ms edit budget. Tagged `v6.9`.
+
+---
+
+### 8A.9b App - Offcut on an Android phone (a named release, 2026-12)
+
+**As built (branch `app-build` from `29a8993`, with `main` merged in up to `7dedca7`; the build flag `phone`; `docs/app/appimplementation.md`, its own changelog `docs/app/appchangelog.md`). Eleven batch runs with two small ones between them, then a Close: Setup and P457 to P533.** It was built beside V6.10 and V6.11 and merges after them.
+
+**Goal.** A person films on an Android phone, and gets finished shorts on the same phone: record or choose a video, sign in once, change what they do not like, export, share. The website on a computer does not change at any cost (AP-13): with the flag off the product is the base's, and with the flag on a computer still sees and sends what it did.
+
+**Build.** Two parts. *The wrapper* (`android/`, written by hand): a Trusted Web Activity, package `com.offcut.app`, which opens the live site in Chrome with no address bar; no Android permission; a link file on the site (`/.well-known/assetlinks.json`, DC-79) ties the two together. *The phone inside the website:* phone mode is decided before the first picture is drawn, and the phone's screens are fetched late, so a computer loads none of them. Home with Record and Choose a video; the sign-in before the first video; the work screen; the editor with the video on top and five tabs in a sheet; Export with Save and Share; a B-roll button under the video, with its start and end set by words; a long video with the wish card and the list of shorts; a recording of 90 seconds to 3 minutes as one edited video; the brand kit. Captions always come from the cloud, never from a downloaded model. HDR and short HEVC recordings are accepted on a phone.
+
+**No price on a phone (AP-1).** Inside the app nothing is sold and no price is shown. A person who has only a phone pays on one page of the website, `/plans`, in the phone's own browser (AP-27); the app says so in words. `/delete-account` is the address where an account is deleted without the app (AP-29).
+
+**The engine (DC-83).** Eight changed lines, in every build: it reads an assembly of up to 5 minutes, and above 90 seconds it counts the plan's caps by the length. Up to 90 seconds every answer is the same as before, and tests keep it so.
+
+**Limits.** Android 12 or later, Chrome with WebGPU on Qualcomm or ARM graphics; Samsung's Xclipse chips are blocked by Chrome and left out of the store listing; 4 GB of memory. A phone that refuses upright Full HD exports 720p. One video: up to 3 minutes (the founder, 2026-12-31; the engine holds 5), and not offered where Chrome is a 32-bit program. V6.11's new background and title behind the head are hidden on phones in version 1.
+
+**Open until the Close.** The merge with `phone` off; then `phone` in `OFFCUT_FEATURES_ON`; the signed app on the founder's phone against the live site; the Play Console (internal testing, the device exclusions, the reviewers' way in, the closed test with twelve testers for 14 days); the tag `app`. After the Close, on a branch of its own: the limit email (B12, AP-27).
+
+**Version 1.1 holds** (docs/app §13): heavier effects inside today's rules; one video longer than 5 minutes; the AI placing B-roll; B-roll on a free time; then 16:9 beside 9:16 for website and phone together. Not started: "Share to Offcut" from the gallery, prices in a phone's ordinary Chrome, HDR on computers, our own words when a phone has no Chrome, Google Play billing, tablets and landscape.
 
 ---
 
